@@ -47,12 +47,20 @@ struct GlassBead: View {
                     )
                 )
 
-            // Specular highlight: small, crisp, slightly oval.
+            // The room reflected along the bottom of the sphere: a faint curved rim light.
+            Circle()
+                .trim(from: 0.175, to: 0.325)
+                .stroke(.white.opacity(0.38), style: StrokeStyle(lineWidth: d * 0.07, lineCap: .round))
+                .padding(d * 0.07)
+                .blur(radius: d * 0.03)
+
+            // Specular highlight: small, crisp, an oval tilted toward the light.
             Ellipse()
-                .fill(.white.opacity(0.95))
-                .frame(width: d * 0.30, height: d * 0.21)
-                .blur(radius: d * 0.02)
-                .offset(x: -d * 0.15, y: -d * 0.21)
+                .fill(.white.opacity(0.97))
+                .frame(width: d * 0.26, height: d * 0.17)
+                .rotationEffect(.radians(-0.5))
+                .blur(radius: d * 0.012)
+                .offset(x: -d * 0.16, y: -d * 0.22)
 
             // A dark rim reads as the sphere's edge against a light face.
             Circle()

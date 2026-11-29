@@ -92,16 +92,17 @@ private struct AluminumPlate: View {
             .overlay {
                 LinearGradient(
                     stops: [
-                        .init(color: .white.opacity(0.10), location: 0),
-                        .init(color: .white.opacity(0.30), location: 0.30),
-                        .init(color: .white.opacity(0.06), location: 0.52),
-                        .init(color: .black.opacity(0.05), location: 1),
+                        .init(color: .white.opacity(0.18), location: 0),
+                        .init(color: .white.opacity(0.42), location: 0.22),
+                        .init(color: .white.opacity(0.05), location: 0.50),
+                        .init(color: .black.opacity(0.02), location: 0.80),
+                        .init(color: .black.opacity(0.07), location: 1),
                     ],
                     startPoint: .top, endPoint: .bottom
                 )
             }
             .clipShape(shape)
-            .brushedMetal(0.06)
+            .brushedMetal(0.045)
     }
 }
 

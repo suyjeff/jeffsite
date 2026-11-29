@@ -6,31 +6,33 @@ import SwiftUI
 /// bathroom scale: only the top of it shows, so the ticks hang from an arc that falls
 /// steeply away toward both sides of the window.
 ///
-/// Measured from the owner's reference photo (the amber scale), as fractions of the
-/// window: ~5 numerals in view with the outer two cut by the window, numerals ~21% of
-/// the window's height, ~38 ticks in view, long ticks ~19% of the height, and the rim
-/// dropping about a third of the window by the sides.
+/// Measured from the owner's reference photo (the amber scale) and checked against it
+/// in a side-by-side render: five numerals in view with the outer two cut by the
+/// window's lower corners, numerals 20° apart about 93 pt below the rim, ~36 ticks in
+/// view, and the rim falling ~60 pt by the window's sides.
 nonisolated enum DialGeometry {
-    /// Disc radius: the photo's rim curvature (sags ≈ 70 pt across a 358 pt window).
-    static let radius: CGFloat = 270
+    /// Disc radius: the photo's rim curvature, and its numeral row (±2 sits at the
+    /// window's lower corners, as in the photo).
+    static let radius: CGFloat = 300
     /// Where the rim crosses the index line, from the window's top edge.
     static let rimTop: CGFloat = 23
-    /// Rim travel per unit: 22° between numerals, as in the photo (10.4 pt per tenth).
+    /// Rim travel per unit: ~20° between numerals, as in the photo (10.7 pt per tenth).
     /// The finger moves the rim at this rate, so a tick stays under the finger.
-    static let rimPointsPerUnit: Double = 104
+    static let rimPointsPerUnit: Double = 107
 
-    static let majorLength: CGFloat = 40
-    static let midLength: CGFloat = 30
-    static let minorLength: CGFloat = 21
+    static let majorLength: CGFloat = 36
+    static let midLength: CGFloat = 27
+    static let minorLength: CGFloat = 19
     static let majorWidth: CGFloat = 3.2
     static let midWidth: CGFloat = 2.4
     static let minorWidth: CGFloat = 1.7
 
     /// Numeral center, measured in from the rim. The Figma index line (ending
     /// 109.5 pt down) runs into the top of the current numeral, as in the photo.
-    static let numeralInset: CGFloat = 96
-    /// Cap height ≈ 42 pt in SF Pro Compressed: tall and narrow, like the photo.
-    static let numeralSize: CGFloat = 60
+    static let numeralInset: CGFloat = 93
+    /// Cap height ≈ 40 pt in SF Pro Compressed: tall and narrow, like the photo, with
+    /// clear space between neighbours at 20° apart.
+    static let numeralSize: CGFloat = 56
 
     /// How far a full sideways lean turns the dial, in rim points (Figma: "a huge
     /// tilt should only barely shift the scale"). Under a third of a tick.

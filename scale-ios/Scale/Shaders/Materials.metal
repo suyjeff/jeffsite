@@ -51,27 +51,42 @@ static float4 cells(float2 p) {
     return float4(sqrt(f1), sqrt(f2), toPixel);
 }
 
-/// Pebbled leather: small domed grains separated by fine creases, lit from above
-/// like everything else (`Light`). Meant to be barely there.
+/// Smooth value noise in [0, 1].
+static float valueNoise(float2 p) {
+    float2 i = floor(p);
+    float2 f = fract(p);
+    float2 u = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + float2(1.0, 0.0));
+    float c = hash21(i + float2(0.0, 1.0));
+    float d = hash21(i + float2(1.0, 1.0));
+    return a + (b - a) * u.x + (c - a) * u.y + (a - b - c + d) * u.x * u.y;
+}
+
+/// Pebbled leather: small rounded grains separated by soft creases of uneven depth,
+/// lit from above like everything else (`Light`). Meant to be barely there.
 /// - amount: depth of the creases as luminance (0.02–0.04).
 /// - cellSize: average pebble size in points.
 /// - scale: display scale, for the fine pixel grain mixed in.
 [[ stitchable ]] half4 leather(float2 position, half4 color, float amount, float cellSize, float scale) {
     float2 p = position / cellSize;
-    // A second, larger set of cells modulates pebble size, so the grain isn't uniform.
-    float4 big = cells(p * 0.27 + 11.0);
-    float4 c = cells(p * (0.9 + 0.25 * big.x));
+    // A smooth warp keeps the pebbles organic instead of a visible cell lattice.
+    // (Scaling `p` by a spatially varying factor instead produces concentric rings.)
+    float2 warp = float2(valueNoise(p * 0.31), valueNoise(p * 0.31 + float2(19.7, 7.3))) - 0.5;
+    float4 c = cells(p + warp * 0.9);
 
-    float ridge = c.y - c.x;                              // 0 on a crease
-    float crease = 1.0 - smoothstep(0.0, 0.18, ridge);    // 1 in a crease
+    float ridge = c.y - c.x;                               // 0 on a crease
+    float crease = 1.0 - smoothstep(0.0, 0.42, ridge);     // soft creases
+    // Creases are deeper in some places than others, as in real hide.
+    float depth = 0.4 + 1.2 * valueNoise(p * 0.55 + float2(40.0, 13.0));
     // Dome shading: the top of each pebble faces the light, its bottom turns away.
     // Screen y grows downward, so a pixel above its cell point has toPixel.y < 0.
-    float dome = clamp(-c.w * 1.4, -1.0, 1.0) * (1.0 - crease) * (1.0 - smoothstep(0.2, 0.75, c.x));
+    float dome = clamp(-c.w * 1.4, -1.0, 1.0) * (1.0 - crease) * (1.0 - smoothstep(0.2, 1.0, c.x));
     // Leather is tanned unevenly: a faint large-scale mottle.
-    float mottle = big.x - 0.5;
+    float mottle = valueNoise(p * 0.13 + float2(3.1, 5.9)) - 0.5;
     float fine = hash21(floor(position * scale)) - 0.5;
 
-    float lum = -crease * amount + dome * amount * 0.5 + mottle * amount * 0.35 + fine * amount * 0.3;
+    float lum = -crease * depth * amount + dome * amount * 1.4 + mottle * amount * 0.8 + fine * amount * 0.3;
     return half4(color.rgb + half3(half(lum)) * color.a, color.a);
 }
 

@@ -53,7 +53,7 @@ struct LogWell: View {
         .background {
             shape
                 .fill(Palette.logWell)
-                .leatherTexture(0.032, cellSize: 2.8)
+                .leatherTexture(0.03, cellSize: 2.8)
         }
         // The housing's edge shades the top of the recess; light bounces off its floor.
         .innerShadow(shape, color: .black.opacity(0.22), radius: 3, y: 3)
@@ -81,7 +81,7 @@ private struct Groove: View {
             Rectangle().fill(.black.opacity(0.09)).frame(height: 0.5)
             Rectangle().fill(.white.opacity(0.45)).frame(height: 0.5)
         }
-        .padding(.leading, 16)
+        .padding(.horizontal, 16)  // inset evenly, so grooves stop short of both walls
         .accessibilityHidden(true)
     }
 }

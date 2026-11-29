@@ -60,10 +60,10 @@ nonisolated enum Palette {
     static let inkOnWell = Color(red: 0.34, green: 0.34, blue: 0.355)
 
     // Graphite keys (the lb / kg switch).
-    static let keyTop = Color(white: 0.235)
+    static let keyTop = Color(white: 0.26)
     /// A latched key sits below the tray rim, in its shadow.
-    static let keyTopLatched = Color(white: 0.135)
-    static let keyTopLit = Color(white: 0.31)
+    static let keyTopLatched = Color(white: 0.16)
+    static let keyTopLit = Color(white: 0.34)
     static let keySide = Color(white: 0.12)
     static let keyLegend = Color(white: 0.86)
 

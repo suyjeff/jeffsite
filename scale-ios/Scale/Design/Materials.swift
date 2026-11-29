@@ -8,7 +8,7 @@ extension View {
     }
 
     /// Pebbled leather (`Materials.metal`). Barely there by design.
-    func leatherTexture(_ amount: Double = 0.03, cellSize: Double = 2.6) -> some View {
+    func leatherTexture(_ amount: Double = 0.026, cellSize: Double = 2.6) -> some View {
         modifier(LeatherModifier(amount: amount, cellSize: cellSize))
     }
 
@@ -61,7 +61,7 @@ struct LeatherSurface: View {
     var body: some View {
         Rectangle()
             .fill(Palette.leather)
-            .leatherTexture(0.028, cellSize: 2.6)
+            .leatherTexture(0.024, cellSize: 2.6)
             .ignoresSafeArea()
     }
 }
