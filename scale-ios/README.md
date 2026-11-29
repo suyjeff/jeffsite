@@ -49,4 +49,4 @@ Feel is set by a few constants:
 ## Notes
 
 - The textures, shadows and proportions were tuned against an HTML render built from these same constants (there was no simulator where this was written). Anything that moves or is felt (springs, haptics, sound, tilt, Liquid Glass) still needs a real iPhone.
-- Add an app icon to `Assets.xcassets/AppIcon` before archiving; the slot is empty.
+- The app icon is generated: `python3 Tools/make_icon.py > icon.svg`, then `node Tools/render_icon.js icon.svg AppIcon.png` (Chromium via Playwright), saved as an opaque 1024 px PNG in `Assets.xcassets/AppIcon.appiconset`. It uses the dial's own curvature and `Palette.index`.
