@@ -7,10 +7,6 @@ nonisolated enum WeightFormat {
         value.formatted(.number.precision(.fractionLength(1)))
     }
 
-    static func withUnit(_ value: Double, _ unit: WeightUnit) -> String {
-        "\(number(value)) \(unit.symbol)"
-    }
-
     /// What VoiceOver reads: "160.3 pounds".
     static func spoken(_ value: Double, _ unit: WeightUnit) -> String {
         "\(number(value)) \(unit.spokenName)"

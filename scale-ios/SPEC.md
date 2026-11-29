@@ -32,8 +32,8 @@ Legend for **Check**: `T` unit test · `L` lookdev render · `R` code review aga
 | S9 | Two layers: the shape with a clear cover (never moves) and the rotating scale beneath | Figma annotation | `ScaleGauge` layer order | R, L |
 | S10 | Thick red line marks the selected weight; it never moves (part of the top layer) | Figma annotation | `DialCover` | R, L |
 | S11 | Weight is selected with a side-swipe | Brief | `ScrubRecognizer` | R, D |
-| S12 | Swipe ideally anywhere on screen; a slight long press initiates, then motion is locked to the horizontal axis | Figma annotation | `ScrubRecognizer` (hold anywhere; immediate on the dial) | R, D |
-| S13 | Helper in small text, e.g. a toast: "Swipe to select weight" with a finger icon moving left to right; it can disappear | Brief | `SwipeHint` | R |
+| S12 | Swipe ideally anywhere on screen; a slight long press initiates, then motion is locked to the horizontal axis | Figma annotation | `ScrubRecognizer` (hold anywhere; immediate on the dial and the hint/reading band below it; a touch on a spinning dial stops it) | R, D |
+| S13 | Helper in small text, e.g. a toast: "Swipe to select weight" with a finger icon moving left to right; it can disappear | Brief | `SwipeHint` (a toast set into the housing; the finger acts out press → slide right → lift) | R |
 | S14 | Haptic per tick; intensity and feel depend on long vs short tick | Figma haptic chart | `TickVoice`, `Feedback.tick` | T, D |
 | S15 | At steady speed ticks follow the chart; going faster reduces the intensity | Figma haptic chart | `TickVoice.intensity` | T, D |
 | S16 | A nice ticking sound accompanies the interaction | Figma annotation | `Feedback` audio, `Tools/synth_sounds.py` | D |
@@ -53,18 +53,18 @@ Legend for **Check**: `T` unit test · `L` lookdev render · `R` code review aga
 | # | Requirement | Source | Where | Check |
 |---|---|---|---|---|
 | M1 | Main graphic is a gauge: a horizontal version of the inset radio-dial gauge in the inspo, with only one ruler line | Figma annotation | `RangeGauge` | L |
-| M2 | Edge to edge; the viewport shows the range of lowest, average and highest readings over the user-selected time range | Figma annotation | `RangeGauge` | R, L |
+| M2 | Edge to edge; the viewport shows the range of lowest, average and highest readings over the user-selected time range | Figma annotation | `RangeGauge`. Interpreted as: the single ruler line runs edge to edge across the viewport | R, L |
 | M3 | Thick red line, like the scale's, always aligned with the average over the range | Figma annotation | `RangeGauge` center line | R, L |
-| M4 | Inset shadow is very important | Figma annotation | `Light.well` | L |
+| M4 | Inset shadow is very important | Figma annotation | `InnerShadow` over the well in `RangeGauge` | L |
 | M5 | Good texture; similar to the inspo; inset gauge with the viewport on top | Brief | `RangeGauge` | L |
 | M6 | Corners more curved than in the sketch | Brief | `RangeGauge` radius | L |
 | M7 | Tap the low and high ticks to see what they are, shown in a small label inside the gauge | Figma annotation | `RangeGauge` markers + label | R, D |
 | M8 | "lbs"/unit label inside the gauge (sketch, bottom-left) | Figma sketch | `RangeGauge` | L |
 | M9 | Under the gauge, a small section with low, avg and high; three columns ordered low · avg · high (owner's answer) | Brief, owner | `StatsStrip` | L, R |
-| M10 | Below that, a log of the most recent weights; each entry is weight and timestamp | Brief, Figma | `RecentLog` | R |
+| M10 | Below that, a log of the most recent weights; each entry is weight and timestamp | Brief, Figma | `HomeView` log section (8 newest, in the chosen sort) + `LogRow` | R |
 | M11 | Gyro interaction on the inset gauge (the scale, not the viewport), same as the scale sheet | Brief | `TiltSensor` → `RangeGauge` | R, D |
 | M12 | All system inputs on this screen use Liquid Glass; only Log is red-orange | Brief, Figma | Toolbar glass, `.glassProminent` on Log | R |
-| M13 | Top-right button switches ranges (1W/1M/3M/6M/1Y), changes units, sorts the log | Figma annotation | `HomeMenu` | R |
+| M13 | Top-right button switches ranges (1W/1M/3M/6M/1Y), changes units, sorts the log | Figma annotation | `HomeView` toolbar `Menu` | R |
 | M14 | That menu opens fluidly like the reference, morphs slightly in x and y as the user moves between options, very responsive, good haptics while moving between options | Figma annotation | Native iOS 26+ `Menu` (glass morph, drag-to-select, selection haptics) + `.sensoryFeedback` | R, D |
 | M15 | Top-left Liquid Glass button with the history icon opens a view showing the entire log of weights (owner's answer) | Figma sketch, owner | `HistoryView` | R |
 | M16 | "+ Log" button (Liquid Glass, red-orange) spawns the scale sheet | Figma annotation | `HomeView` | R |
@@ -73,8 +73,15 @@ Legend for **Check**: `T` unit test · `L` lookdev render · `R` code review aga
 
 | # | Bar | Where | Check |
 |---|---|---|---|
-| E1 | Tick sound and haptic fire on the same frame (Core Haptics custom audio on the haptic clock) | `Feedback` | R, D |
-| E2 | Dial tracks the finger 1:1, hands off release velocity, projects momentum, settles onto a 0.1 detent, rubber-bands at the ends | `DialPhysics` | T |
-| E3 | 120 Hz on ProMotion; no per-frame allocations in the tick path | `FrameDriver`, Info.plist | R, D |
+| E1 | Tick sound and haptic fire on the same frame (Core Haptics custom audio on the haptic clock) | `Feedback`; clicks are timed to the printed tick passing the index line (`TickCrossings`) | R, D |
+| E2 | Dial tracks the finger 1:1, hands off release velocity, projects momentum, settles onto a 0.1 detent, rubber-bands at the ends. A slow lift is a placement: no coasting, and the dial drops back into its notch if it lacks the energy to clear the next one. Toggling lb ↔ kg never drifts | `DialPhysics`, `DialModel` | T |
+| E3 | 120 Hz on ProMotion; no per-frame allocations in the tick path | `FrameDriver` (runs while the finger tracks, too), `TickCrossings`, Info.plist | R, D |
 | E4 | Units round-trip exactly at 0.1 | `WeightUnit` | T |
 | E5 | Reduce Motion stops the gyro movement; silent switch mutes ticks; VoiceOver can set the weight | Feedback, TiltSensor, dial accessibility | R, D |
+
+## Owner decisions (asked during the build)
+
+| # | Question | Answer | Where |
+|---|---|---|---|
+| D1 | What is the top-left round button on the main view? | The history icon; it opens a view with the entire log of weights | `HistoryView` (M15) |
+| D2 | Low / avg / high: stacked rows or three columns? | Three columns, ordered low · avg · high like the gauge | `StatsStrip` (M9) |

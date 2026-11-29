@@ -29,7 +29,6 @@ struct ClockDisplay: View {
                         DatePicker("Date", selection: dateBinding, in: ...Date.now, displayedComponents: .date)
                             .datePickerStyle(.graphical)
                             .labelsHidden()
-                            .tint(Palette.signal)
                             .frame(width: 320)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
@@ -106,7 +105,10 @@ struct ClockDisplay: View {
         }
         .accessibilityLabel(label)
         .accessibilityHint(hint)
-        .popover(isPresented: isPresented, arrowEdge: .bottom) {
+        .accessibilityShowsLargeContentViewer {
+            Text(label)
+        }
+        .popover(isPresented: isPresented) {
             picker()
                 .presentationCompactAdaptation(.popover)
         }
@@ -166,12 +168,12 @@ private struct DisplayGlass: View {
                     .shadow(.inner(color: .white.opacity(0.10), radius: 0.5, x: 0, y: -0.6))
             )
             .overlay {
-                // Reflection of the room in the glass: a soft band across the top.
+                // Smoked acrylic is matte: a soft falloff of room light across the top,
+                // no hard gloss edge cutting through the digits.
                 LinearGradient(
                     stops: [
-                        .init(color: .white.opacity(0.13), location: 0),
-                        .init(color: .white.opacity(0.03), location: 0.42),
-                        .init(color: .white.opacity(0), location: 0.43),
+                        .init(color: .white.opacity(0.07), location: 0),
+                        .init(color: .white.opacity(0), location: 0.55),
                     ],
                     startPoint: .top, endPoint: .bottom
                 )

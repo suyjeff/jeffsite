@@ -17,6 +17,10 @@ final class FrameDriver {
         target.owner = self
     }
 
+    isolated deinit {
+        link?.invalidate()
+    }
+
     var isRunning: Bool { link != nil }
 
     /// Starts (or keeps) the clock running. Safe to call every time motion begins.
@@ -54,7 +58,12 @@ final class FrameDriver {
         weak var owner: FrameDriver?
 
         @MainActor @objc func step(_ link: CADisplayLink) {
-            owner?.step(link)
+            guard let owner else {
+                // The driver is gone; never leave an orphaned link on the run loop.
+                link.invalidate()
+                return
+            }
+            owner.step(link)
         }
     }
 }

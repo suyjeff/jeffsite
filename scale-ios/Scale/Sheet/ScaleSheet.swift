@@ -7,8 +7,9 @@ import SwiftUI
 /// The weight is set by swiping: directly on the dial, or anywhere after a
 /// slight hold (`ScrubRecognizer`).
 struct ScaleSheet: View {
-    let store: WeightStore
-    let onLogged: (WeightEntry) -> Void
+    /// Hands the chosen weight back to Home, which adds it once the sheet has
+    /// zoomed away, so the new row, the stats and the gauge animate in view.
+    let onLog: (_ kilograms: Double, _ date: Date) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -21,15 +22,17 @@ struct ScaleSheet: View {
     @State private var date = Date.now
     @State private var dateEdited = false
     @State private var showsHint: Bool
+    /// Window-space frames for `ScrubRecognizer`: the housing, and the band below it
+    /// (hint and reading) where a swipe also engages at once — the hint says
+    /// "Swipe", so swiping on it has to work without the hold.
     @State private var dialFrame: CGRect = .zero
+    @State private var hintFrame: CGRect = .zero
+    @State private var readoutFrame: CGRect = .zero
 
-    private static let space = "scaleSheet"
-
-    init(store: WeightStore, unit: WeightUnit, onLogged: @escaping (WeightEntry) -> Void) {
-        self.store = store
-        self.onLogged = onLogged
-        let start = store.latest.map { $0.value(in: unit) } ?? unit.firstRunWeight
-        _dial = State(initialValue: DialModel(unit: unit, weight: start))
+    init(latest: WeightEntry?, unit: WeightUnit, onLog: @escaping (_ kilograms: Double, _ date: Date) -> Void) {
+        self.onLog = onLog
+        let start = latest.map { $0.value(in: unit) } ?? unit.firstRunWeight
+        _dial = State(initialValue: DialModel(unit: unit, weight: start, kilograms: latest?.kilograms))
         _showsHint = State(initialValue: UserDefaults.standard.integer(forKey: "scrubSessions") < 3)
     }
 
@@ -40,16 +43,17 @@ struct ScaleSheet: View {
 
                 VStack(spacing: 0) {
                     ScaleGauge(dial: dial, tilt: tilt)
-                        .padding(.horizontal, 16)
-                        .padding(.top, 36)
+                        // Measured before padding: only the housing counts as "on the dial".
                         .onGeometryChange(for: CGRect.self) { proxy in
-                            proxy.frame(in: .named(Self.space))
+                            proxy.frame(in: .global)
                         } action: { frame in
                             dialFrame = frame
                         }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 36)
                         .accessibilityElement()
                         .accessibilityLabel("Scale")
-                        .accessibilityValue(WeightFormat.spoken(dial.reading, dial.unit))
+                        .modifier(DialValue(dial: dial))
                         .accessibilityHint("Swipe up or down to change the weight by a tenth")
                         .accessibilityAdjustableAction { direction in
                             switch direction {
@@ -71,15 +75,18 @@ struct ScaleSheet: View {
                                 )
                         }
                     }
-                    .frame(height: 44)
+                    .frame(maxWidth: .infinity, minHeight: 44)
                     .padding(.top, 18)
                     .allowsHitTesting(false)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { hintFrame = $0 }
 
                     Spacer(minLength: 16)
 
-                    WeightReadout(value: dial.reading, unit: dial.unit)
+                    LiveReadout(dial: dial)
                         .padding(.horizontal, 24)
+                        .frame(maxWidth: .infinity)
                         .allowsHitTesting(false)
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { readoutFrame = $0 }
 
                     Spacer(minLength: 24)
 
@@ -96,7 +103,6 @@ struct ScaleSheet: View {
                     .padding(.bottom, 28)
                 }
             }
-            .coordinateSpace(.named(Self.space))
             .background { PlasticSurface() }
             .toolbar { toolbar }
             .navigationBarTitleDisplayMode(.inline)
@@ -123,7 +129,7 @@ struct ScaleSheet: View {
     private var scrubSurface: some View {
         Color.clear
             .contentShape(Rectangle())
-            .gesture(ScrubGesture(dial: dial, dialFrame: dialFrame))
+            .gesture(ScrubGesture(dial: dial, directZones: [dialFrame, hintFrame, readoutFrame], dialFrame: dialFrame))
             .accessibilityHidden(true)
     }
 
@@ -135,7 +141,7 @@ struct ScaleSheet: View {
             }
         }
         ToolbarItem(placement: .confirmationAction) {
-            Button("Log \(WeightFormat.spoken(dial.reading, dial.unit))", systemImage: "checkmark", role: .confirm) {
+            Button("Log weight", systemImage: "checkmark", role: .confirm) {
                 log()
             }
             .buttonStyle(.glassProminent)
@@ -153,15 +159,33 @@ struct ScaleSheet: View {
     }
 
     private func log() {
-        let entry = store.add(kilograms: dial.kilograms, date: dateEdited ? min(date, .now) : .now)
+        onLog(dial.kilograms, dateEdited ? min(date, .now) : .now)
         Feedback.shared.commit()
-        onLogged(entry)
         dismiss()
     }
 }
 
 #Preview {
     Color.clear.sheet(isPresented: .constant(true)) {
-        ScaleSheet(store: .preview, unit: .pounds) { _ in }
+        ScaleSheet(latest: WeightStore.preview.latest, unit: .pounds) { _, _ in }
+    }
+}
+
+/// The reading, observed in its own view so a detent re-renders only the number,
+/// not the whole sheet (a fast spin crosses up to ~70 detents a second).
+private struct LiveReadout: View {
+    let dial: DialModel
+
+    var body: some View {
+        WeightReadout(value: dial.reading, unit: dial.unit)
+    }
+}
+
+/// The dial's VoiceOver value, observed in a modifier for the same reason.
+private struct DialValue: ViewModifier {
+    let dial: DialModel
+
+    func body(content: Content) -> some View {
+        content.accessibilityValue(WeightFormat.spoken(dial.reading, dial.unit))
     }
 }

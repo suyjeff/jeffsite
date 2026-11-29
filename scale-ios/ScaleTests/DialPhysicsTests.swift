@@ -13,7 +13,8 @@ struct DialPhysicsTests {
         #expect(isClose(dial.position, 159))  // dragging right brings lower numbers under the index
         dial.track(translation: -pointsPerUnit / 10, velocityPoints: 0)
         #expect(isClose(dial.position, 160.1))
-        #expect(dial.step(1 / 120) == false)  // tracking is driven by the finger, not the clock
+        let advanced = dial.step(1 / 120)
+        #expect(advanced == false)  // tracking is driven by the finger, not the clock
     }
 
     @Test("Past either end the dial resists and never runs further than the rubber band allows")
@@ -48,20 +49,45 @@ struct DialPhysicsTests {
         #expect(dial.isMoving == false)
     }
 
-    @Test("A slow release seats in the next detent along the motion, quickly")
+    /// Where a slow release should seat: the detent nearest to where the detent
+    /// spring alone would carry the dial (`position + v / ω`).
+    private func expectedSeat(_ dial: DialPhysics, velocityPoints: Double) -> Int {
+        let v = -velocityPoints / dial.configuration.pointsPerUnit
+        let omega = 2 * Double.pi / dial.configuration.springResponse
+        return WeightUnit.tenths(dial.position + v / omega)
+    }
+
+    @Test("A slow release doesn't coast: it seats in the detent its momentum reaches, quickly")
     func slowReleaseSeatsAhead() {
         var dial = DialPhysics.test(at: 160)
         dial.beginTracking()
         dial.track(translation: -1.8, velocityPoints: 0)  // 160.03
-        let released = dial.position
-        dial.release(velocityPoints: -60)  // value increasing at 1 lb/s, below the coast threshold
+        let velocityPoints = -60.0  // value increasing at 1 lb/s, below the flick speed
+        let expected = expectedSeat(dial, velocityPoints: velocityPoints)
+        dial.release(velocityPoints: velocityPoints)
+        #expect(dial.phase != .coasting)
         let run = dial.runToRest()
         #expect(run.seconds < 1)
-        #expect(WeightUnit.tenths(dial.position) == 1601)
+        #expect(WeightUnit.tenths(dial.position) == expected)
+        #expect(expected == 1601)
         #expect(isOnDetent(dial.position))
-        #expect(dial.position >= released)
         // The seat may overshoot a hair, but never far enough to click the next detent.
         #expect(run.max - dial.position < WeightUnit.resolution / 2)
+    }
+
+    @Test("Without the energy to clear the next bump, a release drops back into its notch")
+    func gentleReleaseSeatsBackward() {
+        var dial = DialPhysics.test(at: 160)
+        dial.beginTracking()
+        dial.track(translation: -1.8, velocityPoints: 0)  // 160.03, moving up very slowly
+        let velocityPoints = -24.0  // 0.4 lb/s
+        let expected = expectedSeat(dial, velocityPoints: velocityPoints)
+        dial.release(velocityPoints: velocityPoints)
+        let run = dial.runToRest()
+        #expect(run.seconds < 1)
+        #expect(expected == 1600)
+        #expect(WeightUnit.tenths(dial.position) == expected)
+        #expect(isOnDetent(dial.position))
     }
 
     @Test("Releasing at rest seats in the nearest detent")
@@ -132,7 +158,8 @@ struct DialPhysicsTests {
         #expect(caught > 160)
         dial.beginTracking()
         #expect(dial.velocity == 0)
-        #expect(dial.step(1 / 120) == false)
+        let advanced = dial.step(1 / 120)
+        #expect(advanced == false)
         #expect(dial.position == caught)
     }
 

@@ -24,11 +24,15 @@ nonisolated enum Palette {
     static let ink = Color(red: 0.102, green: 0.102, blue: 0.110)
     /// Secondary print: labels, timestamps, unit marks.
     static let inkSecondary = Color(red: 0.42, green: 0.42, blue: 0.44)
-    /// Tertiary print: legends silk-screened on the housing.
-    static let inkTertiary = Color(red: 0.56, green: 0.56, blue: 0.58)
+    /// Tertiary print: legends silk-screened on the housing. The same gray as
+    /// secondary print (4.6:1 on the housing); hierarchy comes from size and weight,
+    /// since a lighter gray fails text contrast.
+    static let inkTertiary = Color(red: 0.42, green: 0.42, blue: 0.44)
 
-    /// The one accent. Braun's knob orange pulled a step toward red.
-    static let signal = Color(red: 0.937, green: 0.290, blue: 0.161)
+    /// The one accent: Braun's knob orange pulled toward red. Darkened (same hue and
+    /// saturation, HSV value 0.89×) from 0.937/0.290/0.161 so the white label on Log
+    /// reaches 4.54:1, the WCAG minimum for 17 pt text.
+    static let signal = Color(red: 0.835, green: 0.258, blue: 0.143)
     /// The index line is printed on the cover, so it is the same pigment, slightly deeper.
     static let index = Color(red: 0.902, green: 0.235, blue: 0.137)
 

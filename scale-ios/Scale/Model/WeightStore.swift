@@ -11,6 +11,10 @@ final class WeightStore {
 
     @ObservationIgnored private let fileURL: URL?
     @ObservationIgnored private var pendingWrite: Task<Void, Never>?
+    /// False when a log file exists but couldn't be read (locked device during a
+    /// prewarmed launch, or corruption). Writing then would replace the real log
+    /// with whatever is in memory, so writes wait until a load succeeds.
+    @ObservationIgnored private var canWrite = true
 
     init(fileURL: URL? = WeightStore.defaultFileURL) {
         self.fileURL = fileURL
@@ -56,25 +60,45 @@ final class WeightStore {
     }
 
     private func load() {
-        guard let fileURL, let data = try? Data(contentsOf: fileURL) else { return }
+        guard let fileURL else { return }
+        guard FileManager.default.fileExists(atPath: fileURL.path) else {
+            canWrite = true  // first run: nothing to protect
+            return
+        }
         // Dates use the default (seconds since 2001 as a Double) so they survive
         // a round-trip exactly; ISO 8601 would drop fractional seconds.
-        let decoder = JSONDecoder()
-        if let decoded = try? decoder.decode([WeightEntry].self, from: data) {
-            entries = decoded.sorted { $0.date > $1.date }
+        guard let data = try? Data(contentsOf: fileURL),
+              let decoded = try? JSONDecoder().decode([WeightEntry].self, from: data)
+        else {
+            canWrite = false
+            return
         }
+        let unsaved = entries
+        entries = (decoded + unsaved).sorted { $0.date > $1.date }
+        canWrite = true
+        if !unsaved.isEmpty { persist() }
+    }
+
+    /// Retries a load that failed earlier (call when the app becomes active).
+    func reloadIfNeeded() {
+        if !canWrite { load() }
     }
 
     /// Encodes on the main actor (cheap at this size) and writes off it, atomically.
     /// Writes are serialized so a quick log-then-delete can't land out of order.
     private func persist() {
         guard let fileURL else { return }
+        guard canWrite else {
+            // Try the read again; if it succeeds, `load` merges what's in memory and saves.
+            load()
+            return
+        }
         let encoder = JSONEncoder()
         guard let data = try? encoder.encode(entries) else { return }
         let previous = pendingWrite
         pendingWrite = Task.detached(priority: .utility) {
             await previous?.value
-            try? data.write(to: fileURL, options: [.atomic, .completeFileProtection])
+            try? data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         }
     }
 }

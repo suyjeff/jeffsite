@@ -45,3 +45,8 @@ Feel is set by a few constants:
 ## Requirements
 
 `SPEC.md` traces each request from the brief and each Figma annotation to the code that meets it and how it is checked. Rows marked **D** can only be confirmed on a device.
+
+## Notes
+
+- The textures, shadows and proportions were tuned against an HTML render built from these same constants (there was no simulator where this was written). Anything that moves or is felt (springs, haptics, sound, tilt, Liquid Glass) still needs a real iPhone.
+- Add an app icon to `Assets.xcassets/AppIcon` before archiving; the slot is empty.

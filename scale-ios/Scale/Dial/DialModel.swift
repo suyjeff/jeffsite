@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// The scale's dial: physics, detents, and the feedback each detent makes.
+/// The scale's dial: physics, the reading, and the click each tick makes.
 /// Views read `position` (continuous, for drawing) and `reading` (the detent, for the readout).
 @MainActor
 @Observable
@@ -13,16 +13,29 @@ final class DialModel {
     /// True while a finger is on the dial (directly, or after the hold armed).
     private(set) var isHeld = false
     private(set) var unit: WeightUnit
-    /// Increments every time a scrub finishes, so views can react (the hint retires).
+    /// Increments every time a swipe actually turns the dial (at least one tick),
+    /// so views can react: the hint retires once the gesture has been learned.
     private(set) var completedScrubs = 0
 
     @ObservationIgnored private var physics: DialPhysics
     @ObservationIgnored private var detents: DetentCounter
+    @ObservationIgnored private var ticks: TickCrossings
+    @ObservationIgnored private var ticksSinceGrab = 0
+    /// A reading set ahead of the dial (VoiceOver), held until the dial arrives.
+    @ObservationIgnored private var pinnedReading: Double?
     @ObservationIgnored private let driver = FrameDriver()
     @ObservationIgnored private var wasOutOfBounds = false
     @ObservationIgnored private let feedback: Feedback
+    /// The weight in kilograms before a unit switch's rounding, kept until the dial
+    /// moves, so toggling lb ↔ kg never drifts (160.4 lb → 72.8 kg → 160.4 lb).
+    @ObservationIgnored private var exactKilograms: Double?
+    /// A finger landed on the dial while it was spinning and stopped it, but
+    /// hasn't started a swipe yet.
+    @ObservationIgnored private var isCaught = false
 
-    init(unit: WeightUnit, weight: Double, feedback: Feedback = .shared) {
+    /// - Parameter kilograms: the exact weight `weight` was rounded from, if any
+    ///   (the last logged reading), so logging it untouched stores it unchanged.
+    init(unit: WeightUnit, weight: Double, kilograms: Double? = nil, feedback: Feedback = .shared) {
         let configuration = DialPhysics.Configuration(bounds: unit.dialRange)
         let physics = DialPhysics(position: WeightUnit.snap(weight), configuration: configuration)
         self.unit = unit
@@ -30,14 +43,16 @@ final class DialModel {
         self.position = physics.position
         self.reading = physics.value
         self.detents = DetentCounter(position: physics.position)
+        self.ticks = TickCrossings(position: physics.position)
         self.feedback = feedback
+        self.exactKilograms = kilograms
         driver.onFrame = { [weak self] dt in
             self?.advance(dt) ?? false
         }
     }
 
     /// The reading in kilograms, for logging.
-    var kilograms: Double { unit.toKilograms(reading) }
+    var kilograms: Double { exactKilograms ?? unit.toKilograms(reading) }
 
     /// Points of rim travel per unit; the dial view draws with the same scale
     /// the finger moves with, so a tick stays under the finger.
@@ -45,12 +60,39 @@ final class DialModel {
 
     // MARK: Gesture
 
-    func grab() {
-        isHeld = true
+    /// A finger touched the dial itself. If it is still spinning, the touch stops
+    /// it dead, like a fingertip on a turning wheel. Returns whether it caught it.
+    @discardableResult
+    func touchDown() -> Bool {
+        guard !isHeld, physics.isMoving else { return false }
+        isCaught = true
         physics.beginTracking()
         driver.pause()
         publish()
         feedback.engage()
+        return true
+    }
+
+    /// The finger that caught a spin lifted (or scrolled away) without swiping.
+    func touchUp() {
+        guard isCaught, !isHeld else { return }
+        isCaught = false
+        physics.release(velocityPoints: 0)
+        startDriverIfNeeded()
+    }
+
+    func grab() {
+        let alreadyCaught = isCaught
+        isCaught = false
+        isHeld = true
+        ticksSinceGrab = 0
+        pinnedReading = nil
+        physics.beginTracking()
+        // Keep the 120 Hz clock running while the finger tracks, so ProMotion
+        // doesn't settle at 60 during the most sensitive moment.
+        driver.run(rate: 120)
+        publish()
+        if !alreadyCaught { feedback.engage() }
     }
 
     func drag(translation: Double, velocity: Double) {
@@ -63,7 +105,7 @@ final class DialModel {
         guard isHeld else { return }
         isHeld = false
         physics.release(velocityPoints: velocity)
-        completedScrubs += 1
+        if ticksSinceGrab > 0 { completedScrubs += 1 }
         startDriverIfNeeded()
     }
 
@@ -85,8 +127,14 @@ final class DialModel {
     // MARK: Programmatic
 
     /// VoiceOver's swipe up/down: one tenth per step, with the same detent feel.
+    /// The reading changes at once so VoiceOver announces the new value, not the old one;
+    /// the dial then turns to it and clicks as it seats.
     func adjust(byTenths steps: Int) {
-        let target = physics.configuration.bounds.clamp(reading + Double(steps) * WeightUnit.resolution)
+        let target = WeightUnit.snap(physics.configuration.bounds.clamp(reading + Double(steps) * WeightUnit.resolution))
+        guard target != reading else { return }
+        reading = target
+        pinnedReading = target
+        exactKilograms = nil
         physics.animate(to: target)
         startDriverIfNeeded()
     }
@@ -94,15 +142,18 @@ final class DialModel {
     /// Switches units, keeping the same physical weight under the index line.
     func setUnit(_ newUnit: WeightUnit) {
         guard newUnit != unit else { return }
-        let kilograms = unit.toKilograms(reading)
+        let kilograms = exactKilograms ?? unit.toKilograms(reading)
         unit = newUnit
         physics.configuration.bounds = newUnit.dialRange
         physics.jump(to: newUnit.fromKilograms(kilograms))
         detents.reset(to: physics.position)
+        ticks.reset(to: physics.position)
         wasOutOfBounds = false
         driver.pause()
         isHeld = false
+        isCaught = false
         publish(reportDetents: false)
+        exactKilograms = kilograms
     }
 
     // MARK: Simulation
@@ -113,27 +164,41 @@ final class DialModel {
     }
 
     private func advance(_ dt: Double) -> Bool {
+        // While the finger holds the dial, touches move it; the clock just keeps the
+        // display at 120 Hz.
+        if isHeld { return true }
         let moving = physics.step(dt)
         publish()
         return moving
     }
 
-    /// Pushes physics state to the observed properties and plays a tick for
-    /// every detent crossed since the last frame (the heaviest one, if a fast
-    /// spin crossed several in a single frame).
+    /// Pushes physics state to the observed properties and clicks for the ticks
+    /// that passed under the index line since the last frame (the heaviest one,
+    /// if a fast spin carried several past in a single frame).
     private func publish(reportDetents: Bool = true) {
         position = physics.position
         let bounds = physics.configuration.bounds
-        // Past either end the dial is rubber-banding over blank rim: no detents there.
-        let crossed = detents.update(position: position).filter {
-            bounds.contains(Double($0) * WeightUnit.resolution)
-        }
-        if reportDetents, let heaviest = crossed.map(TickWeight.init(tenths:)).max() {
+        // Past either end the dial is rubber-banding over blank rim: no ticks there.
+        let crossing = ticks.update(position: bounds.clamp(position))
+        if crossing.count > 0 { ticksSinceGrab += crossing.count }
+        if reportDetents, let heaviest = crossing.heaviest {
             feedback.tick(heaviest, ticksPerSecond: abs(physics.velocity) / WeightUnit.resolution)
         }
-        let snapped = bounds.clamp(Double(detents.index) * WeightUnit.resolution)
-        if snapped != reading { reading = WeightUnit.snap(snapped) }
+        detents.follow(position: position)
+        if pinnedReading != nil {
+            if physics.isMoving { return finishPublish(bounds) }
+            pinnedReading = nil
+        }
+        let snapped = WeightUnit.snap(bounds.clamp(Double(detents.index) * WeightUnit.resolution))
+        if snapped != reading {
+            reading = snapped
+            exactKilograms = nil  // the dial moved: the reading is what's shown
+        }
 
+        finishPublish(bounds)
+    }
+
+    private func finishPublish(_ bounds: ClosedRange<Double>) {
         let outOfBounds = !bounds.contains(position)
         if outOfBounds, !wasOutOfBounds { feedback.boundary() }
         wasOutOfBounds = outOfBounds

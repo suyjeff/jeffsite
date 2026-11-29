@@ -89,7 +89,9 @@ final class Feedback {
                   let player = players[weight.rawValue][level][pitchVariant]
             else { return }
             play(player)
-        } else {
+        } else if !supportsHaptics || engine == nil {
+            // Ticks are too frequent to route through the fallback while a
+            // working engine is merely (re)starting; skip this one instead.
             let factor = FeedbackTuning.speedFactor(forLevel: level)
             fallbackPlay(Sound.tick(weight), volume: FeedbackTuning.tickVolume(speedFactor: factor))
         }
@@ -381,7 +383,8 @@ final class Feedback {
 
     private func debugLog(_ message: @autoclosure () -> String) {
         #if DEBUG
-        Self.logger.debug("\(message(), privacy: .public)")
+        let text = message()
+        Self.logger.debug("\(text, privacy: .public)")
         #endif
     }
 

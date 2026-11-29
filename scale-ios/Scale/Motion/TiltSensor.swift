@@ -1,5 +1,6 @@
 import CoreMotion
 import Observation
+import QuartzCore
 import UIKit
 
 /// How far the device leans left or right, smoothed, for the "VERY VERY slight"
@@ -7,7 +8,9 @@ import UIKit
 ///
 /// Reads gravity rather than attitude: gravity has no yaw drift and no reference
 /// frame to calibrate, and its x component is exactly "lean left / lean right".
-/// Pull-based (no handler closures): the value is read on our own clock.
+/// Pull-based (no handler closures): sampled on a plain 30 Hz timer rather than a
+/// display link, so an idle screen can still drop ProMotion's refresh rate.
+/// Off entirely under Reduce Motion.
 @MainActor
 @Observable
 final class TiltSensor {
@@ -15,32 +18,36 @@ final class TiltSensor {
     private(set) var lean: Double = 0
 
     @ObservationIgnored private let manager = CMMotionManager()
-    @ObservationIgnored private let driver = FrameDriver()
+    @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var lastSample: CFTimeInterval = 0
     @ObservationIgnored private var users = 0
     @ObservationIgnored private var lastPublished: Double = 0
 
     static let shared = TiltSensor()
 
     private init() {
-        manager.deviceMotionUpdateInterval = 1.0 / 60.0
-        driver.onFrame = { [weak self] dt in
-            self?.sample(dt) ?? false
-        }
+        manager.deviceMotionUpdateInterval = 1.0 / 30.0
     }
 
     /// Reference-counted so the home gauge and the scale sheet can both use it.
     func begin() {
         users += 1
-        guard users == 1, manager.isDeviceMotionAvailable else { return }
+        guard users == 1, manager.isDeviceMotionAvailable, !UIAccessibility.isReduceMotionEnabled else { return }
         manager.startDeviceMotionUpdates()
-        driver.run(rate: 60)
+        lastSample = CACurrentMediaTime()
+        let timer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.sample() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
     }
 
     func end() {
         users = max(users - 1, 0)
         guard users == 0 else { return }
         manager.stopDeviceMotionUpdates()
-        driver.pause()
+        timer?.invalidate()
+        timer = nil
         lean = 0
         lastPublished = 0
         filtered = 0
@@ -48,19 +55,20 @@ final class TiltSensor {
 
     @ObservationIgnored private var filtered: Double = 0
 
-    private func sample(_ dt: Double) -> Bool {
-        guard users > 0 else { return false }
+    private func sample() {
+        let now = CACurrentMediaTime()
+        let dt = min(now - lastSample, 0.2)
+        lastSample = now
         let target = UIAccessibility.isReduceMotionEnabled ? 0 : (manager.deviceMotion?.gravity.x ?? 0)
         // One-pole low-pass with a ~0.35 s time constant: hand tremor disappears,
         // a deliberate tilt glides in like something with mass.
         let alpha = 1 - exp(-dt / 0.35)
         filtered += (target - filtered) * alpha
-        // Only publish meaningful changes so views redraw at the rate of motion,
-        // not the rate of the clock.
-        if abs(filtered - lastPublished) > 0.002 {
+        // Publish only changes you could see (0.03 of a full lean ≈ 0.1 pt of dial),
+        // so a phone held still doesn't redraw the dial for sensor noise.
+        if abs(filtered - lastPublished) > 0.03 || (filtered == 0 && lastPublished != 0) {
             lastPublished = filtered
             lean = filtered
         }
-        return true
     }
 }

@@ -34,9 +34,11 @@ struct ScaleGauge: View {
     private func housing(scale s: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
             ScaleShell.underside
-                .fill(Palette.underside.shadow(Light.contact).shadow(Light.ambient))
+                .fill(Palette.underside)
                 .plasticGrain(0.025)
                 .frame(width: ScaleShell.undersideRect.width * s, height: ScaleShell.undersideRect.height * s)
+                // After the grain, so the shadow stays clean.
+                .restingShadow()
 
             ScaleShell.lip
                 .fill(Palette.body.raised())
@@ -81,8 +83,9 @@ struct ScaleGauge: View {
                 }
                 .plasticGrain(0.022)
 
-            // The rotating dial.
-            ScaleDial(position: dial.position, unit: dial.unit, lean: tilt.lean)
+            // The rotating dial. Observed in its own view: it is the only part of the
+            // scale that changes per frame, so nothing else re-renders while it turns.
+            TurningDial(dial: dial, tilt: tilt)
                 .clipShape(shape)
                 .id(dial.unit)
                 .transition(.blurReplace)
@@ -105,7 +108,7 @@ struct ScaleGauge: View {
                     .clipShape(shape)
                 }
 
-            DialCover(shape: shape, scale: s, lean: tilt.lean, isHeld: dial.isHeld)
+            DialCover(shape: shape, scale: s, isHeld: dial.isHeld)
 
             // Figma stroke: 0.5 pt, inside, #6B6B6B at 45%.
             shape
@@ -117,10 +120,19 @@ struct ScaleGauge: View {
 /// The clear cover over the window and the red index line printed on it. Never moves.
 /// On a white face a broad specular sheen is invisible, so the cover is sold by its
 /// molded edge catching the light and by the index line's shadow falling onto the dial.
+/// Reads the dial's position and the tilt, and nothing else.
+private struct TurningDial: View {
+    let dial: DialModel
+    let tilt: TiltSensor
+
+    var body: some View {
+        ScaleDial(position: dial.position, unit: dial.unit, lean: tilt.lean)
+    }
+}
+
 private struct DialCover: View {
     let shape: SVGPathShape
     let scale: CGFloat
-    let lean: Double
     let isHeld: Bool
 
     var body: some View {
@@ -134,7 +146,15 @@ private struct DialCover: View {
             Rectangle()
                 .fill(Palette.index)
                 .frame(width: ScaleShell.indexWidth * s, height: indexHeight)
-                .shadow(color: .black.opacity(isHeld ? 0.34 : 0.26), radius: 1.1 * s, x: 0, y: 1.6 * s)
+                // Held, the cover presses toward the dial and the line's shadow deepens
+                // and spreads: the visible "it's engaged" for a hold that started off the dial.
+                .shadow(
+                    color: .black.opacity(isHeld ? 0.40 : 0.26),
+                    radius: (isHeld ? 1.8 : 1.1) * s,
+                    x: 0,
+                    y: (isHeld ? 2.6 : 1.6) * s
+                )
+                .animation(.easeOut(duration: 0.12), value: isHeld)
                 .offset(x: indexX - ScaleShell.indexWidth * s / 2)
 
             // The cover's molded edge catches the light along the top.

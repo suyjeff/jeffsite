@@ -10,9 +10,6 @@ import SwiftUI
 /// Figma blur values are converted to SwiftUI radii at half (Figma's blur is a
 /// diameter-like spread; SwiftUI's radius is closer to a Gaussian sigma).
 nonisolated enum Light {
-    /// Direction the light travels, in screen space. Shadows offset along this.
-    static let direction = CGVector(dx: 0, dy: 1)
-
     // MARK: Raised parts (housing lip, keys)
 
     /// Figma "Lip underside" drop shadow: y 1.5, blur 2, black 17%.
@@ -31,9 +28,6 @@ nonisolated enum Light {
     static var recessShade: ShadowStyle { ShadowStyle.inner(color: .black.opacity(0.38), radius: 3.2, x: 0, y: 4) }
     static var recessBounce: ShadowStyle { ShadowStyle.inner(color: .white.opacity(0.85), radius: 0.7, x: 0, y: -1) }
 
-    /// A deeper well for the home gauge: it is wider, so it reads as deeper.
-    static var wellShade: ShadowStyle { ShadowStyle.inner(color: .black.opacity(0.34), radius: 5, x: 0, y: 5) }
-    static var wellBounce: ShadowStyle { ShadowStyle.inner(color: .white.opacity(0.9), radius: 0.8, x: 0, y: -1.2) }
 }
 
 extension View {
@@ -56,8 +50,4 @@ extension ShapeStyle {
         shadow(Light.recessShade).shadow(Light.recessBounce)
     }
 
-    /// The deeper well used by the home gauge.
-    func well() -> some ShapeStyle {
-        shadow(Light.wellShade).shadow(Light.wellBounce)
-    }
 }

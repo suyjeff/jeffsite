@@ -22,11 +22,14 @@ nonisolated struct DialPhysics: Sendable {
         /// Per-millisecond velocity retention while coasting (UIScrollView `.normal` is 0.998).
         /// A dial has more friction than a scroll view; 0.9965 stops a hard flick after ~25 lb.
         var decelerationRate: Double = 0.9965
+        /// A release slower than this (units/s; 180 pt/s at 60 pt/unit) is a placement,
+        /// not a throw: no coasting, the dial seats where it visibly is.
+        var flickSpeed: Double = 3.0
         /// Below this speed (units/s) coasting hands over to the detent spring.
-        var settleSpeed: Double = 1.2
+        var settleSpeed: Double = 0.8
         /// Detent spring, in Apple's response/damping terms.
-        var springResponse: Double = 0.26
-        var springDamping: Double = 0.78
+        var springResponse: Double = 0.20
+        var springDamping: Double = 0.85
         /// Spring used when a flick runs past an end of the dial.
         var boundaryResponse: Double = 0.32
         var boundaryDamping: Double = 1.0
@@ -34,9 +37,6 @@ nonisolated struct DialPhysics: Sendable {
         /// the boundary spring, so the dial only peeks past the end (≈ 0.4 units),
         /// the way a scroll view bounces instead of flying off.
         var boundaryEntrySpeed: Double = 9
-        /// Below this speed (units/s) a release seats in the nearest detent even if
-        /// it is fractionally behind; above it, the dial never seats backward.
-        var directionalSpeed: Double = 0.3
         /// Rubber-band stiffness and reach (units), Apple's 0.55 constant.
         var rubberBandConstant: Double = 0.55
         var rubberBandDimension: Double = 4
@@ -72,7 +72,9 @@ nonisolated struct DialPhysics: Sendable {
 
     /// The finger lands (or the hold arms). Catches the dial mid-flight.
     mutating func beginTracking() {
-        phase = .tracking(anchor: position)
+        // If the dial is caught while it's bouncing past an end, anchor on the
+        // un-banded position so the next `track` reproduces where it is now.
+        phase = .tracking(anchor: unbanded(position))
         velocity = 0
     }
 
@@ -82,7 +84,9 @@ nonisolated struct DialPhysics: Sendable {
         guard case let .tracking(anchor) = phase else { return }
         let raw = anchor - translation / configuration.pointsPerUnit
         position = rubberBanded(raw)
-        velocity = -velocityPoints / configuration.pointsPerUnit
+        // Past an end the dial moves slower than the finger; its velocity is the
+        // finger's scaled by the rubber band's slope, so release doesn't lurch.
+        velocity = -velocityPoints / configuration.pointsPerUnit * rubberBandSlope(at: raw)
     }
 
     /// The finger lifts. `velocityPoints` is the finger's horizontal speed in pt/s.
@@ -93,7 +97,7 @@ nonisolated struct DialPhysics: Sendable {
             let cap = configuration.boundaryEntrySpeed
             velocity = min(max(velocity, -cap), cap)
             settle(to: configuration.bounds.clamp(position), boundary: true)
-        } else if abs(velocity) > configuration.settleSpeed {
+        } else if abs(velocity) >= configuration.flickSpeed {
             phase = .coasting
         } else {
             settle(to: detent(after: position, velocity: velocity), boundary: false)
@@ -170,19 +174,13 @@ nonisolated struct DialPhysics: Sendable {
         )
     }
 
-    /// The detent a slow-moving dial should seat in: where the detent spring would
-    /// carry it on its own (about `v / ω`), rounded, and never behind the motion.
-    /// Handing coasting over to a target farther away would make the spring
-    /// visibly speed the dial up, which reads as a shove instead of a seat.
+    /// The detent a slow-moving dial seats in: the one nearest where the detent
+    /// spring would carry it on its own (about `v / ω`). With too little energy to
+    /// clear the next bump, a detent drops *back* into its notch, so this may be
+    /// behind the motion; what you see when you lift is what you get.
     func detent(after position: Double, velocity: Double) -> Double {
         let omega = 2 * Double.pi / configuration.springResponse
-        let projected = position + velocity / omega
-        var target = WeightUnit.snap(projected)
-        let r = configuration.resolution
-        let directional = abs(velocity) > configuration.directionalSpeed
-        if velocity > 0, directional, target <= position { target = WeightUnit.snap(target + r) }
-        if velocity < 0, directional, target >= position { target = WeightUnit.snap(target - r) }
-        return configuration.bounds.clamp(target)
+        return configuration.bounds.clamp(WeightUnit.snap(position + velocity / omega))
     }
 
     private func rubberBanded(_ raw: Double) -> Double {
@@ -194,6 +192,33 @@ nonisolated struct DialPhysics: Sendable {
             return bounds.upperBound + rubberBand(raw - bounds.upperBound)
         }
         return raw
+    }
+
+    /// d(shown)/d(raw): 1 inside the bounds, falling toward 0 the further past an end.
+    private func rubberBandSlope(at raw: Double) -> Double {
+        let bounds = configuration.bounds
+        let over: Double
+        if raw < bounds.lowerBound { over = bounds.lowerBound - raw }
+        else if raw > bounds.upperBound { over = raw - bounds.upperBound }
+        else { return 1 }
+        let c = configuration.rubberBandConstant
+        let d = configuration.rubberBandDimension
+        return c * d * d / ((d + c * over) * (d + c * over))
+    }
+
+    /// Inverse of `rubberBanded`.
+    private func unbanded(_ shown: Double) -> Double {
+        let bounds = configuration.bounds
+        let c = configuration.rubberBandConstant
+        let d = configuration.rubberBandDimension
+        func inverse(_ y: Double) -> Double {
+            // y = o·d·c / (d + c·o)  ⇒  o = y·d / (c·(d − y)); y never reaches d.
+            let clamped = min(y, d * 0.999)
+            return clamped * d / (c * (d - clamped))
+        }
+        if shown < bounds.lowerBound { return bounds.lowerBound - inverse(bounds.lowerBound - shown) }
+        if shown > bounds.upperBound { return bounds.upperBound + inverse(shown - bounds.upperBound) }
+        return shown
     }
 
     /// Apple's rubber band: the further past the end, the less the dial follows.

@@ -18,6 +18,7 @@ struct ScaleApp: App {
             case .active:
                 // Warm the haptic engine before the first touch so the first tick isn't late.
                 Feedback.shared.start()
+                store.reloadIfNeeded()
             case .background:
                 Feedback.shared.stop()
             default:

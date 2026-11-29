@@ -12,12 +12,18 @@ struct LogRow: View {
     let entry: WeightEntry
     let unit: WeightUnit
     var stamp: Stamp = .relative
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let value = entry.value(in: unit)
         let time = stamp == .relative ? TimestampFormat.relative(entry.date) : TimestampFormat.full(entry.date)
+        // At accessibility sizes the two halves stack instead of truncating.
+        let stacked = typeSize.isAccessibilitySize
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
 
-        HStack(alignment: .firstTextBaseline) {
+        layout {
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(WeightFormat.number(value))
                     .font(.body.weight(.medium).monospacedDigit())
@@ -26,12 +32,12 @@ struct LogRow: View {
                     .font(.footnote)
                     .foregroundStyle(Palette.inkTertiary)
             }
-            Spacer(minLength: 16)
+            if !stacked { Spacer(minLength: 16) }
             Text(time)
                 .font(.subheadline.monospacedDigit())
                 .foregroundStyle(Palette.inkSecondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
+                .lineLimit(stacked ? nil : 1)
+                .minimumScaleFactor(stacked ? 1 : 0.85)
         }
         .padding(.vertical, 3)
         .accessibilityElement(children: .ignore)

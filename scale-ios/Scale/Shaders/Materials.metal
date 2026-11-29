@@ -23,12 +23,3 @@ static float hash21(float2 p) {
     half3 rgb = color.rgb + half3(half(n * amount)) * color.a;
     return half4(rgb, color.a);
 }
-
-/// Printed ink is never perfectly even. Lightens a few pixels at random,
-/// the way pad-printed ink skips on a slightly rough face.
-[[ stitchable ]] half4 inkWear(float2 position, half4 color, float amount, float scale) {
-    float2 pixel = floor(position * scale);
-    float n = hash21(pixel + 91.7);
-    half wear = half(smoothstep(1.0 - amount, 1.0, n));
-    return half4(color.rgb, color.a * (1.0h - wear * 0.55h));
-}

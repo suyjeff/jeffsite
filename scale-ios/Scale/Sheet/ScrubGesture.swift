@@ -19,8 +19,15 @@ final class ScrubRecognizer: UIGestureRecognizer {
     var holdSlop: CGFloat = 9
     /// Movement before a direct swipe on the dial commits to an axis.
     var directSlop: CGFloat = 5
-    /// Decides whether a touch starts on the dial. Set by `ScrubGesture`.
-    var startsOnDial: () -> Bool = { false }
+    /// Where a swipe engages immediately, in window coordinates: the dial and the
+    /// band under it where the hint and the reading sit. Set by `ScrubGesture`.
+    var directZonesInWindow: [CGRect] = []
+    /// The dial housing alone, in window coordinates.
+    var dialFrameInWindow: CGRect = .zero
+    /// A touch landed on the dial (before any swipe). Lets a spinning dial be caught.
+    var onDialTouchDown: () -> Void = {}
+    /// The touch ended without ever becoming a swipe.
+    var onTouchEndedWithoutSwipe: () -> Void = {}
 
     /// Horizontal travel since the gesture began, in points.
     private(set) var translation: CGFloat = 0
@@ -43,11 +50,18 @@ final class ScrubRecognizer: UIGestureRecognizer {
         for other in touches where other !== touch { ignore(other, for: event) }
         origin = touch.location(in: view)
         samples = [(touch.timestamp, origin.x)]
-        isDirect = startsOnDial()
+        let point = touch.location(in: nil)
+        isDirect = directZonesInWindow.contains { $0.contains(point) }
+        if dialFrameInWindow.contains(point) {
+            onDialTouchDown()
+        }
         if !isDirect {
-            holdTimer = Timer.scheduledTimer(withTimeInterval: holdDuration, repeats: false) { [weak self] _ in
+            let timer = Timer(timeInterval: holdDuration, repeats: false) { [weak self] _ in
                 MainActor.assumeIsolated { self?.armHold() }
             }
+            // Common modes: the hold still arms while something else is tracking or scrolling.
+            RunLoop.main.add(timer, forMode: .common)
+            holdTimer = timer
         }
     }
 
@@ -70,11 +84,11 @@ final class ScrubRecognizer: UIGestureRecognizer {
                     velocity = 0
                     state = .began
                 } else {
-                    state = .failed
+                    fail()
                 }
             } else if hypot(dx, dy) > holdSlop {
                 // Moved before the hold armed: this is a scroll or a sheet drag.
-                state = .failed
+                fail()
             }
         case .began, .changed:
             record(touch, at: point)
@@ -89,17 +103,20 @@ final class ScrubRecognizer: UIGestureRecognizer {
         guard let touch = trackedTouch, touches.contains(touch) else { return }
         switch state {
         case .began, .changed:
+            // Measure how long the finger rested *before* adding the lift sample:
+            // a finger that stopped, then lifted, has no speed to hand over.
+            let rested = touch.timestamp - (samples.last?.time ?? touch.timestamp)
             record(touch, at: touch.location(in: view))
-            velocity = releaseVelocity(at: touch.timestamp)
+            velocity = rested > 0.05 ? 0 : releaseVelocity()
             state = .ended
         default:
-            state = .failed
+            fail()
         }
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
         guard let touch = trackedTouch, touches.contains(touch) else { return }
-        state = (state == .possible) ? .failed : .cancelled
+        if state == .possible { fail() } else { state = .cancelled }
     }
 
     override func reset() {
@@ -124,6 +141,11 @@ final class ScrubRecognizer: UIGestureRecognizer {
 
     // MARK: Private
 
+    private func fail() {
+        onTouchEndedWithoutSwipe()
+        state = .failed
+    }
+
     private func armHold() {
         holdTimer = nil
         guard state == .possible, let touch = trackedTouch else { return }
@@ -143,35 +165,49 @@ final class ScrubRecognizer: UIGestureRecognizer {
         if let firstKept = samples.firstIndex(where: { $0.time >= cutoff }), firstKept > 0 {
             samples.removeFirst(min(firstKept, samples.count - 2))
         }
-        velocity = releaseVelocity(at: touch.timestamp)
+        velocity = releaseVelocity()
     }
 
-    private func releaseVelocity(at time: TimeInterval) -> CGFloat {
-        guard let first = samples.first, let last = samples.last else { return 0 }
-        // A finger that stopped before lifting has no speed, whatever the history says.
-        if time - last.time > 0.06 { return 0 }
-        let span = last.time - first.time
-        guard span > 0.004 else { return 0 }
-        return (last.x - first.x) / CGFloat(span)
+    /// Least-squares slope of x over the last 80 ms: steadier than a two-point
+    /// difference, which swings with a single noisy touch sample.
+    private func releaseVelocity() -> CGFloat {
+        guard let newest = samples.last else { return 0 }
+        let window = samples.filter { newest.time - $0.time <= 0.08 }
+        guard window.count >= 3 else { return 0 }
+        let n = Double(window.count)
+        let meanT = window.reduce(0) { $0 + $1.time } / n
+        let meanX = window.reduce(0) { $0 + Double($1.x) } / n
+        var numerator = 0.0
+        var denominator = 0.0
+        for sample in window {
+            let dt = sample.time - meanT
+            numerator += dt * (Double(sample.x) - meanX)
+            denominator += dt * dt
+        }
+        guard denominator > 1e-9 else { return 0 }
+        return CGFloat(numerator / denominator)
     }
 }
 
 /// SwiftUI bridge for `ScrubRecognizer`, driving a `DialModel`.
 struct ScrubGesture: UIGestureRecognizerRepresentable {
     let dial: DialModel
-    /// The dial's frame in the coordinate space of the view this gesture is attached to.
+    /// Where a swipe engages without the hold, in the global (window) coordinate space.
+    let directZones: [CGRect]
+    /// The dial housing alone: a touch here can catch a spinning dial.
     let dialFrame: CGRect
 
     func makeUIGestureRecognizer(context: Context) -> ScrubRecognizer {
-        ScrubRecognizer()
+        let recognizer = ScrubRecognizer()
+        let dial = dial
+        recognizer.onDialTouchDown = { dial.touchDown() }
+        recognizer.onTouchEndedWithoutSwipe = { dial.touchUp() }
+        return recognizer
     }
 
     func updateUIGestureRecognizer(_ recognizer: ScrubRecognizer, context: Context) {
-        let converter = context.converter
-        let frame = dialFrame
-        recognizer.startsOnDial = {
-            frame.contains(converter.localLocation)
-        }
+        recognizer.directZonesInWindow = directZones
+        recognizer.dialFrameInWindow = dialFrame
     }
 
     func handleUIGestureRecognizerAction(_ recognizer: ScrubRecognizer, context: Context) {

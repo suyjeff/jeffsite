@@ -13,6 +13,8 @@ struct HomeView: View {
 
     @State private var path: [Route] = []
     @State private var isLogging = false
+    /// The weight confirmed on the scale, added once the sheet has zoomed away.
+    @State private var pending: (kilograms: Double, date: Date)?
     @Namespace private var transitions
 
     /// How many readings the home log shows; History has the rest.
@@ -83,15 +85,27 @@ struct HomeView: View {
                         .navigationTransition(.zoom(sourceID: TransitionID.history, in: transitions))
                 }
             }
-            .sheet(isPresented: $isLogging) {
-                ScaleSheet(store: store, unit: unit) { _ in }
-                    .navigationTransition(.zoom(sourceID: TransitionID.log, in: transitions))
+            .sheet(isPresented: $isLogging, onDismiss: commitPending) {
+                ScaleSheet(latest: store.latest, unit: unit) { kilograms, date in
+                    pending = (kilograms, date)
+                }
+                .navigationTransition(.zoom(sourceID: TransitionID.log, in: transitions))
             }
         }
         .sensoryFeedback(.selection, trigger: range)
         // The scale sheet's keys make their own latch click; don't double it.
         .sensoryFeedback(.selection, trigger: unit) { _, _ in !isLogging }
         .sensoryFeedback(.selection, trigger: sort)
+    }
+
+    /// Adds the logged weight in view: the row drops into the log, the stats roll
+    /// and the red line glides to the new average, after the sheet has landed.
+    private func commitPending() {
+        guard let pending else { return }
+        self.pending = nil
+        withAnimation(.spring(duration: 0.5, bounce: 0)) {
+            store.add(kilograms: pending.kilograms, date: pending.date)
+        }
     }
 
     // MARK: Pieces

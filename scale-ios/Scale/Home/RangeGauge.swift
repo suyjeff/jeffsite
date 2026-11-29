@@ -41,7 +41,9 @@ struct RangeGauge: View {
                 // 1. The printed face.
                 well.fill(Palette.wellFace).plasticGrain(0.022)
 
-                // 2. The ruler: the only layer that moves.
+                // 2. The ruler: the only layer that moves. No bounce: nothing physical
+                // pushed it, it is re-framing. A unit change is a re-label, not a move,
+                // so the ruler is swapped in place instead of whipping ~90 units across.
                 TiltShift(distance: 3) {
                     RulerFace(
                         center: target.center,
@@ -54,15 +56,21 @@ struct RangeGauge: View {
                         markerLabel: markerAccessibilityLabel,
                         onSelect: select
                     )
-                    .animation(reduceMotion ? nil : .spring(duration: 0.55, bounce: 0.12), value: target)
+                    .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0), value: target)
+                    .id(unit)
+                    .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace))
                 }
+                .animation(.easeOut(duration: reduceMotion ? 0.2 : 0.3), value: unit)
 
                 // 3. Print on the face that doesn't ride the ruler.
                 labels
 
-                // 4. The lip's shadow falls across everything printed on the face.
-                InnerShade(shape: well, color: .black.opacity(0.34), radius: 4, y: 4.5)
-                InnerShade(shape: well, color: .white.opacity(0.9), radius: 0.8, y: -1.2)
+                // 4. The lip's shadow falls across everything printed on the face. The same
+                // single-light inner shadow as the scale window (Dial/InnerShadow.swift),
+                // deeper because the well is wider: shade along the top, bounce at the bottom.
+                Color.clear
+                    .innerShadow(well, color: .black.opacity(0.34), radius: 5, y: 5)
+                    .innerShadow(well, color: .white.opacity(0.9), radius: 0.8, y: -1.2)
 
                 // 5. The clear cover.
                 cover(well)
@@ -134,7 +142,9 @@ struct RangeGauge: View {
                 .shadow(color: .black.opacity(0.22), radius: 0.8, x: 0, y: 1.2)
                 .frame(width: 44)
                 .frame(maxHeight: .infinity)
-                .contentShape(Rectangle())
+                // Only the band above the numerals is tappable, so a low or high
+                // marker that sits near the average can still be tapped.
+                .contentShape(TopBand(fraction: Self.lineFraction, inset: 24))
         }
         .buttonStyle(.plain)
         .disabled(stats == nil)
@@ -147,11 +157,12 @@ struct RangeGauge: View {
         VStack {
             Spacer(minLength: 0)
             HStack(alignment: .lastTextBaseline) {
-                Text(unit.symbol)
+                // The unit and the range the low / avg / high describe.
+                Text(verbatim: "\(unit.symbol) · \(range.shortTitle)")
                     .font(.system(size: 11, weight: .semibold))
                     .tracking(0.6)
                     .foregroundStyle(Palette.inkSecondary)
-                    .accessibilityHidden(true)
+                    .accessibilityLabel("\(unit.spokenName.capitalized), \(range.title.lowercased())")
                 Spacer(minLength: 12)
                 readoutChip
             }
@@ -228,7 +239,7 @@ struct RangeGauge: View {
         }
         guard kind != nil else { return }
         dismissal = Task {
-            try? await Task.sleep(for: .seconds(4))
+            try? await Task.sleep(for: .seconds(6))
             guard !Task.isCancelled else { return }
             withAnimation(.spring(duration: 0.3, bounce: 0)) {
                 readout = nil
@@ -256,7 +267,8 @@ struct RangeGauge: View {
                 self.low = low
                 self.high = high
                 spread = max(average - low, high - average, 0.4)
-                showsMarkers = high - low >= WeightUnit.resolution
+                // Compare whole tenths: 160.1 − 160.0 is 0.0999… in floating point.
+                showsMarkers = WeightUnit.tenths(high) - WeightUnit.tenths(low) >= 1
             } else {
                 center = resting
                 low = resting
@@ -307,10 +319,11 @@ private struct RulerFace: View, Animatable {
             let lineY = size.height * RangeGauge.lineFraction
 
             ZStack(alignment: .topLeading) {
+                // No ink-wear shader here: it is hashed in screen space, so on a moving
+                // ruler the "skips" would stay put while the ink slid under them (shimmer).
                 Canvas { [center] context, size in
                     RulerDrawing.draw(in: &context, size: size, center: center, ppu: ppu, lineY: lineY)
                 }
-                .inkWear(0.035)
                 .accessibilityHidden(true)
 
                 if showsMarkers {
@@ -452,21 +465,14 @@ struct TiltShift<Content: View>: View {
     }
 }
 
-/// An inner shadow drawn over whatever is already inside `shape`, so it shades
-/// the print as well as the face (a fill-level inner shadow would sit under the print).
-struct InnerShade<S: InsettableShape>: View {
-    let shape: S
-    let color: Color
-    let radius: CGFloat
-    let y: CGFloat
+/// The part of the average line that takes taps: from the top of the well down to
+/// `inset` above the ruler line, clear of the numerals and the markers.
+private struct TopBand: Shape {
+    let fraction: CGFloat
+    let inset: CGFloat
 
-    var body: some View {
-        shape
-            .stroke(color, lineWidth: radius * 2 + abs(y) * 2)
-            .offset(y: y)
-            .blur(radius: radius)
-            .mask(shape)
-            .allowsHitTesting(false)
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: max(rect.height * fraction - inset, 0)))
     }
 }
 

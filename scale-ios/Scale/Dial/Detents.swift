@@ -44,6 +44,13 @@ nonisolated struct DetentCounter: Sendable {
         index = WeightUnit.tenths(position)
     }
 
+    /// Feeds a new position without reporting what was crossed (no allocation).
+    mutating func follow(position: Double) {
+        let p = position / WeightUnit.resolution
+        guard abs(p - Double(index)) > 0.5 + hysteresis else { return }
+        index = Int(p.rounded())
+    }
+
     /// Feeds a new position. Returns the detents crossed, in order of travel.
     mutating func update(position: Double) -> [Int] {
         let p = position / WeightUnit.resolution
@@ -97,5 +104,76 @@ nonisolated enum TickVoice {
 
     static func intensity(_ weight: TickWeight, ticksPerSecond speed: Double) -> Double {
         baseIntensity(weight) * speedFactor(ticksPerSecond: speed)
+    }
+}
+
+/// When to *click*: the moment a printed tick passes under the index line.
+///
+/// `DetentCounter` decides the reading (the nearest detent). The click is timed
+/// separately, to the tick itself, so what you hear, what you feel and what the
+/// red line shows coincide, and a dial seating into a detent lands with its click.
+/// The tick just clicked won't click again until the dial has moved `rearm`
+/// tenths away from it (2 pt of rim), so a seat's overshoot-and-return and a
+/// resting finger's tremor click once.
+nonisolated struct TickCrossings: Sendable {
+    private var previous: Double
+    private var lastClicked: Int?
+    private var armed = false
+    let rearm: Double
+
+    init(position: Double, rearm: Double = 0.35) {
+        let p = Self.tenths(position)
+        self.previous = p
+        self.rearm = rearm
+        // Resting exactly on a tick counts as having clicked it.
+        let nearest = p.rounded()
+        self.lastClicked = abs(p - nearest) < 1e-9 ? Int(nearest) : nil
+    }
+
+    mutating func reset(to position: Double) {
+        self = TickCrossings(position: position, rearm: rearm)
+    }
+
+    /// Feeds a new position. Returns how many ticks were crossed and the heaviest
+    /// of them. No allocation: this runs on every frame of a spin.
+    mutating func update(position: Double) -> (count: Int, heaviest: TickWeight?) {
+        let p = Self.tenths(position)
+        defer { previous = p }
+        if let lastClicked, abs(p - Double(lastClicked)) >= rearm { armed = true }
+        guard p != previous else { return (0, nil) }
+
+        // Integer ticks between the two positions, landing exactly on one included.
+        let first: Int
+        let last: Int
+        if p > previous {
+            first = Int(previous.rounded(.down)) + 1
+            last = Int(p.rounded(.down))
+        } else {
+            first = Int(p.rounded(.up))
+            last = Int(previous.rounded(.up)) - 1
+        }
+        guard first <= last else { return (0, nil) }
+
+        var count = 0
+        var heaviest: TickWeight?
+        for tick in first...last {
+            if tick == lastClicked, !armed { continue }
+            count += 1
+            let weight = TickWeight(tenths: tick)
+            if heaviest == nil || weight > heaviest! { heaviest = weight }
+        }
+        if count > 0 {
+            lastClicked = p > previous ? last : first
+            armed = false
+        }
+        return (count, heaviest)
+    }
+
+    /// Position in tenths, with values within a hair of a tick snapped onto it, so
+    /// a dial seated at 160.3 (1602.9999… in binary) counts as on tick 1603.
+    private static func tenths(_ position: Double) -> Double {
+        let raw = position * 10
+        let nearest = raw.rounded()
+        return abs(raw - nearest) < 1e-6 ? nearest : raw
     }
 }

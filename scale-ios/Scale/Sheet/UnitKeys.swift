@@ -13,16 +13,10 @@ struct UnitKeys: View {
         VStack(spacing: 7) {
             HStack(spacing: KeyMetrics.gap) {
                 ForEach(WeightUnit.allCases) { unit in
-                    Button {
+                    UnitKey(unit: unit, isLatched: unit == selection) {
                         guard unit != selection else { return }
                         onSelect(unit)
-                    } label: {
-                        Color.clear
                     }
-                    .buttonStyle(PianoKeyStyle(isLatched: unit == selection))
-                    .accessibilityLabel(unit.spokenName.capitalized)
-                    .accessibilityAddTraits(unit == selection ? .isSelected : [])
-                    .accessibilityHint(unit == selection ? "" : "Shows weights in \(unit.spokenName)")
                 }
             }
             .padding(KeyMetrics.trayInset)
@@ -61,14 +55,73 @@ enum KeyMetrics {
     static var bankHeight: CGFloat { size.height + skirtUp + trayInset * 2 }
 }
 
-/// One graphite key. `travel` 0 is fully up, 1 fully latched.
-private struct PianoKeyStyle: ButtonStyle {
+/// One key and its touch handling.
+///
+/// A latching key catches at the *bottom of the press*, while the finger is still
+/// on it, not when the finger lifts: press → pre-travel (soft click) → 45 ms later
+/// it latches (the clack, and the other key springs up). A tap shorter than that
+/// latches as it lifts. Sliding well off the key before it latches cancels.
+private struct UnitKey: View {
+    let unit: WeightUnit
     let isLatched: Bool
+    let onLatch: () -> Void
 
-    func makeBody(configuration: Configuration) -> some View {
-        PianoKey(isLatched: isLatched, isPressed: configuration.isPressed)
+    @State private var isPressed = false
+    @State private var isCancelled = false
+    @State private var latchTask: Task<Void, Never>?
+
+    private static let latchDelay: Duration = .milliseconds(45)
+    private static let cancelDistance: CGFloat = 36
+
+    var body: some View {
+        PianoKey(isLatched: isLatched, isPressed: isPressed)
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        guard !isCancelled else { return }
+                        let drift = hypot(value.translation.width, value.translation.height)
+                        if drift > Self.cancelDistance {
+                            cancelPress()
+                            return
+                        }
+                        guard !isPressed else { return }
+                        isPressed = true
+                        guard !isLatched else { return }
+                        latchTask = Task { @MainActor in
+                            try? await Task.sleep(for: Self.latchDelay)
+                            guard !Task.isCancelled, isPressed else { return }
+                            onLatch()
+                        }
+                    }
+                    .onEnded { _ in
+                        if isPressed, !isCancelled, !isLatched {
+                            latchTask?.cancel()
+                            onLatch()
+                        }
+                        latchTask = nil
+                        isPressed = false
+                        isCancelled = false
+                    }
+            )
+            .accessibilityElement()
+            .accessibilityAddTraits(isLatched ? AccessibilityTraits([.isButton, .isSelected]) : AccessibilityTraits.isButton)
+            .accessibilityLabel(unit.spokenName.capitalized)
+            .accessibilityHint(isLatched ? "" : "Shows weights in \(unit.spokenName)")
+            .accessibilityAction { onLatch() }
+            .accessibilityShowsLargeContentViewer {
+                Text(unit.symbol)
+            }
+    }
+
+    private func cancelPress() {
+        latchTask?.cancel()
+        latchTask = nil
+        isPressed = false
+        isCancelled = true
     }
 }
+
+/// One graphite key, drawn. `travel` 0 is fully up, 1 fully latched.
 
 private struct PianoKey: View {
     let isLatched: Bool
@@ -126,10 +179,12 @@ private struct PianoKey: View {
         .shadow(color: .black.opacity(0.28 * (1 - Double(min(travel, 1)) * 0.75)), radius: 1.2, x: 0, y: 1.5)
         .contentShape(Rectangle())
         // Spring-loaded keys pop up with a little bounce; going down is a firm, damped press.
+        // Down is a firm, damped press. Up is spring-loaded but stops at its top
+        // stop (no overshoot past it) and lands with the pop in `keyLatch` (~35 ms).
         .animation(
             reduceMotion ? .easeOut(duration: 0.12)
                 : (isLatched || isPressed ? .spring(response: 0.12, dampingFraction: 0.9)
-                                          : .spring(response: 0.26, dampingFraction: 0.55)),
+                                          : .spring(response: 0.14, dampingFraction: 0.82)),
             value: travel
         )
         .onChange(of: isPressed) { _, pressed in

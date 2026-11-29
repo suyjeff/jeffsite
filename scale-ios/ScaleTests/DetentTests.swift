@@ -12,23 +12,30 @@ struct DetentTests {
         #expect(TickWeight.minor < .mid && TickWeight.mid < .major)
     }
 
-    @Test("Nothing clicks until the dial rolls over the hump between notches")
+    @Test("The reading doesn't change until the dial rolls over the hump between notches")
     func hysteresis() {
         var counter = DetentCounter(position: 160)
-        #expect(counter.update(position: 160.04).isEmpty)
-        #expect(counter.update(position: 160.055).isEmpty)  // past the midpoint, inside the hysteresis
-        #expect(counter.update(position: 160.058) == [1601])
+        let a = counter.update(position: 160.04)
+        #expect(a.isEmpty)
+        let b = counter.update(position: 160.055)  // past the midpoint, inside the hysteresis
+        #expect(b.isEmpty)
+        let c = counter.update(position: 160.058)
+        #expect(c == [1601])
         #expect(counter.index == 1601)
         // Resting on the hump going back doesn't chatter.
-        #expect(counter.update(position: 160.046).isEmpty)
-        #expect(counter.update(position: 160.042) == [1600])
+        let d = counter.update(position: 160.046)
+        #expect(d.isEmpty)
+        let e = counter.update(position: 160.042)
+        #expect(e == [1600])
     }
 
     @Test("A fast frame reports every detent it passed, in order of travel")
     func largeJumps() {
         var counter = DetentCounter(position: 160)
-        #expect(counter.update(position: 161) == Array(1601...1610))
-        #expect(counter.update(position: 160.5) == [1609, 1608, 1607, 1606, 1605])
+        let up = counter.update(position: 161)
+        #expect(up == Array(1601...1610))
+        let down = counter.update(position: 160.5)
+        #expect(down == [1609, 1608, 1607, 1606, 1605])
     }
 
     @Test("Resetting re-seats silently")
@@ -36,7 +43,74 @@ struct DetentTests {
         var counter = DetentCounter(position: 160)
         counter.reset(to: 72.5)
         #expect(counter.index == 725)
-        #expect(counter.update(position: 72.52).isEmpty)
+        let crossed = counter.update(position: 72.52)
+        #expect(crossed.isEmpty)
+    }
+}
+
+@Suite("Tick crossings")
+struct TickCrossingTests {
+    @Test("Passing printed ticks clicks each one, the heaviest reported")
+    func crossingUp() {
+        var ticks = TickCrossings(position: 160.0)
+        let result = ticks.update(position: 160.35)  // passes 1601, 1602, 1603
+        #expect(result.count == 3)
+        #expect(result.heaviest == .minor)
+    }
+
+    @Test("Landing exactly on a tick clicks it once")
+    func landingOnATick() {
+        var ticks = TickCrossings(position: 160.4)
+        let result = ticks.update(position: 160.5)
+        #expect(result.count == 1)
+        #expect(result.heaviest == .mid)
+    }
+
+    @Test("A seat's small overshoot and return clicks once")
+    func overshootAndReturn() {
+        var ticks = TickCrossings(position: 160.4)
+        let seat = ticks.update(position: 160.5)
+        #expect(seat.count == 1)
+        let over = ticks.update(position: 160.52)  // 0.2 tenths past: inside the re-arm distance
+        #expect(over.count == 0)
+        let back = ticks.update(position: 160.50)
+        #expect(back.count == 0)
+        #expect(back.heaviest == nil)
+    }
+
+    @Test("Moving clearly away and back clicks the tick again")
+    func rearms() {
+        var ticks = TickCrossings(position: 160.4)
+        let seat = ticks.update(position: 160.5)
+        #expect(seat.count == 1)
+        let away = ticks.update(position: 160.55)  // 0.5 tenths away: re-armed, no tick passed
+        #expect(away.count == 0)
+        let back = ticks.update(position: 160.50)
+        #expect(back.count == 1)
+        #expect(back.heaviest == .mid)
+    }
+
+    @Test("Starting on a tick counts as already clicked")
+    func startingOnATick() {
+        var ticks = TickCrossings(position: 160.3)
+        let result = ticks.update(position: 160.3)
+        #expect(result.count == 0)
+    }
+
+    @Test("A big jump counts every tick and reports the whole unit")
+    func bigJump() {
+        var ticks = TickCrossings(position: 160.0)
+        let result = ticks.update(position: 161.0)
+        #expect(result.count == 10)
+        #expect(result.heaviest == .major)
+    }
+
+    @Test("Resetting re-seats silently")
+    func reset() {
+        var ticks = TickCrossings(position: 160.0)
+        ticks.reset(to: 72.5)
+        let result = ticks.update(position: 72.5)
+        #expect(result.count == 0)
     }
 }
 

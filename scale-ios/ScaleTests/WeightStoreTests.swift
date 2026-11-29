@@ -52,11 +52,12 @@ struct WeightStoreTests {
 
         let store = WeightStore(fileURL: file)
         #expect(store.entries.isEmpty)
-        // Whole-second dates: the file stores ISO 8601, which keeps seconds.
-        let first = store.add(kilograms: pounds(160.3), date: Date(timeIntervalSince1970: 1_795_900_000))
-        let second = store.add(kilograms: pounds(158.9), date: Date(timeIntervalSince1970: 1_795_990_000))
+        // Fractional seconds on purpose: the file stores dates as Doubles (JSONEncoder's
+        // default), so they must come back bit-for-bit.
+        let first = store.add(kilograms: pounds(160.3), date: Date(timeIntervalSince1970: 1_795_900_000.125))
+        let second = store.add(kilograms: pounds(158.9), date: Date(timeIntervalSince1970: 1_795_990_000.731))
         store.delete(first)
-        let third = store.add(kilograms: pounds(159.4), date: Date(timeIntervalSince1970: 1_795_995_000))
+        let third = store.add(kilograms: pounds(159.4), date: Date(timeIntervalSince1970: 1_795_995_000.402))
 
         // Writes happen off the main actor; wait for the last one to land.
         let expected = [third.id, second.id]
@@ -79,6 +80,21 @@ struct WeightStoreTests {
         #expect(WeightStore(fileURL: file).entries.isEmpty)
         try Data("not json".utf8).write(to: file)
         #expect(WeightStore(fileURL: file).entries.isEmpty)
+    }
+
+    @Test("A log that can't be read is never overwritten")
+    func unreadableFileIsProtected() async throws {
+        let file = temporaryFile()
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let original = Data("not json".utf8)
+        try original.write(to: file)
+
+        let store = WeightStore(fileURL: file)
+        store.add(kilograms: 70, date: referenceNow)
+        #expect(store.entries.count == 1)  // kept in memory
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(try Data(contentsOf: file) == original)
     }
 
     @Test("The preview log is plausible: dated, ordered, in range")

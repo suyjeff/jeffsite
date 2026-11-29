@@ -7,10 +7,6 @@ extension View {
         modifier(GrainModifier(amount: amount))
     }
 
-    /// Uneven pad-printed ink, for dial ticks and numerals.
-    func inkWear(_ amount: Double = 0.04) -> some View {
-        modifier(InkWearModifier(amount: amount))
-    }
 }
 
 private struct GrainModifier: ViewModifier {
@@ -20,17 +16,6 @@ private struct GrainModifier: ViewModifier {
     func body(content: Content) -> some View {
         content.colorEffect(
             ShaderLibrary.grain(.float(amount), .float(displayScale))
-        )
-    }
-}
-
-private struct InkWearModifier: ViewModifier {
-    let amount: Double
-    @Environment(\.displayScale) private var displayScale
-
-    func body(content: Content) -> some View {
-        content.colorEffect(
-            ShaderLibrary.inkWear(.float(amount), .float(displayScale))
         )
     }
 }

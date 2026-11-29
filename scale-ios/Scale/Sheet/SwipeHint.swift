@@ -1,30 +1,87 @@
 import SwiftUI
 
-/// "Swipe to select weight", with a finger gliding left and right (brief).
-/// A small Liquid Glass capsule; it leaves as soon as the dial has been turned once,
-/// and stops appearing once someone has used the dial a few times.
+/// "Swipe to select weight", with a finger going left to right (brief).
+///
+/// A small toast set into the housing rather than floating glass: it isn't a
+/// control, and on this sheet glass means "tap me". The finger acts out the real
+/// gesture — press, slide right, lift, rest — so it teaches the hold as well as
+/// the swipe. It leaves as soon as the dial has been turned, and stops appearing
+/// once someone has used the dial a few times.
 struct SwipeHint: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: "hand.point.up.left.fill")
-                .font(.system(size: 14, weight: .medium))
-                .phaseAnimator(reduceMotion ? [0.0] : [-1.0, 1.0]) { finger, phase in
-                    finger.offset(x: phase * 7)
-                } animation: { _ in
-                    .easeInOut(duration: 0.85)
-                }
-                .frame(width: 30)
+            finger
+                .frame(width: 34, height: 20)
 
             Text("Swipe to select weight")
                 .font(.footnote.weight(.medium))
+                .foregroundStyle(Palette.inkSecondary)
         }
-        .foregroundStyle(Palette.inkSecondary)
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .glassEffect(.regular, in: .capsule)
-        .accessibilityElement(children: .combine)
+        .background {
+            Capsule(style: .continuous)
+                .fill(Palette.underside.opacity(0.22).recessed())
+        }
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel("Swipe left or right on the scale to select a weight")
+    }
+
+    @ViewBuilder
+    private var finger: some View {
+        let icon = Image(systemName: "hand.point.up.left.fill")
+            .font(.system(size: 14, weight: .medium))
+            .foregroundStyle(Palette.inkSecondary)
+        if reduceMotion {
+            icon
+        } else {
+            icon.phaseAnimator(FingerPhase.allCases) { view, phase in
+                view
+                    .scaleEffect(phase.scale, anchor: .bottom)
+                    .offset(x: phase.x)
+                    .opacity(phase.opacity)
+            } animation: { phase in
+                phase.animation
+            }
+        }
+    }
+}
+
+/// One loop of the demonstrated gesture. Each case is the state animated *to*.
+private enum FingerPhase: CaseIterable {
+    case press, slide, lift, rest
+
+    var x: CGFloat {
+        switch self {
+        case .press: -8
+        case .slide, .lift: 10
+        case .rest: -8
+        }
+    }
+
+    /// Pressed, the fingertip flattens a little toward the surface.
+    var scale: CGFloat {
+        switch self {
+        case .press, .slide: 0.86
+        case .lift, .rest: 1
+        }
+    }
+
+    var opacity: Double {
+        switch self {
+        case .press, .slide: 1
+        case .lift, .rest: 0
+        }
+    }
+
+    var animation: Animation {
+        switch self {
+        case .press: .easeOut(duration: 0.16)       // the hold, same length as the real one
+        case .slide: .easeInOut(duration: 0.6)
+        case .lift: .easeOut(duration: 0.2)
+        case .rest: .linear(duration: 0.7)          // invisible: returns to the start
+        }
     }
 }

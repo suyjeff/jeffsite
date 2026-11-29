@@ -45,14 +45,20 @@ struct ScaleDial: View {
     let lean: Double
 
     var body: some View {
+        let position = position
+        let unit = unit
+        let lean = lean
         Canvas(opaque: false, rendersAsynchronously: false) { context, size in
-            draw(in: &context, size: size)
+            Self.draw(in: &context, size: size, position: position, unit: unit, lean: lean)
         }
-        .inkWear(0.025)
+        // No ink-wear texture here: a screen-fixed wear pattern over moving ink shimmers.
         .accessibilityHidden(true)
     }
 
-    private func draw(in context: inout GraphicsContext, size: CGSize) {
+    private nonisolated static func draw(
+        in context: inout GraphicsContext, size: CGSize,
+        position: Double, unit: WeightUnit, lean: Double
+    ) {
         let s = size.width / ScaleShell.windowRect.width
         let radius = DialGeometry.radius * s
         let center = CGPoint(x: size.width / 2, y: (DialGeometry.rimTop + DialGeometry.radius) * s)

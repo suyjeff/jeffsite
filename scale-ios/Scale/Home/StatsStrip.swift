@@ -5,13 +5,17 @@ import SwiftUI
 struct StatsStrip: View {
     let stats: WeightStats?
     let unit: WeightUnit
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: 0) {
+        // At accessibility sizes the columns stack so no value has to shrink.
+        let stacked = typeSize.isAccessibilitySize
+        let layout = stacked ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 0))
+        layout {
             column("Low", value: stats?.low.value(in: unit), spokenLabel: "Lowest")
-            divider
+            if !stacked { divider }
             column("Avg", value: stats?.average(in: unit), spokenLabel: "Average")
-            divider
+            if !stacked { divider }
             column("High", value: stats?.high.value(in: unit), spokenLabel: "Highest")
         }
         .padding(.vertical, 4)
@@ -50,7 +54,7 @@ struct StatsStrip: View {
                 }
             }
             .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            .minimumScaleFactor(typeSize.isAccessibilitySize ? 1 : 0.8)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
