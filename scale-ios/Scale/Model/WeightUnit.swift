@@ -55,6 +55,15 @@ nonisolated enum WeightUnit: String, CaseIterable, Codable, Identifiable, Sendab
         }
     }
 
+    /// How the dial is printed, after the reference scale: a numeral every `label`,
+    /// a long tick every `long`, a short tick every `short` (all in this unit).
+    var graduation: (label: Int, long: Int, short: Int) {
+        switch self {
+        case .pounds: (20, 10, 2)
+        case .kilograms: (10, 5, 1)
+        }
+    }
+
     /// Rounds a value to the dial's resolution (a tenth). Working in integer
     /// tenths keeps 160.3 from drifting to 160.29999.
     static func snap(_ value: Double) -> Double {

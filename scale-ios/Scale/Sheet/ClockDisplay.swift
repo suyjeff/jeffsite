@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The date and time stamp: a small seven-segment display set into the housing,
-/// a mini Rowenta time-o-mat (Figma 10:1115), the same height as the unit keys.
+/// The date and time stamp: two small seven-segment displays set into the housing
+/// a hair apart, a mini Rowenta time-o-mat (Figma 10:1115), as tall as the unit keys.
 ///
 /// Tapping the date opens the system calendar; tapping the time opens the system
 /// time wheel. Until the reading is edited, it shows the live time.
@@ -18,7 +18,8 @@ struct ClockDisplay: View {
         TimelineView(.everyMinute) { timeline in
             let shown = isLive ? timeline.date : date
             VStack(spacing: 7) {
-                HStack(spacing: 0) {
+                // Two separate displays; the housing shows through the gap between them.
+                HStack(spacing: 6) {
                     zone(
                         text: ClockFormat.dateDigits(shown),
                         legend: "date",
@@ -48,14 +49,6 @@ struct ClockDisplay: View {
                             .frame(width: 260)
                             .padding(.horizontal, 8)
                     }
-                }
-                .padding(.horizontal, 3)
-                .frame(height: KeyMetrics.faceHeight)  // same height as the unit keys
-                .background { DisplayGlass() }
-                .padding(KeyMetrics.trayInset)
-                .background {
-                    RoundedRectangle(cornerRadius: KeyMetrics.trayRadius, style: .continuous)
-                        .fill(Palette.underside.opacity(0.55).recessed())
                 }
 
                 // Room for the legends, which hang under each zone (see `zone`).
@@ -88,18 +81,25 @@ struct ClockDisplay: View {
                         .offset(y: 1)
                 }
             }
-            .padding(.horizontal, 6)
+            .padding(.horizontal, 9)
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
         }
         .buttonStyle(DisplayZoneStyle())
+        .frame(height: KeyMetrics.faceHeight)  // as tall as the unit keys
+        .background { DisplayGlass() }
+        .padding(KeyMetrics.trayInset)
+        .background {
+            RoundedRectangle(cornerRadius: KeyMetrics.trayRadius, style: .continuous)
+                .fill(Palette.underside.opacity(0.55).recessed())
+        }
         .overlay(alignment: .bottom) {
             // Silk-screened under its own zone, like the lb / kg legends under the keys.
             Text(legend)
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(Palette.inkSecondary)
                 .fixedSize()
-                .alignmentGuide(.bottom) { $0[.top] - (KeyMetrics.trayInset + 7) }
+                .alignmentGuide(.bottom) { $0[.top] - 7 }
                 .accessibilityHidden(true)
                 .allowsHitTesting(false)
         }

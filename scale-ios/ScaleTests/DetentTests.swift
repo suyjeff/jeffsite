@@ -4,12 +4,26 @@ import Testing
 
 @Suite("Detents")
 struct DetentTests {
-    @Test("Tick weights follow the printed dial: whole, half, tenth")
+    @Test("Tick weights follow the printed dial: long ticks, short ticks, tenths between")
     func weights() {
-        #expect(TickWeight(tenths: 1600) == .major)
-        #expect(TickWeight(tenths: 1605) == .mid)
-        #expect(TickWeight(tenths: 1603) == .minor)
+        // lb: long every 10, short every 2.
+        #expect(TickWeight(tenths: 1600, unit: .pounds) == .major)
+        #expect(TickWeight(tenths: 1620, unit: .pounds) == .mid)
+        #expect(TickWeight(tenths: 1610, unit: .pounds) == .minor)
+        #expect(TickWeight(tenths: 1603, unit: .pounds) == .minor)
+        // kg: long every 5, short every 1.
+        #expect(TickWeight(tenths: 750, unit: .kilograms) == .major)
+        #expect(TickWeight(tenths: 730, unit: .kilograms) == .mid)
+        #expect(TickWeight(tenths: 735, unit: .kilograms) == .minor)
         #expect(TickWeight.minor < .mid && TickWeight.mid < .major)
+    }
+
+    @Test("Graduations match the reference dial")
+    func graduations() {
+        let lb = WeightUnit.pounds.graduation
+        let kg = WeightUnit.kilograms.graduation
+        #expect(lb.label == 20 && lb.long == 10 && lb.short == 2)
+        #expect(kg.label == 10 && kg.long == 5 && kg.short == 1)
     }
 
     @Test("The reading doesn't change until the dial rolls over the hump between notches")
@@ -60,8 +74,8 @@ struct TickCrossingTests {
 
     @Test("Landing exactly on a tick clicks it once")
     func landingOnATick() {
-        var ticks = TickCrossings(position: 160.4)
-        let result = ticks.update(position: 160.5)
+        var ticks = TickCrossings(position: 161.9)
+        let result = ticks.update(position: 162.0)  // a short printed tick
         #expect(result.count == 1)
         #expect(result.heaviest == .mid)
     }
@@ -87,7 +101,7 @@ struct TickCrossingTests {
         #expect(away.count == 0)
         let back = ticks.update(position: 160.50)
         #expect(back.count == 1)
-        #expect(back.heaviest == .mid)
+        #expect(back.heaviest == .minor)
     }
 
     @Test("Starting on a tick counts as already clicked")
@@ -97,10 +111,10 @@ struct TickCrossingTests {
         #expect(result.count == 0)
     }
 
-    @Test("A big jump counts every tick and reports the whole unit")
+    @Test("A big jump counts every detent and reports the heaviest printed tick")
     func bigJump() {
-        var ticks = TickCrossings(position: 160.0)
-        let result = ticks.update(position: 161.0)
+        var ticks = TickCrossings(position: 169.0)
+        let result = ticks.update(position: 170.0)
         #expect(result.count == 10)
         #expect(result.heaviest == .major)
     }

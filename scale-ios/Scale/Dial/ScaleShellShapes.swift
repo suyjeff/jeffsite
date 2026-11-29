@@ -36,9 +36,10 @@ nonisolated enum ScaleShell {
         return base.union(ring)
     }
 
-    /// The red index line (Figma 8:1027): x 185, from the window's top to y 115.5, 3 pt.
+    /// The red index line (Figma 8:1027): x 185, 3 pt, from the window's top.
     static let indexX: CGFloat = 185
-    static let indexBottom: CGFloat = 115.5
+    /// Runs just past the bottom of the numeral under it (owner, round 3).
+    static let indexBottom: CGFloat = 150
     static let indexWidth: CGFloat = 3
 
     /// "Recessed face" (8:1026), 358 × 211: the window the dial is seen through.

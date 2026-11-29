@@ -1,19 +1,20 @@
 import Foundation
 
-/// The three printed tick lengths on the dial, and the feel each one has.
-/// Figma haptic chart: long ticks land heavier, short ticks lighter.
+/// How heavy a detent feels. Every tenth clicks; the ones that land on a printed
+/// tick land heavier, long ticks heaviest (Figma haptic chart: long vs short ticks).
 nonisolated enum TickWeight: Int, Sendable, Comparable {
-    /// Every tenth.
+    /// A tenth between printed ticks.
     case minor
-    /// Every half unit.
+    /// A short printed tick.
     case mid
-    /// Every whole unit, carries a numeral.
+    /// A long printed tick.
     case major
 
-    init(tenths: Int) {
-        if tenths.isMultiple(of: 10) {
+    init(tenths: Int, unit: WeightUnit = .pounds) {
+        let g = unit.graduation
+        if tenths.isMultiple(of: g.long * 10) {
             self = .major
-        } else if tenths.isMultiple(of: 5) {
+        } else if tenths.isMultiple(of: g.short * 10) {
             self = .mid
         } else {
             self = .minor
@@ -120,8 +121,10 @@ nonisolated struct TickCrossings: Sendable {
     private var lastClicked: Int?
     private var armed = false
     let rearm: Double
+    let unit: WeightUnit
 
-    init(position: Double, rearm: Double = 0.4) {
+    init(position: Double, unit: WeightUnit = .pounds, rearm: Double = 0.4) {
+        self.unit = unit
         let p = Self.tenths(position)
         self.previous = p
         self.rearm = rearm
@@ -131,7 +134,7 @@ nonisolated struct TickCrossings: Sendable {
     }
 
     mutating func reset(to position: Double) {
-        self = TickCrossings(position: position, rearm: rearm)
+        self = TickCrossings(position: position, unit: unit, rearm: rearm)
     }
 
     /// Feeds a new position. Returns how many ticks were crossed and the heaviest
@@ -159,7 +162,7 @@ nonisolated struct TickCrossings: Sendable {
         for tick in first...last {
             if tick == lastClicked, !armed { continue }
             count += 1
-            let weight = TickWeight(tenths: tick)
+            let weight = TickWeight(tenths: tick, unit: unit)
             if heaviest == nil || weight > heaviest! { heaviest = weight }
         }
         if count > 0 {

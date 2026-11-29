@@ -43,7 +43,7 @@ final class DialModel {
         self.position = physics.position
         self.reading = physics.value
         self.detents = DetentCounter(position: physics.position)
-        self.ticks = TickCrossings(position: physics.position)
+        self.ticks = TickCrossings(position: physics.position, unit: unit)
         self.feedback = feedback
         // Only keep the exact weight if the dial can actually show it.
         self.exactKilograms = kilograms.flatMap { unit.dialRange.contains(unit.fromKilograms($0)) ? $0 : nil }
@@ -129,7 +129,7 @@ final class DialModel {
     /// (the Figma frame is 370 pt wide; phones range from about 343 to 408 pt of room).
     func setDrawingScale(_ scale: Double) {
         guard scale > 0 else { return }
-        physics.configuration.pointsPerUnit = DialGeometry.rimPointsPerUnit * scale
+        physics.configuration.pointsPerUnit = DialGeometry.fingerPointsPerUnit * scale
     }
 
     // MARK: Programmatic
@@ -155,7 +155,7 @@ final class DialModel {
         physics.configuration.bounds = newUnit.dialRange
         physics.jump(to: newUnit.fromKilograms(kilograms))
         detents.reset(to: physics.position)
-        ticks.reset(to: physics.position)
+        ticks = TickCrossings(position: physics.position, unit: newUnit)
         wasOutOfBounds = false
         driver.pause()
         isHeld = false

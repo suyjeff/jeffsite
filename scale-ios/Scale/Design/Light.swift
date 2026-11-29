@@ -1,46 +1,40 @@
 import SwiftUI
 
-/// One key light, directly above the device and a little in front of it.
-///
-/// Every shadow and highlight in the app is derived from this, so the housing,
-/// the keys, the cover and the inset gauge all agree about where the light is:
-/// drop shadows fall straight down (+y), top edges catch a white highlight,
-/// recesses are shaded along their top inside edge and lit along the bottom.
-///
-/// Figma blur values are converted to SwiftUI radii at half (Figma's blur is a
-/// diameter-like spread; SwiftUI's radius is closer to a Gaussian sigma).
+/// One key light, above the device and a little in front of it. Every shadow and
+/// highlight derives from these tokens, so the scale and the home gauge agree:
+/// drop shadows fall straight down, top edges catch light, recesses are shaded
+/// along their top inside edge and lit along the bottom.
 nonisolated enum Light {
-    // MARK: Raised parts (housing lip, keys)
+    // Raised parts (housing lip, keys): a tight contact shadow plus a soft, wide one.
+    static let contactOpacity = 0.22, contactRadius: CGFloat = 1.4, contactY: CGFloat = 2
+    static let ambientOpacity = 0.17, ambientRadius: CGFloat = 20, ambientY: CGFloat = 14
 
-    /// Figma "Lip underside" drop shadow: y 1.5, blur 2, black 17%.
-    static var contact: ShadowStyle { ShadowStyle.drop(color: .black.opacity(0.17), radius: 1, x: 0, y: 1.5) }
-    /// A soft ambient shadow under the whole housing, so it sits on the page.
-    static var ambient: ShadowStyle { ShadowStyle.drop(color: .black.opacity(0.10), radius: 12, x: 0, y: 9) }
+    static var contact: ShadowStyle { .drop(color: .black.opacity(contactOpacity), radius: contactRadius, x: 0, y: contactY) }
+    static var ambient: ShadowStyle { .drop(color: .black.opacity(ambientOpacity), radius: ambientRadius, x: 0, y: ambientY) }
 
-    /// Figma "Raised lip" inner shadows: white top edge, dark bottom edge.
-    static var lipHighlight: ShadowStyle { ShadowStyle.inner(color: .white, radius: 0.55, x: 0, y: 1.1) }
-    static var lipFalloff: ShadowStyle { ShadowStyle.inner(color: .black.opacity(0.22), radius: 0.65, x: 0, y: -1.2) }
+    static var lipHighlight: ShadowStyle { .inner(color: .white, radius: 0.55, x: 0, y: 1.1) }
+    static var lipFalloff: ShadowStyle { .inner(color: .black.opacity(0.26), radius: 0.8, x: 0, y: -1.3) }
 
-    // MARK: Recessed parts (dial window, gauge well, display)
+    // Recessed parts (dial window, display trays): the lip shades the top inside
+    // edge softly and widely; light bounces back off the bottom inside edge.
+    static let recessOpacity = 0.5, recessRadius: CGFloat = 4.6, recessY: CGFloat = 5
+    static var recessShade: ShadowStyle { .inner(color: .black.opacity(recessOpacity), radius: recessRadius, x: 0, y: recessY) }
+    static var recessBounce: ShadowStyle { .inner(color: .white.opacity(0.85), radius: 0.7, x: 0, y: -1) }
 
-    /// Figma "Recessed face" inner shadows: the lip shades the top inside edge,
-    /// light bounces back up off the bottom inside edge.
-    static var recessShade: ShadowStyle { ShadowStyle.inner(color: .black.opacity(0.38), radius: 3.2, x: 0, y: 4) }
-    static var recessBounce: ShadowStyle { ShadowStyle.inner(color: .white.opacity(0.85), radius: 0.7, x: 0, y: -1) }
-
+    /// The home gauge sits further back from its surface than the scale's window.
+    static let wellOpacity = 0.58, wellRadius: CGFloat = 7, wellY: CGFloat = 8
 }
 
 extension View {
-    /// `contact` + `ambient` as view shadows, for views (not fills) that rest on the housing.
-    /// Keep these numbers in step with the two tokens above.
+    /// `Light.contact` + `Light.ambient` as view shadows, for views that rest on a surface.
     func restingShadow() -> some View {
-        shadow(color: .black.opacity(0.17), radius: 1, x: 0, y: 1.5)
-            .shadow(color: .black.opacity(0.10), radius: 12, x: 0, y: 9)
+        shadow(color: .black.opacity(Light.contactOpacity), radius: Light.contactRadius, x: 0, y: Light.contactY)
+            .shadow(color: .black.opacity(Light.ambientOpacity), radius: Light.ambientRadius, x: 0, y: Light.ambientY)
     }
 }
 
 extension ShapeStyle {
-    /// A raised plastic surface: highlight on top edge, falloff at the bottom.
+    /// A raised plastic surface: highlight on the top edge, falloff at the bottom.
     func raised() -> some ShapeStyle {
         shadow(Light.lipHighlight).shadow(Light.lipFalloff)
     }
@@ -49,5 +43,4 @@ extension ShapeStyle {
     func recessed() -> some ShapeStyle {
         shadow(Light.recessShade).shadow(Light.recessBounce)
     }
-
 }

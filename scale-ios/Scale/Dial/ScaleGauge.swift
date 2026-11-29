@@ -99,7 +99,7 @@ struct ScaleGauge: View {
 
             // The housing's lip shades the dial (Figma inner shadows, at half radius).
             Color.clear
-                .innerShadow(shape, color: .black.opacity(0.38), radius: 3.2 * s, y: 4 * s)
+                .innerShadow(shape, color: .black.opacity(Light.recessOpacity), radius: Light.recessRadius * s, y: Light.recessY * s)
                 .innerShadow(shape, color: .white.opacity(0.85), radius: 0.7 * s, y: -1 * s)
                 .overlay {
                     // The cover is thicker at the sides where it curves into the lip.

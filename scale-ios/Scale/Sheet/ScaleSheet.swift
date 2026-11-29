@@ -102,7 +102,7 @@ struct ScaleSheet: View {
                             select(unit)
                         }
                     }
-                    .padding(.horizontal, 22)
+                    .padding(.horizontal, 18)  // two displays + keys fit a 375-pt phone
                     .padding(.bottom, 28)
                 }
             }

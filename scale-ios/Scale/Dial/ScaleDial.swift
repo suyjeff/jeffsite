@@ -1,49 +1,41 @@
 import SwiftUI
 
-/// Proportions of the printed dial, in the window's Figma space (358 × 211).
-///
-/// The dial is a printed disc whose center sits below the window, as in a mechanical
-/// bathroom scale: only the top of it shows, so the ticks hang from an arc that falls
-/// steeply away toward both sides of the window.
-///
-/// Measured from the owner's reference photo (the amber scale) and checked against it
-/// in a side-by-side render: five numerals in view with the outer two cut by the
-/// window's lower corners, numerals 20° apart about 93 pt below the rim, ~36 ticks in
-/// view, and the rim falling ~60 pt by the window's sides.
+/// The printed dial, in the window's Figma space (358 × 211). A disc whose center
+/// sits below the window, as on a mechanical bathroom scale, graduated like the
+/// owner's reference photo: a numeral every 20 lb (10 kg), a long tick every 10 lb
+/// (5 kg), a short tick every 2 lb (1 kg), about 21° between numerals.
 nonisolated enum DialGeometry {
-    /// Disc radius: the photo's rim curvature, and its numeral row (±2 sits at the
-    /// window's lower corners, as in the photo).
     static let radius: CGFloat = 300
     /// Where the rim crosses the index line, from the window's top edge.
     static let rimTop: CGFloat = 23
-    /// Rim travel per unit: ~20° between numerals, as in the photo (10.7 pt per tenth).
-    /// The finger moves the rim at this rate, so a tick stays under the finger.
-    static let rimPointsPerUnit: Double = 107
+    static let degreesPerNumeral = 21.0
 
-    static let majorLength: CGFloat = 36
-    static let midLength: CGFloat = 27
-    static let minorLength: CGFloat = 19
-    static let majorWidth: CGFloat = 3.2
-    static let midWidth: CGFloat = 2.4
-    static let minorWidth: CGFloat = 1.7
+    /// Finger travel per unit. The swipe is geared: it sets tenths at a comfortable
+    /// 9 pt each while the printed dial creeps, the way a real scale's dial does.
+    static let fingerPointsPerUnit: Double = 90
 
-    /// Numeral center, measured in from the rim. The Figma index line (ending
-    /// 109.5 pt down) runs into the top of the current numeral, as in the photo.
+    static let longLength: CGFloat = 36
+    static let shortLength: CGFloat = 22
+    static let longWidth: CGFloat = 3
+    static let shortWidth: CGFloat = 2
+
+    /// Numeral center, measured in from the rim.
     static let numeralInset: CGFloat = 93
-    /// Cap height ≈ 40 pt in SF Pro Compressed: tall and narrow, like the photo, with
-    /// clear space between neighbours at 20° apart.
-    static let numeralSize: CGFloat = 56
+    static let numeralSize: CGFloat = 58
+    /// Taller than the face draws them, like the reference's tall, narrow figures.
+    static let numeralStretch: CGFloat = 1.12
 
     /// How far a full sideways lean turns the dial, in rim points (Figma: "a huge
-    /// tilt should only barely shift the scale"). Under a third of a tick.
+    /// tilt should only barely shift the scale").
     static let maxTiltTravel: Double = 3
 
-    /// Radians the disc turns per unit.
-    static var radiansPerUnit: Double { rimPointsPerUnit / Double(radius) }
+    static func radiansPerUnit(_ unit: WeightUnit) -> Double {
+        degreesPerNumeral * .pi / 180 / Double(unit.graduation.label)
+    }
 }
 
-/// The printed disc: three tick lengths and whole-unit numerals. Ink only;
-/// the face it is printed on is drawn underneath by `ScaleGauge`.
+/// The printed disc: short and long ticks and numerals. Ink only; the face it's
+/// printed on is drawn underneath by `ScaleGauge`.
 struct ScaleDial: View {
     /// Continuous position in `unit`.
     let position: Double
@@ -55,10 +47,9 @@ struct ScaleDial: View {
         let position = position
         let unit = unit
         let lean = lean
-        Canvas(opaque: false, rendersAsynchronously: false) { context, size in
+        Canvas { context, size in
             Self.draw(in: &context, size: size, position: position, unit: unit, lean: lean)
         }
-        // No ink-wear texture here: a screen-fixed wear pattern over moving ink shimmers.
         .accessibilityHidden(true)
     }
 
@@ -69,17 +60,16 @@ struct ScaleDial: View {
         let s = size.width / ScaleShell.windowRect.width
         let radius = DialGeometry.radius * s
         let center = CGPoint(x: size.width / 2, y: (DialGeometry.rimTop + DialGeometry.radius) * s)
-        let perUnit = DialGeometry.radiansPerUnit
+        let perUnit = DialGeometry.radiansPerUnit(unit)
         let tiltAngle = lean * DialGeometry.maxTiltTravel / Double(DialGeometry.radius)
+        let g = unit.graduation
 
-        // Visible half-angle, plus a margin so nothing pops at the edges. The rim leaves
-        // through the window's sides; the numerals, on a smaller circle, leave through
-        // its bottom corners at a wider angle (the photo's half-cut "120" and "200").
+        // The rim leaves through the window's sides; the numerals, on a smaller circle,
+        // leave through its bottom corners at a wider angle (the photo's half-cut ones).
         let numeralRadius = radius - DialGeometry.numeralInset * s
         let rimHalfAngle = asin(min(Double(size.width / 2) / Double(radius), 1))
         let numeralHalfAngle = acos(min(max(Double((center.y - size.height) / numeralRadius), -1), 1))
-        let halfAngle = max(rimHalfAngle, numeralHalfAngle) + 0.12
-        let span = halfAngle / perUnit
+        let span = (max(rimHalfAngle, numeralHalfAngle) + 0.15) / perUnit
         let bounds = unit.dialRange
         let low = max(bounds.lowerBound, position - span)
         let high = min(bounds.upperBound, position + span)
@@ -92,48 +82,41 @@ struct ScaleDial: View {
             (value - position) * perUnit + tiltAngle
         }
 
-        var minor = Path()
-        var mid = Path()
-        var major = Path()
-        let firstTenth = Int((low / WeightUnit.resolution).rounded(.up))
-        let lastTenth = Int((high / WeightUnit.resolution).rounded(.down))
-        if firstTenth <= lastTenth {
-            for tenth in firstTenth...lastTenth {
-                let a = angle(of: Double(tenth) * WeightUnit.resolution)
-                switch TickWeight(tenths: tenth) {
-                case .major:
-                    major.move(to: point(a, radius))
-                    major.addLine(to: point(a, radius - DialGeometry.majorLength * s))
-                case .mid:
-                    mid.move(to: point(a, radius))
-                    mid.addLine(to: point(a, radius - DialGeometry.midLength * s))
-                case .minor:
-                    minor.move(to: point(a, radius))
-                    minor.addLine(to: point(a, radius - DialGeometry.minorLength * s))
+        var short = Path()
+        var long = Path()
+        let first = Int((low / Double(g.short)).rounded(.up)) * g.short
+        let last = Int((high / Double(g.short)).rounded(.down)) * g.short
+        if first <= last {
+            for value in stride(from: first, through: last, by: g.short) {
+                let a = angle(of: Double(value))
+                let isLong = value.isMultiple(of: g.long)
+                let length = (isLong ? DialGeometry.longLength : DialGeometry.shortLength) * s
+                if isLong {
+                    long.move(to: point(a, radius))
+                    long.addLine(to: point(a, radius - length))
+                } else {
+                    short.move(to: point(a, radius))
+                    short.addLine(to: point(a, radius - length))
                 }
             }
         }
-
         let ink = Palette.ink
-        // No rim line: as on the reference dial, the ticks hang free.
-        context.stroke(minor, with: .color(ink.opacity(0.78)), style: StrokeStyle(lineWidth: DialGeometry.minorWidth * s, lineCap: .butt))
-        context.stroke(mid, with: .color(ink.opacity(0.86)), style: StrokeStyle(lineWidth: DialGeometry.midWidth * s, lineCap: .butt))
-        context.stroke(major, with: .color(ink), style: StrokeStyle(lineWidth: DialGeometry.majorWidth * s, lineCap: .butt))
+        context.stroke(short, with: .color(ink.opacity(0.45)), style: StrokeStyle(lineWidth: DialGeometry.shortWidth * s))
+        context.stroke(long, with: .color(ink), style: StrokeStyle(lineWidth: DialGeometry.longWidth * s))
 
-        // Numerals, set radially like the inspo scale, so they lean as they roll away.
-        let font = Numerals.font(size: DialGeometry.numeralSize * s, weight: .heavy)
-        let firstWhole = Int(low.rounded(.up))
-        let lastWhole = Int(high.rounded(.down))
-        guard firstWhole <= lastWhole else { return }
-        for whole in firstWhole...lastWhole {
-            let a = angle(of: Double(whole))
-            let text = context.resolve(
-                Text(verbatim: "\(whole)").font(font).monospacedDigit().foregroundStyle(ink)
-            )
-            var numeralContext = context
-            numeralContext.translateBy(x: center.x, y: center.y)
-            numeralContext.rotate(by: .radians(a))
-            numeralContext.draw(text, at: CGPoint(x: 0, y: -numeralRadius), anchor: .center)
+        // Numerals, set radially like the reference, so they lean as they roll away.
+        let font = Numerals.font(size: DialGeometry.numeralSize * s, weight: .bold)
+        let firstLabel = Int((low / Double(g.label)).rounded(.up)) * g.label
+        let lastLabel = Int((high / Double(g.label)).rounded(.down)) * g.label
+        guard firstLabel <= lastLabel else { return }
+        for value in stride(from: firstLabel, through: lastLabel, by: g.label) {
+            let text = context.resolve(Text(verbatim: "\(value)").font(font).foregroundStyle(ink))
+            var numeral = context
+            numeral.translateBy(x: center.x, y: center.y)
+            numeral.rotate(by: .radians(angle(of: Double(value))))
+            numeral.translateBy(x: 0, y: -numeralRadius)
+            numeral.scaleBy(x: 1, y: DialGeometry.numeralStretch)
+            numeral.draw(text, at: .zero, anchor: .center)
         }
     }
 }
