@@ -106,7 +106,9 @@ struct ScaleSheet: View {
                     .padding(.bottom, 28)
                 }
             }
-            .background { LeatherSurface() }
+            // One leather pass (the presentation background), not two: fewer full-screen
+            // shader fills during the morph back into Log.
+            .containerBackground(.clear, for: .navigation)
             .toolbar { toolbar }
             .navigationBarTitleDisplayMode(.inline)
         }

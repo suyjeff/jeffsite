@@ -11,7 +11,6 @@ struct HomeView: View {
 
     @AppStorage("unit") private var unit: WeightUnit = .pounds
     @AppStorage("range") private var range: StatsRange = .month
-    @AppStorage("sort") private var sort: LogSort = .newest
 
     @State private var isLogging = false
     @State private var showsHistory = false
@@ -49,9 +48,7 @@ struct HomeView: View {
                         .padding(.top, 28)
 
                     LogWell(entries: recent, unit: unit, now: now) { entry in
-                        withAnimation(.spring(duration: 0.35, bounce: 0)) {
-                            store.delete(entry)
-                        }
+                        store.delete(entry)  // animated by the well's scoped spring below
                     }
                         .padding(.top, 22)
                         // Scoped here so a new row drops in without animating anything else.

@@ -46,16 +46,6 @@ private struct BrushedMetalModifier: ViewModifier {
     }
 }
 
-/// The plastic housing behind home's hardware. Plain white plastic with grain.
-struct PlasticSurface: View {
-    var body: some View {
-        Rectangle()
-            .fill(Palette.body)
-            .plasticGrain(0.03)
-            .ignoresSafeArea()
-    }
-}
-
 /// The scale sheet's surface: an almost-white leather, very slight but apparent.
 struct LeatherSurface: View {
     var body: some View {

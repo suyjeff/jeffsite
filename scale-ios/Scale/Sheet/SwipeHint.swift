@@ -18,6 +18,10 @@ struct SwipeHint: View {
 
             Text("Swipe to select weight")
                 .font(.footnote.weight(.medium))
+                // Never wraps into the reading below it, at any text size.
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .foregroundStyle(Palette.ink.opacity(0.82))  // ≥ 4.5:1 on the recessed capsule
         }
         .padding(.horizontal, 14)
@@ -31,7 +35,8 @@ struct SwipeHint: View {
         // Demonstrate a few times, then rest (moving content shouldn't loop indefinitely).
         .task {
             try? await Task.sleep(for: .seconds(5.2))
-            isDemonstrating = false
+            // Settle, don't jump: the finger may be mid-slide when the demo ends.
+            withAnimation(.easeOut(duration: 0.2)) { isDemonstrating = false }
         }
     }
 
@@ -41,7 +46,7 @@ struct SwipeHint: View {
             .font(.system(size: 14, weight: .medium))
             .foregroundStyle(Palette.inkSecondary)
         if reduceMotion || !isDemonstrating {
-            icon
+            icon.transition(.opacity)
         } else {
             icon.phaseAnimator(FingerPhase.allCases) { view, phase in
                 view
@@ -51,6 +56,7 @@ struct SwipeHint: View {
             } animation: { phase in
                 phase.animation
             }
+            .transition(.opacity)
         }
     }
 }

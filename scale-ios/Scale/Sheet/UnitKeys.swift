@@ -69,7 +69,6 @@ private struct UnitKey: View {
     let onLatch: () -> Void
 
     @State private var isPressed = false
-    @State private var isCancelled = false
     @State private var latchTask: Task<Void, Never>?
 
     private static let latchDelay: Duration = .milliseconds(45)
@@ -80,7 +79,7 @@ private struct UnitKey: View {
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
-                        guard !isCancelled else { return }
+                        // Slide well off the key to cancel; slide back on to resume.
                         let drift = hypot(value.translation.width, value.translation.height)
                         if drift > Self.cancelDistance {
                             cancelPress()
@@ -96,13 +95,12 @@ private struct UnitKey: View {
                         }
                     }
                     .onEnded { _ in
-                        if isPressed, !isCancelled, !isLatched {
+                        if isPressed, !isLatched {
                             latchTask?.cancel()
                             onLatch()
                         }
                         latchTask = nil
                         isPressed = false
-                        isCancelled = false
                     }
             )
             .accessibilityElement()
@@ -121,7 +119,6 @@ private struct UnitKey: View {
         latchTask?.cancel()
         latchTask = nil
         isPressed = false
-        isCancelled = true
     }
 }
 
@@ -175,6 +172,10 @@ private struct PianoKey: View {
                         .opacity(d)
                         .clipShape(shape)
                 }
+                .overlay {
+                    // Pressing the key that's already down still shows: a touch darker.
+                    shape.fill(.black.opacity(isLatched && isPressed ? 0.12 : 0))
+                }
                 .frame(height: KeyMetrics.size.height)
         }
         .frame(width: KeyMetrics.size.width, height: KeyMetrics.faceHeight, alignment: .top)
@@ -183,6 +184,7 @@ private struct PianoKey: View {
         .contentShape(Rectangle())
         // Color and shadow change quickly and cleanly; nothing moves.
         .animation(reduceMotion ? .easeOut(duration: 0.1) : .easeOut(duration: isPressed || isLatched ? 0.08 : 0.16), value: d)
+        .animation(.easeOut(duration: isPressed ? 0.08 : 0.16), value: isPressed)
         .onChange(of: isPressed) { _, pressed in
             guard pressed else { return }
             if isLatched { Feedback.shared.keyBottom() } else { Feedback.shared.keyPress() }

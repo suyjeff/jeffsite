@@ -42,6 +42,7 @@ struct HistorySheet: View {
 /// month headers between a heaviest-first list would just interrupt it.
 struct HistoryView: View {
     @Environment(WeightStore.self) private var store
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("unit") private var unit: WeightUnit = .pounds
     @AppStorage("sort") private var sort: LogSort = .newest
 
@@ -83,8 +84,8 @@ struct HistoryView: View {
                 )
             }
         }
-        .animation(.spring(duration: 0.4, bounce: 0), value: entries)
-        .navigationTitle("Log")
+        .animation(reduceMotion ? nil : .spring(duration: 0.4, bounce: 0), value: entries)
+        .navigationTitle("History")  // the same name as the button that opens it
         .navigationBarTitleDisplayMode(.large)
     }
 

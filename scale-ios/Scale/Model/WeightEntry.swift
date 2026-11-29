@@ -28,7 +28,7 @@ nonisolated enum StatsRange: String, CaseIterable, Codable, Identifiable, Sendab
 
     var id: String { rawValue }
 
-    /// The short label printed in the menu's palette row.
+    /// The short label ("1M"), printed beside the unit on the gauge.
     var shortTitle: String { rawValue }
 
     /// The spelled-out label for VoiceOver and the gauge caption.

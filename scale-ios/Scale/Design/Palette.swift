@@ -23,11 +23,7 @@ nonisolated enum Palette {
     /// Dial and log ink. Not pure black: printed ink on plastic is a deep warm gray.
     static let ink = Color(red: 0.102, green: 0.102, blue: 0.110)
     /// Secondary print: labels, timestamps, unit marks.
-    static let inkSecondary = Color(red: 0.42, green: 0.42, blue: 0.44)
-    /// Tertiary print: legends silk-screened on the housing. The same gray as
-    /// secondary print (4.6:1 on the housing); hierarchy comes from size and weight,
-    /// since a lighter gray fails text contrast.
-    static let inkTertiary = Color(red: 0.42, green: 0.42, blue: 0.44)
+    static let inkSecondary = Color(red: 0.40, green: 0.40, blue: 0.42)  // ≥ 4.5:1 even on the darkest grain and leather crease
 
     /// The one accent: Braun's knob orange pulled toward red. Darkened (same hue and
     /// saturation, HSV value 0.89×) from 0.937/0.290/0.161 so the white label on Log
@@ -65,7 +61,6 @@ nonisolated enum Palette {
     static let keyTopLatched = Color(white: 0.16)
     static let keyTopLit = Color(white: 0.34)
     static let keySide = Color(white: 0.12)
-    static let keyLegend = Color(white: 0.86)
 
     // The clock's display window.
     static let lcdGlass = Color(red: 0.118, green: 0.129, blue: 0.122)

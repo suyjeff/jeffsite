@@ -27,7 +27,7 @@ struct RangeGauge: View {
     static let bezelRadius: CGFloat = 30
     static let bezelWidth: CGFloat = 7
     static var wellRadius: CGFloat { bezelRadius - bezelWidth }
-    /// The ruler line sits a little above center: numerals above it, ticks and
+    /// The ruler line sits at the middle: numerals above it, ticks and
     /// markers hang below, labels at the bottom.
     static let lineFraction: CGFloat = 0.50
 
@@ -307,6 +307,7 @@ private struct RulerFace: View, Animatable {
     let unit: WeightUnit
     let markerLabel: (RangeGauge.Readout) -> (label: String, value: String)
     let onSelect: (RangeGauge.Readout) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     nonisolated var animatableData: AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, Double>> {
         get { AnimatablePair(AnimatablePair(center, logSpread), AnimatablePair(low, high)) }
@@ -368,7 +369,7 @@ private struct RulerFace: View, Animatable {
             onSelect(kind)
         } label: {
             GlassBead(color: color, diameter: 15)
-                .scaleEffect(isSelected ? 1.15 : 1)
+                .scaleEffect(isSelected && !reduceMotion ? 1.15 : 1)  // the label carries the state
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }

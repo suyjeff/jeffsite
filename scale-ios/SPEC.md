@@ -61,7 +61,7 @@ Legend for **Check**: `T` unit test · `L` lookdev render · `R` code review aga
 | M7 | Tap the low and high ticks to see what they are, shown in a small label inside the gauge | Figma annotation | `RangeGauge` markers + label | R, D |
 | M8 | "lbs"/unit label inside the gauge (sketch, bottom-left) | Figma sketch | `RangeGauge` | L |
 | M9 | Under the gauge, a small section with low, avg and high; three columns ordered low · avg · high (owner's answer) | Brief, owner | `StatsStrip` | L, R |
-| M10 | Below that, a log of the most recent weights; each entry is weight and timestamp | Brief, Figma | `HomeView` log section (8 newest, in the chosen sort) + `LogRow` | R |
+| M10 | Below that, a log of the most recent weights; each entry is weight and timestamp | Brief, Figma | `HomeView` log section (8 newest, newest first; sorting lives in the History sheet) + `LogRow` | R |
 | M11 | Gyro interaction on the inset gauge (the scale, not the viewport), same as the scale sheet | Brief | `TiltSensor` → `RangeGauge` | R, D |
 | M12 | All system inputs on this screen use Liquid Glass; only Log is red-orange | Brief, Figma | Toolbar glass, `.glassProminent` on Log | R |
 | M13 | Top-right button switches ranges (1W/1M/3M/6M/1Y), changes units, sorts the log | Figma annotation | `HomeView` toolbar `Menu` | R |

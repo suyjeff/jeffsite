@@ -49,10 +49,12 @@ struct LogWell: View {
                                     }
                                 }
                         }
+                        // A new row drops in; a deleted one just fades (exits are smaller than enters).
                         .transition(
-                            reduceMotion
-                                ? .opacity
-                                : .opacity.combined(with: .offset(y: -6))
+                            .asymmetric(
+                                insertion: reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -6)),
+                                removal: .opacity
+                            )
                         )
                     }
                 }
