@@ -17,15 +17,15 @@ CX = S / 2
 
 # Dial geometry, from the app (Dial/ScaleDial.swift) but curved more tightly for the
 # icon, so the second pair of black ticks shows, lightly cut by the edges.
-CURVE = 0.665
-R = CURVE * S                 # 681
+CURVE = 0.74
+R = CURVE * S                 # 758
 RIM_TOP = 256                 # where the rim crosses the index line: 25% down
 CY = RIM_TOP + R
 
-STEP_DEG = 6.6                # angle between ticks (icon-scale; the app uses ~2°)
+STEP_DEG = 5.5                # angle between ticks (icon-scale; the app uses ~2°)
 MAJOR_EVERY = 5
 MAJOR_OFFSET = 2              # big ticks 2.5 steps either side of the line: symmetric
-MAJOR_LEN, MINOR_LEN = 395, 205
+MAJOR_LEN, MINOR_LEN = 345, 200
 MAJOR_W, MINOR_W = 54, 34
 
 LINE_W = 40
