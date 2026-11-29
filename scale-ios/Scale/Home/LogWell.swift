@@ -99,7 +99,7 @@ private struct Groove: View {
 }
 
 #Preview {
-    LogWell(entries: Array(WeightStore.preview.entries.prefix(5)), unit: .pounds)
+    LogWell(entries: Array(WeightStore.preview.entries.prefix(5)), unit: .pounds, now: .now) { _ in }
         .padding()
         .background(Palette.surround)
 }

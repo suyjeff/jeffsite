@@ -129,9 +129,14 @@ final class Feedback {
         let session = AVAudioSession.sharedInstance()
         do {
             try session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
-            try session.setActive(true)
         } catch {
             debugLog("audio session: \(error)")
+        }
+        // Activation can block while the audio server spins up (Xcode flags it as a
+        // hang risk on the main thread), so it happens off the main actor. Nothing
+        // waits on it: Core Haptics activates the session itself if it gets there first.
+        Task.detached(priority: .userInitiated) {
+            try? AVAudioSession.sharedInstance().setActive(true)
         }
     }
 

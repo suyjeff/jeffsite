@@ -17,12 +17,12 @@ CX = S / 2
 
 # Dial geometry, from the app (Dial/ScaleDial.swift) but curved more tightly for the
 # icon, so the second pair of black ticks shows, lightly cut by the edges.
-CURVE = 0.74
-R = CURVE * S                 # 758
+CURVE = 1.27
+R = CURVE * S                 # 1300: a gentle arc; the next big ticks fall off the edges naturally
 RIM_TOP = 256                 # where the rim crosses the index line: 25% down
 CY = RIM_TOP + R
 
-STEP_DEG = 8.5                # angle between ticks (icon-scale; the app uses ~2°)
+STEP_DEG = 5.9                # angle between ticks (icon-scale; the app uses ~2°)
 MAJOR_EVERY = 4               # three small ticks between big ones
 MAJOR_OFFSET = 2              # big ticks two steps either side of the line: symmetric
 MAJOR_LEN, MINOR_LEN = 345, 200
@@ -50,8 +50,6 @@ def ticks(phase=0.0):
             continue
         if k == 0:
             continue  # under the line
-        if abs(k) > MAJOR_OFFSET + MAJOR_EVERY - 1:
-            continue  # only the one pair of big ticks; the arc ends in small ticks
         out.append((a, (abs(k) - MAJOR_OFFSET) % MAJOR_EVERY == 0))
     return out
 
