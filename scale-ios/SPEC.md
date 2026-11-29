@@ -107,3 +107,16 @@ Legend for **Check**: `T` unit test · `L` lookdev render · `R` code review aga
 | H9 | Red line sits flush at the top and bottom of the viewport | `RangeGauge.averageLine` drawn past both edges and clipped by the well; bezel shadow drawn over it | L |
 | H10 | Gauge ~1.25× taller; more space between it and the weights | `RangeGauge.height` 220 (was 176); 28 pt gap | L |
 | H11 | The scale sheet shrinks back into the Log button fluidly, without the button resizing or being cut off | Log moved from a custom `safeAreaBar` to a bottom `ToolbarItem` with `matchedTransitionSource`; the new row is added in `onDismiss`, after the morph | D |
+
+## Round 3 — home (owner, Figma 20:38)
+
+| # | Request | Where |
+|---|---|---|
+| R3-H1 | Top section is white plastic with sheen, shaped like the amber scale's body around its display: a top band that comes down as a U collar around the gauge, with raised concave fillets that catch a sheen; slightly stronger plastic texture | `Home/Housing.swift` (`HousingCollarShape`, `HousingCollar`, `Housing.grain`) |
+| R3-H2 | Everything below is black with a slight black leather texture, like the Braun scale's mat | `BlackMat` in `Home/Housing.swift`, `Palette.mat` |
+| R3-H3 | Low · avg · high: no metal texture, normal UI, combined with the log into one section; larger, taller, narrower numbers in the scale's numeral face; full-height dividers; color dots kept | `Home/Ledger.swift` (stats row) |
+| R3-H4 | Log: flat, no texture, a normal dark gray background | `Home/Ledger.swift` (log), `Palette.ledger*` (contrast 11.7:1 / 5.3:1) |
+| R3-H5 | Same deeper shadows as the scale; the gauge sits further back in its surface | `Light.well*`, `RangeGauge` (face falloff, inner shadow) |
+| R3-H6 | Range submenu without the calendar icon | `HomeView` menu |
+| R3-H7 | History slides up from the bottom instead of spawning from its button | `HomeView` (plain `.sheet`, no zoom) |
+| R3-H8 | Splash: the app icon on white, simple and fast | `Info.plist` `UILaunchScreen` + `LaunchIcon` image set |

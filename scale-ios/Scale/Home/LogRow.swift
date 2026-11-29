@@ -14,7 +14,7 @@ struct LogRow: View {
     /// The reference for "Today" / "Yesterday"; Home passes its own so it rolls at midnight.
     var now: Date = .now
     var stamp: Stamp = .relative
-    /// Print color for the unit and the timestamp. Darker inside the log well.
+    var primary: Color = Palette.ink
     var secondary: Color = Palette.inkSecondary
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -31,7 +31,7 @@ struct LogRow: View {
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(WeightFormat.number(value))
                     .font(.body.weight(.medium).monospacedDigit())
-                    .foregroundStyle(Palette.ink)
+                    .foregroundStyle(primary)
                 Text(unit.symbol)
                     .font(.footnote)
                     .foregroundStyle(secondary)

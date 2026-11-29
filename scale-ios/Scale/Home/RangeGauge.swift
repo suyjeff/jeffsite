@@ -3,9 +3,10 @@ import SwiftUI
 /// The home screen's instrument: a horizontal version of the inset radio-dial
 /// gauge from the inspo, with a single ruler line (Figma 10:1129).
 ///
-/// Two layers, like the scale (Figma 10:1146):
-/// - the **viewport** — bezel, recessed well, frosted cover and the red average
-///   line printed on the cover — never moves;
+/// It is a window set into Home's white housing (`HousingCollar`), not a separate
+/// object. Two layers, like the scale (Figma 10:1146):
+/// - the **viewport** — recessed well, frosted cover and the red average line
+///   printed on the cover — never moves;
 /// - the **ruler** underneath slides and zooms so the average sits under the red
 ///   line and the lowest and highest readings both fit, and leans a few points
 ///   with the device's tilt.
@@ -20,13 +21,10 @@ struct RangeGauge: View {
     @State private var dismissal: Task<Void, Never>?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    // Geometry (points). The bezel is 7 pt of plastic around the well; the
-    // radii are concentric (30 = 23 + 7) and rounder than the sketch, as asked.
-    /// 1.25× the first version's 176 (owner, round 2).
-    static let height: CGFloat = 220
-    static let bezelRadius: CGFloat = 30
-    static let bezelWidth: CGFloat = 7
-    static var wellRadius: CGFloat { bezelRadius - bezelWidth }
+    /// The window's height (the housing adds its plastic around it).
+    static let height: CGFloat = 206
+    /// Rounder than the sketch, as asked.
+    static let wellRadius: CGFloat = 23
     /// The ruler line sits at the middle: numerals above it, ticks and
     /// markers hang below, labels at the bottom.
     static let lineFraction: CGFloat = 0.50
@@ -36,54 +34,57 @@ struct RangeGauge: View {
         let target = Target(stats: stats, unit: unit, resting: restingWeight)
 
         ZStack {
-            bezel
-
-            ZStack {
-                // 1. The printed face.
-                well.fill(Palette.wellFace).plasticGrain(0.022)
-
-                // 2. The ruler: the only layer that moves. No bounce: nothing physical
-                // pushed it, it is re-framing. A unit change is a re-label, not a move,
-                // so the ruler is swapped in place instead of whipping ~90 units across.
-                // 5 pt at a full lean (was 3): slightly more pronounced, still subtle.
-                TiltShift(distance: 5) {
-                    RulerFace(
-                        center: target.center,
-                        logSpread: log(target.spread),
-                        low: target.low,
-                        high: target.high,
-                        showsMarkers: target.showsMarkers,
-                        selected: readout,
-                        unit: unit,
-                        markerLabel: markerAccessibilityLabel,
-                        onSelect: select
-                    )
-                    .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0), value: target)
-                    .id(unit)
-                    .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace))
+            // 1. The printed face, set back from the housing: the lip above
+            // shades its top before the inner shadow even starts.
+            well.fill(Palette.wellFace)
+                .overlay {
+                    LinearGradient(colors: [.black.opacity(0.09), .clear],
+                                   startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.4))
+                        .clipShape(well)
                 }
-                .animation(.easeOut(duration: reduceMotion ? 0.2 : 0.3), value: unit)
+                .plasticGrain(0.022)
 
-                // 3. Print on the face that doesn't ride the ruler.
-                labels
-
-                // 4. The clear cover.
-                cover(well)
-
-                // 5. The red line, printed on the cover. Never moves. It runs the full
-                // height of the window and disappears under the bezel at both ends.
-                averageLine
-
-                // 6. The bezel's shadow falls across everything inside the window,
-                // the cover and its red line included, which seats the line under the
-                // lip top and bottom. Same single-light inner shadow as the scale window.
-                Color.clear
-                    .innerShadow(well, color: .black.opacity(0.34), radius: 5, y: 5)
-                    .innerShadow(well, color: .white.opacity(0.9), radius: 0.8, y: -1.2)
+            // 2. The ruler: the only layer that moves. No bounce: nothing physical
+            // pushed it, it is re-framing. A unit change is a re-label, so the ruler
+            // is swapped in place instead of whipping ~90 units across.
+            TiltShift(distance: 5) {
+                RulerFace(
+                    center: target.center,
+                    logSpread: log(target.spread),
+                    low: target.low,
+                    high: target.high,
+                    showsMarkers: target.showsMarkers,
+                    selected: readout,
+                    unit: unit,
+                    markerLabel: markerAccessibilityLabel,
+                    onSelect: select
+                )
+                .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0), value: target)
+                .id(unit)
+                .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace))
             }
-            .clipShape(well)
-            .padding(Self.bezelWidth)
+            .animation(.easeOut(duration: reduceMotion ? 0.2 : 0.3), value: unit)
+
+            // 3. Print on the face that doesn't ride the ruler.
+            labels
+
+            // 4. The clear cover.
+            cover(well)
+
+            // 5. The red line, printed on the cover. Never moves. It runs the full
+            // height of the window and disappears under the housing at both ends.
+            averageLine
+
+            // 6. The housing's shadow falls across everything inside the window,
+            // the cover and its red line included, seating the line under the lip
+            // top and bottom. Deeper than the scale's window: this one sits further back.
+            Color.clear
+                .innerShadow(well, color: .black.opacity(Light.wellOpacity), radius: Light.wellRadius, y: Light.wellY)
+                .innerShadow(well, color: .white.opacity(0.9), radius: 0.8, y: -1.2)
+
+            well.strokeBorder(Palette.faceEdge, lineWidth: 0.5).allowsHitTesting(false)
         }
+        .clipShape(well)
         .frame(height: Self.height)
         .onAppear { TiltSensor.shared.begin() }
         .onDisappear {
@@ -97,14 +98,6 @@ struct RangeGauge: View {
     }
 
     // MARK: Layers
-
-    private var bezel: some View {
-        RoundedRectangle(cornerRadius: Self.bezelRadius, style: .continuous)
-            .fill(Palette.body.raised())
-            .plasticGrain(0.03)
-            // Light.contact and Light.ambient as view shadows, so the grain stays off them.
-            .restingShadow()
-    }
 
     private func cover(_ well: RoundedRectangle) -> some View {
         ZStack {
@@ -494,6 +487,6 @@ private struct TopBand: Shape {
         )
         RangeGauge(stats: nil, unit: .pounds, range: .week, restingWeight: 160)
     }
-    .padding(16)
-    .background(Palette.surround)
+    .padding(Housing.windowInset)
+    .background(Palette.body)
 }

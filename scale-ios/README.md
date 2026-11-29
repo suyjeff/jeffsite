@@ -49,4 +49,5 @@ Feel is set by a few constants:
 ## Notes
 
 - The textures, shadows and proportions were tuned against an HTML render built from these same constants (there was no simulator where this was written). Anything that moves or is felt (springs, haptics, sound, tilt, Liquid Glass) still needs a real iPhone.
+- The splash is the system launch screen: `LaunchIcon` (the app icon, squircle-masked) on a white `LaunchBackground`.
 - The app icon is generated: `python3 Tools/make_icon.py > icon.svg`, then `node Tools/render_icon.js icon.svg AppIcon.png` (Chromium via Playwright), saved as an opaque 1024 px PNG in `Assets.xcassets/AppIcon.appiconset`. It uses a gentle version of the dial's arc (the next big ticks fall off the edges by geometry, nothing is hidden) and `Palette.index`.

@@ -2,10 +2,10 @@ import Combine
 import SwiftUI
 import UIKit
 
-/// The main view (Figma 10:1121): the range gauge, low · avg · high, the most
-/// recent readings, and three Liquid Glass controls — History (top left), the
-/// range / units menu (top right) and Log (bottom right, the only red-orange
-/// control on the screen).
+/// The main view (Figma 10:1121, 20:38): a white plastic housing around the range
+/// gauge, the black mat below it carrying low · avg · high and the recent log, and
+/// three Liquid Glass controls — History, the range / units menu, and Log (the only
+/// red-orange control on the screen).
 struct HomeView: View {
     @Environment(WeightStore.self) private var store
 
@@ -20,18 +20,14 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// The weight confirmed on the scale, added once the sheet has morphed away.
     @State private var pending: (kilograms: Double, date: Date)?
-    @Namespace private var transitions
+    @Namespace private var logTransition
 
     /// How many readings the home log shows; History has the rest.
     static let recentCount = 8
 
-    private enum TransitionID: Hashable {
-        case history, log
-    }
-
     var body: some View {
         let stats = WeightStats(entries: store.entries(in: range, now: now))
-        // Always newest first: the sort now lives with the full log in the Logs sheet.
+        // Always newest first: sorting lives with the full log in History.
         let recent = Array(store.entries.prefix(Self.recentCount))
 
         NavigationStack {
@@ -43,33 +39,35 @@ struct HomeView: View {
                         range: range,
                         restingWeight: store.latest?.value(in: unit) ?? unit.firstRunWeight
                     )
+                    .padding(.horizontal, Housing.windowInset)
+                    .padding(.top, Housing.top)
+                    .padding(.bottom, Housing.bottom)
+                    .background { HousingCollar(windowRadius: RangeGauge.wellRadius) }
 
-                    StatsStrip(stats: stats, unit: unit)
-                        .padding(.top, 28)
-
-                    LogWell(entries: recent, unit: unit, now: now) { entry in
-                        store.delete(entry)  // animated by the well's scoped spring below
+                    Ledger(stats: stats, unit: unit, entries: recent, now: now) { entry in
+                        store.delete(entry)
                     }
-                        .padding(.top, 22)
-                        // Scoped here so a new row drops in without animating anything else.
-                        .animation(.spring(duration: 0.45, bounce: 0), value: recent)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 30)
+                    // Scoped here so a new row drops in without animating anything else.
+                    .animation(.spring(duration: 0.45, bounce: 0), value: recent)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
                 .padding(.bottom, 24)
             }
-            .background { surround }
+            .scrollBounceBehavior(.basedOnSize)
+            .background { BlackMat() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
+            // History slides up from the bottom like any sheet (owner, round 3);
+            // only Log morphs out of its button.
             .sheet(isPresented: $showsHistory) {
                 HistorySheet()
-                    .navigationTransition(.zoom(sourceID: TransitionID.history, in: transitions))
             }
             .sheet(isPresented: $isLogging, onDismiss: commitPending) {
                 ScaleSheet(latest: store.latest, unit: unit) { kilograms, date in
                     pending = (kilograms, date)
                 }
-                .navigationTransition(.zoom(sourceID: TransitionID.log, in: transitions))
+                .navigationTransition(.zoom(sourceID: "log", in: logTransition))
             }
         }
         .onChange(of: scenePhase) { _, phase in
@@ -97,13 +95,6 @@ struct HomeView: View {
 
     // MARK: Pieces
 
-    private var surround: some View {
-        Rectangle()
-            .fill(Palette.surround)
-            .plasticGrain(0.03)
-            .ignoresSafeArea()
-    }
-
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
@@ -114,7 +105,6 @@ struct HomeView: View {
             }
             .accessibilityHint("Shows every weight you've logged.")
         }
-        .matchedTransitionSource(id: TransitionID.history, in: transitions)
 
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
@@ -125,7 +115,7 @@ struct HomeView: View {
                         Text(option.title).tag(option)
                     }
                 } label: {
-                    Label("Range", systemImage: "calendar")
+                    Text("Range")
                     Text(range.title)
                 }
                 .pickerStyle(.menu)
@@ -143,8 +133,7 @@ struct HomeView: View {
         }
 
         // Log lives in the bottom toolbar so the scale sheet morphs out of, and back
-        // into, the glass button natively. Inside a custom `safeAreaBar` the button was
-        // clipped by the bar during the zoom and re-laid out at another size.
+        // into, the glass button natively (a custom bar clipped it mid-zoom).
         ToolbarSpacer(.flexible, placement: .bottomBar)
         ToolbarItem(placement: .bottomBar) {
             Button {
@@ -159,7 +148,7 @@ struct HomeView: View {
             .tint(Palette.signal)
             .accessibilityHint("Opens the scale to log a weight.")
         }
-        .matchedTransitionSource(id: TransitionID.log, in: transitions)
+        .matchedTransitionSource(id: "log", in: logTransition)
     }
 }
 

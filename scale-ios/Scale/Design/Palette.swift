@@ -13,9 +13,9 @@ nonisolated enum Palette {
     static let underside = Color(white: 0.79)
     /// The printed dial face seen through the window. Figma "Recessed face" 0.96.
     static let face = Color(white: 0.965)
-    /// The home gauge's well: a step darker than the bezel so it reads as a
-    /// frosted window set into the housing, like the radio dial in the inspo.
-    static let wellFace = Color(white: 0.945)
+    /// The home gauge's face: a step darker than the plastic around it, so the
+    /// window reads as set back into the housing.
+    static let wellFace = Color(white: 0.935)
     /// The hairline around the recessed face. Figma stroke #6B6B6B at 45%.
     static let faceEdge = Color(white: 0.42).opacity(0.45)
 
@@ -35,12 +35,15 @@ nonisolated enum Palette {
     // Leathers.
     /// The scale sheet: an almost-white, very faintly warm hide.
     static let leather = Color(red: 0.953, green: 0.948, blue: 0.937)
-    /// Home's log well: the same hide a few shades darker, set into the housing.
-    static let logWell = Color(red: 0.872, green: 0.868, blue: 0.858)
+    /// Home below the white housing: the black mat of the Braun bathroom scale.
+    static let mat = Color(white: 0.075)
 
-    /// Home's low · avg · high plate: light brushed aluminum (lighter than the dark
-    /// panel in the reference, so the print stays easy to read).
-    static let aluminum = Color(red: 0.812, green: 0.816, blue: 0.824)
+    // Home's weights + log section: flat dark gray on the mat. Contrast on `ledger`:
+    // ledgerInk 11.7:1, ledgerInkSecondary 5.3:1.
+    static let ledger = Color(white: 0.185)
+    static let ledgerInk = Color(white: 0.94)
+    static let ledgerInkSecondary = Color(white: 0.64)
+    static let ledgerRule = Color.white.opacity(0.10)
 
     // Range markers: glass beads on the home gauge, like the colored pins on the Braun
     // bathroom scale in the inspo. The same colors mark the numbers below the gauge.
@@ -48,12 +51,6 @@ nonisolated enum Palette {
     static let highMarker = Color(red: 0.137, green: 0.592, blue: 0.341)
     /// The average's dot matches the red line it sits under.
     static var averageMarker: Color { index }
-
-    /// Labels engraved into the aluminum plate: 5.1:1 on its darkest brushing.
-    static let engraved = Color(red: 0.30, green: 0.30, blue: 0.315)
-    /// Secondary print inside the darker log well (timestamps, units): 4.9:1 on
-    /// its darkest grain, where `inkSecondary` would only reach 3.6:1.
-    static let inkOnWell = Color(red: 0.34, green: 0.34, blue: 0.355)
 
     // Graphite keys (the lb / kg switch).
     static let keyTop = Color(white: 0.26)

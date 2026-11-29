@@ -12,10 +12,6 @@ extension View {
         modifier(LeatherModifier(amount: amount, cellSize: cellSize))
     }
 
-    /// Brushed aluminum streaks running horizontally (`Materials.metal`).
-    func brushedMetal(_ amount: Double = 0.05) -> some View {
-        modifier(BrushedMetalModifier(amount: amount))
-    }
 }
 
 private struct GrainModifier: ViewModifier {
@@ -34,15 +30,6 @@ private struct LeatherModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content.colorEffect(ShaderLibrary.leather(.float(amount), .float(cellSize), .float(displayScale)))
-    }
-}
-
-private struct BrushedMetalModifier: ViewModifier {
-    let amount: Double
-    @Environment(\.displayScale) private var displayScale
-
-    func body(content: Content) -> some View {
-        content.colorEffect(ShaderLibrary.brushedMetal(.float(amount), .float(displayScale)))
     }
 }
 

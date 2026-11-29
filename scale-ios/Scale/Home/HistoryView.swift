@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The Logs sheet (owner, round 2): every weight, presented as a sheet that morphs
-/// out of the history button, with a grabber and a Liquid Glass close button so the
-/// way out is obvious. The sort options live here, next to the list they order.
+/// History: every weight, in a sheet that slides up from the bottom, with a grabber
+/// and a Liquid Glass close button so the way out is obvious. The sort options live
+/// here, next to the list they order.
 struct HistorySheet: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("sort") private var sort: LogSort = .newest
