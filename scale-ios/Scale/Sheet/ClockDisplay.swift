@@ -120,16 +120,7 @@ struct ClockDisplay: View {
     private var dateBinding: Binding<Date> {
         Binding(
             get: { isLive ? .now : date },
-            set: { picked in
-                let calendar = Calendar.current
-                let base = isLive ? Date.now : date
-                let time = calendar.dateComponents([.hour, .minute], from: base)
-                let day = calendar.dateComponents([.year, .month, .day], from: picked)
-                var merged = DateComponents()
-                merged.year = day.year; merged.month = day.month; merged.day = day.day
-                merged.hour = time.hour; merged.minute = time.minute
-                commit(calendar.date(from: merged) ?? picked)
-            }
+            set: { picked in commit(merge(day: picked, time: isLive ? .now : date) ?? picked) }
         )
     }
 
@@ -137,17 +128,18 @@ struct ClockDisplay: View {
     private var timeBinding: Binding<Date> {
         Binding(
             get: { isLive ? .now : date },
-            set: { picked in
-                let calendar = Calendar.current
-                let base = isLive ? Date.now : date
-                let day = calendar.dateComponents([.year, .month, .day], from: base)
-                let time = calendar.dateComponents([.hour, .minute], from: picked)
-                var merged = DateComponents()
-                merged.year = day.year; merged.month = day.month; merged.day = day.day
-                merged.hour = time.hour; merged.minute = time.minute
-                commit(calendar.date(from: merged) ?? picked)
-            }
+            set: { picked in commit(merge(day: isLive ? .now : date, time: picked) ?? picked) }
         )
+    }
+
+    /// The calendar day of `day` at the hour and minute of `time`.
+    private func merge(day: Date, time: Date) -> Date? {
+        let calendar = Calendar.current
+        var merged = calendar.dateComponents([.year, .month, .day], from: day)
+        let clock = calendar.dateComponents([.hour, .minute], from: time)
+        merged.hour = clock.hour
+        merged.minute = clock.minute
+        return calendar.date(from: merged)
     }
 
     /// A reading can't be logged in the future.

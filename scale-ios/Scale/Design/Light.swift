@@ -7,7 +7,9 @@ import SwiftUI
 nonisolated enum Light {
     // Raised parts (housing lip, keys): a tight contact shadow plus a soft, wide one.
     static let contactOpacity = 0.25, contactRadius: CGFloat = 1.4, contactY: CGFloat = 2
-    static let ambientOpacity = 0.20, ambientRadius: CGFloat = 22, ambientY: CGFloat = 14
+    static let ambientOpacity = 0.20, ambientRadius: CGFloat = 22, ambientY: CGFloat = 12
+    /// SwiftUI shadows have no spread; a centered layer darkens every edge, the top included.
+    static let spreadOpacity = 0.10, spreadRadius: CGFloat = 12
 
     static var lipHighlight: ShadowStyle { .inner(color: .white, radius: 0.55, x: 0, y: 1.1) }
     static var lipFalloff: ShadowStyle { .inner(color: .black.opacity(0.26), radius: 0.8, x: 0, y: -1.3) }
@@ -23,10 +25,11 @@ nonisolated enum Light {
 }
 
 extension View {
-    /// The contact + ambient shadow of anything resting on a surface.
+    /// The contact, ambient and spread shadow of anything resting on a surface.
     func restingShadow() -> some View {
         shadow(color: .black.opacity(Light.contactOpacity), radius: Light.contactRadius, x: 0, y: Light.contactY)
             .shadow(color: .black.opacity(Light.ambientOpacity), radius: Light.ambientRadius, x: 0, y: Light.ambientY)
+            .shadow(color: .black.opacity(Light.spreadOpacity), radius: Light.spreadRadius)
     }
 }
 

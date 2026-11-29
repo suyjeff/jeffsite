@@ -32,8 +32,8 @@ struct Ledger: View {
         .clipShape(shape)
         // Barely lighter than the mat, so a hairline edge defines it.
         .overlay(shape.strokeBorder(.white.opacity(0.07), lineWidth: 0.5).allowsHitTesting(false))
-        .animation(.spring(duration: 0.45, bounce: 0), value: stats)
-        .animation(.spring(duration: 0.45, bounce: 0), value: unit)
+        .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0), value: stats)
+        .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0), value: unit)
     }
 
     // MARK: Stats

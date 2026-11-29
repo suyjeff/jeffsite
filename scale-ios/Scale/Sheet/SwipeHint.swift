@@ -34,7 +34,7 @@ struct SwipeHint: View {
         .accessibilityHidden(true)
         // Demonstrate a few times, then rest (moving content shouldn't loop indefinitely).
         .task {
-            try? await Task.sleep(for: .seconds(5.2))
+            try? await Task.sleep(for: .seconds(4.9))  // under WCAG 2.2.2's 5 s
             // Settle, don't jump: the finger may be mid-slide when the demo ends.
             withAnimation(.easeOut(duration: 0.2)) { isDemonstrating = false }
         }

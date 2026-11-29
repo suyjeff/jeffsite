@@ -80,11 +80,14 @@ struct HousingCollar: View {
                         LinearGradient(stops: [.init(color: .clear, location: 0.5),
                                                .init(color: .black.opacity(0.04), location: 1)],
                                        startPoint: .top, endPoint: .bottom)
-                        sheen.position(x: leftArm - Housing.fillet * 0.25, y: band + Housing.fillet * 0.4)
-                        sheen.position(x: rightArm + Housing.fillet * 0.25, y: band + Housing.fillet * 0.4)
+                        // Centered on the plastic where each fillet turns into its arm.
+                        sheen.position(x: leftArm, y: band)
+                        sheen.position(x: rightArm, y: band)
                     }
                     .clipShape(shape)
                 }
+                // The edges roll off slightly, so the white sheen has something to read against.
+                .innerShadow(shape, color: .black.opacity(0.08), radius: 3)
                 .plasticGrain(Housing.grain)
                 .restingShadow()
         }

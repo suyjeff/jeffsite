@@ -18,6 +18,7 @@ struct HomeView: View {
     /// and when a weight is logged, so a week-old reading leaves the 1W range on time.
     @State private var now = Date.now
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The weight confirmed on the scale, added once the sheet has morphed away.
     @State private var pending: (kilograms: Double, date: Date)?
     @Namespace private var logTransition
@@ -35,11 +36,11 @@ struct HomeView: View {
                 Ledger(stats: stats, unit: unit, entries: recent, now: now) { entry in
                     store.delete(entry)
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, Housing.windowInset - Housing.side)  // flush with the collar's arms
                 .padding(.top, 30)
                 .padding(.bottom, 24)
                 // Scoped here so a new row drops in without animating anything else.
-                .animation(.spring(duration: 0.45, bounce: 0), value: recent)
+                .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0), value: recent)
             }
             .scrollBounceBehavior(.basedOnSize)
             // The housing stays put and the ledger slides under it, so the status bar
@@ -88,10 +89,9 @@ struct HomeView: View {
     private func commitPending() {
         guard let pending else { return }
         self.pending = nil
-        withAnimation(.spring(duration: 0.5, bounce: 0)) {
-            now = .now
-            store.add(kilograms: pending.kilograms, date: pending.date)
-        }
+        // The ledger and gauge animate it with their own scoped, Reduce Motion aware springs.
+        now = .now
+        store.add(kilograms: pending.kilograms, date: pending.date)
     }
 
     // MARK: Pieces

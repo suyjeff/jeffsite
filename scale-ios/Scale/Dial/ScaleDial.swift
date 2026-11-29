@@ -101,7 +101,7 @@ struct ScaleDial: View {
             }
         }
         let ink = Palette.ink
-        context.stroke(short, with: .color(ink.opacity(0.45)), style: StrokeStyle(lineWidth: DialGeometry.shortWidth * s))
+        context.stroke(short, with: .color(ink.opacity(0.62)), style: StrokeStyle(lineWidth: DialGeometry.shortWidth * s))
         context.stroke(long, with: .color(ink), style: StrokeStyle(lineWidth: DialGeometry.longWidth * s))
 
         // Numerals, set radially like the reference, so they lean as they roll away.

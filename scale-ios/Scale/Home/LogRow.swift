@@ -57,9 +57,7 @@ extension View {
     func deletesEntry(_ entry: WeightEntry, from store: WeightStore) -> some View {
         swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button(role: .destructive) {
-                withAnimation(.spring(duration: 0.35, bounce: 0)) {
-                    store.delete(entry)
-                }
+                store.delete(entry)  // History's list animates it, Reduce Motion aware
             } label: {
                 Label("Delete", systemImage: "trash")
             }

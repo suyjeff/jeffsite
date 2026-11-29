@@ -74,7 +74,7 @@ Legend for **Check**: `T` unit test · `L` lookdev render · `R` code review aga
 | # | Bar | Where | Check |
 |---|---|---|---|
 | E1 | Tick sound and haptic fire on the same frame (Core Haptics custom audio on the haptic clock) | `Feedback`; clicks are timed to each detent passing the index line, heavier on printed ticks (`TickCrossings`) | R, D |
-| E2 | Dial tracks the finger 1:1, hands off release velocity, projects momentum, settles onto a 0.1 detent, rubber-bands at the ends. A slow lift is a placement: no coasting, and the dial drops back into its notch if it lacks the energy to clear the next one. Toggling lb ↔ kg never drifts | `DialPhysics`, `DialModel` | T |
+| E2 | Dial tracks the finger directly (geared: 9 pt of swipe per tenth while the printed dial creeps), hands off release velocity, projects momentum, settles onto a 0.1 detent, rubber-bands at the ends. A slow lift is a placement: no coasting, and the dial drops back into its notch if it lacks the energy to clear the next one. Toggling lb ↔ kg never drifts | `DialPhysics`, `DialModel` | T |
 | E3 | 120 Hz on ProMotion; no per-frame allocations in the tick path | `FrameDriver` (runs while the finger tracks, too), `TickCrossings`, Info.plist | R, D |
 | E4 | Units round-trip exactly at 0.1 | `WeightUnit` | T |
 | E5 | Reduce Motion stops the gyro movement and turns scale/blur transitions into crossfades; silent switch mutes ticks; VoiceOver and Switch Control can set any weight (±0.1 adjustable, ±1 / ±10 actions); a tap left or right of the index nudges a tenth, so the weight can be set without dragging (WCAG 2.5.7) | Feedback, TiltSensor, dial accessibility | R, D |

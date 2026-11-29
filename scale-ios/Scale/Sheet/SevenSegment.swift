@@ -96,8 +96,7 @@ struct SegmentText: View {
     let text: String
     var digitSize = CGSize(width: 10, height: 18)
     var spacing: CGFloat = 3.2
-    var lit = Palette.lcdSegment
-    var brightness: Double = 1
+    private let lit = Palette.lcdSegment
 
     var body: some View {
         Canvas { context, size in
@@ -113,7 +112,7 @@ struct SegmentText: View {
                         dots.addEllipse(in: CGRect(x: cx - dot / 2, y: h * 0.28 - dot / 2, width: dot, height: dot))
                     }
                     dots.addEllipse(in: CGRect(x: cx - dot / 2 - (character == "." ? h * 0.05 : 0), y: h * 0.72 - dot / 2 + (character == "." ? h * 0.23 : 0), width: dot, height: dot))
-                    context.fill(dots, with: .color(lit.opacity(brightness)))
+                    context.fill(dots, with: .color(lit))
                     x += dot + 1 + spacing
                 default:
                     let cell = CGRect(x: x, y: 0, width: digitSize.width, height: h)
@@ -121,7 +120,7 @@ struct SegmentText: View {
                     context.fill(SevenSegment.path(for: .all, in: cell), with: .color(lit.opacity(0.07)))
                     let on = SevenSegment.segments(for: character)
                     if !on.isEmpty {
-                        context.fill(SevenSegment.path(for: on, in: cell), with: .color(lit.opacity(brightness)))
+                        context.fill(SevenSegment.path(for: on, in: cell), with: .color(lit))
                     }
                     x += digitSize.width + spacing
                 }
@@ -129,7 +128,7 @@ struct SegmentText: View {
         }
         .frame(width: Self.width(of: text, digitSize: digitSize, spacing: spacing), height: digitSize.height)
         // Phosphor bloom: lit segments glow faintly into the glass.
-        .shadow(color: lit.opacity(0.45 * brightness), radius: 2.2)
+        .shadow(color: lit.opacity(0.45), radius: 2.2)
         .accessibilityHidden(true)
     }
 

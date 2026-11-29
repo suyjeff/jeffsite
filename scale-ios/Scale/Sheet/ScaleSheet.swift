@@ -78,12 +78,8 @@ struct ScaleSheet: View {
                         ZStack {
                             if showsHint {
                                 SwipeHint()
-                                    .transition(
-                                        .asymmetric(
-                                            insertion: reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -6)),
-                                            removal: reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96))
-                                        )
-                                    )
+                                    // It only ever leaves.
+                                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
                             }
                         }
                         .frame(maxWidth: .infinity, minHeight: 44)

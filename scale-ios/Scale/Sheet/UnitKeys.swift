@@ -128,7 +128,6 @@ private struct UnitKey: View {
 private struct PianoKey: View {
     let isLatched: Bool
     let isPressed: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// 0 up, 1 latched; pressing an up key takes it most of the way.
     private var depth: Double {
@@ -181,7 +180,7 @@ private struct PianoKey: View {
         .shadow(color: .black.opacity(0.30 * (1 - d)), radius: 1.4, x: 0, y: 1.6)
         .contentShape(Rectangle())
         // Color and shadow change quickly and cleanly; nothing moves.
-        .animation(reduceMotion ? .easeOut(duration: 0.1) : .easeOut(duration: isPressed || isLatched ? 0.08 : 0.16), value: d)
+        .animation(.easeOut(duration: isPressed || isLatched ? 0.08 : 0.16), value: d)
         .animation(.easeOut(duration: isPressed ? 0.08 : 0.16), value: isPressed)
         .onChange(of: isPressed) { _, pressed in
             guard pressed else { return }
