@@ -22,9 +22,9 @@ R = CURVE * S                 # 758
 RIM_TOP = 256                 # where the rim crosses the index line: 25% down
 CY = RIM_TOP + R
 
-STEP_DEG = 5.5                # angle between ticks (icon-scale; the app uses ~2°)
-MAJOR_EVERY = 5
-MAJOR_OFFSET = 2              # big ticks 2.5 steps either side of the line: symmetric
+STEP_DEG = 8.5                # angle between ticks (icon-scale; the app uses ~2°)
+MAJOR_EVERY = 4               # three small ticks between big ones
+MAJOR_OFFSET = 2              # big ticks two steps either side of the line: symmetric
 MAJOR_LEN, MINOR_LEN = 345, 200
 MAJOR_W, MINOR_W = 54, 34
 
@@ -36,10 +36,10 @@ SMALL_GRAY = "#C8CBCF"        # small ticks: plain light gray
 BRUSH = 0.05                  # strength of the field's brushing: very slight
 
 
-def ticks(phase=0.5):
+def ticks(phase=0.0):
     """(angle in degrees, is_major) for every tick visible across the canvas.
-    The line falls between two ticks (phase 0.5), with the big ticks placed
-    symmetrically either side of it, so the line never half-covers a tick."""
+    The red line stands where the middle small tick would be (that tick is left
+    out), so the pattern reads black · gray · line · gray · black."""
     out = []
     half = math.degrees(math.asin(min((S / 2 + 60) / R, 1)))
     k_min = math.floor(-half / STEP_DEG - phase) - 1
@@ -48,7 +48,11 @@ def ticks(phase=0.5):
         a = (k + phase) * STEP_DEG
         if abs(a) > half + STEP_DEG:
             continue
-        out.append((a, (k - MAJOR_OFFSET) % MAJOR_EVERY == 0 or (-1 - k - MAJOR_OFFSET) % MAJOR_EVERY == 0))
+        if k == 0:
+            continue  # under the line
+        if abs(k) > MAJOR_OFFSET + MAJOR_EVERY - 1:
+            continue  # only the one pair of big ticks; the arc ends in small ticks
+        out.append((a, (abs(k) - MAJOR_OFFSET) % MAJOR_EVERY == 0))
     return out
 
 
@@ -91,7 +95,7 @@ def tick_svg(a, major, idx):
   </g>'''
 
 
-def svg(phase=0.5):
+def svg(phase=0.0):
     all_ticks = ticks(phase)
     tick_markup = "".join(tick_svg(a, m, i) for i, (a, m) in enumerate(all_ticks))
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{S}" height="{S}" viewBox="0 0 {S} {S}">
@@ -203,5 +207,5 @@ def svg(phase=0.5):
 
 
 if __name__ == "__main__":
-    phase = float(sys.argv[1]) if len(sys.argv) > 1 else 0.5
+    phase = float(sys.argv[1]) if len(sys.argv) > 1 else 0.0
     sys.stdout.write(svg(phase))
