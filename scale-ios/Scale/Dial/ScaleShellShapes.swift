@@ -1,33 +1,45 @@
 import SwiftUI
 
-/// The scale's housing, traced from the Figma frame "Scale shell · thin raised lip"
-/// (node 8:1023, 370 × 228 pt). Paths are the exact Figma vector data; each shape
-/// scales from its Figma size into whatever rect it is given.
+/// The scale's housing, from the Figma frame "Scale shell · thin raised lip"
+/// (node 8:1023, 370 × 228 pt).
+///
+/// The window is the exact Figma vector. The raised lip and its underside are *not*
+/// the Figma vectors: those were drawn by hand and run thicker on some sides than
+/// others. Both are built as uniform offsets of the window outline instead, so the
+/// lip is the same width all the way around.
 nonisolated enum ScaleShell {
     /// The Figma frame size. Everything is laid out in this space and scaled.
     static let frameSize = CGSize(width: 370, height: 228)
 
     /// Where each layer sits inside the frame (Figma x/y/w/h).
-    static let undersideRect = CGRect(x: 0, y: 0, width: 370, height: 225)
-    static let lipRect = CGRect(x: 1.25, y: 1.25, width: 367.5, height: 222.5)
     static let windowRect = CGRect(x: 6, y: 6, width: 358, height: 211)
+
+    /// Uniform lip width around the window, and how far the underside shows past it.
+    static let lipWidth: CGFloat = 5
+    static let undersideWidth: CGFloat = 6.25
+    /// The underside sits a hair low: light from above shows more of it at the bottom.
+    static let undersideDrop: CGFloat = 1
+
+    /// The window outline in the housing's own coordinates at `scale`.
+    static func windowPath(scale s: CGFloat) -> Path {
+        window.path(in: CGRect(
+            x: windowRect.minX * s, y: windowRect.minY * s,
+            width: windowRect.width * s, height: windowRect.height * s
+        ))
+    }
+
+    /// The window outline grown outward by `distance` points, evenly on every side:
+    /// the window unioned with a round-joined stroke of twice that width.
+    static func outline(outset distance: CGFloat, scale s: CGFloat) -> Path {
+        let base = windowPath(scale: s)
+        let ring = base.strokedPath(StrokeStyle(lineWidth: distance * 2 * s, lineCap: .round, lineJoin: .round))
+        return base.union(ring)
+    }
 
     /// The red index line (Figma 8:1027): x 185, from the window's top to y 115.5, 3 pt.
     static let indexX: CGFloat = 185
     static let indexBottom: CGFloat = 115.5
     static let indexWidth: CGFloat = 3
-
-    /// "Lip underside" (8:1024), 370 × 225.
-    static let underside = SVGPathShape(
-        size: CGSize(width: 370, height: 225),
-        data: "M 24 24 C 61 7 125 0 183 0 C 244 0 305 8 345 25 C 364 33 370 47 370 66 L 369 160 C 369 181 363 192 345 200 C 300 218 242 225 184 225 C 125 225 66 217 25 199 C 6 191 0 179 0 158 L 1 67 C 1 47 6 33 24 24 Z"
-    )
-
-    /// "Raised lip" (8:1025), 367.5 × 222.5.
-    static let lip = SVGPathShape(
-        size: CGSize(width: 367.5, height: 222.5),
-        data: "M 23.83783783783784 23.733333333333334 C 60.58783783783784 6.922222222222224 124.15540540540542 0 181.76351351351352 0 C 242.35135135135135 0 302.93918918918916 7.911111111111111 342.6689189189189 24.72222222222222 C 361.5405405405405 32.63333333333333 367.5 46.477777777777774 367.5 65.26666666666667 L 366.5067567567567 158.22222222222223 C 366.5067567567567 178.98888888888888 360.5472972972973 189.86666666666667 342.6689189189189 197.77777777777777 C 297.97297297297297 215.57777777777778 240.36486486486484 222.5 182.75675675675674 222.5 C 124.15540540540539 222.5 65.55405405405405 214.5888888888889 24.83108108108108 196.7888888888889 C 5.95945945945946 188.8777777777778 0 177.01111111111112 0 156.24444444444444 L 0.9932432432432432 66.25555555555556 C 0.9932432432432432 46.47777777777778 5.95945945945946 32.63333333333333 23.83783783783784 23.733333333333334 Z"
-    )
 
     /// "Recessed face" (8:1026), 358 × 211: the window the dial is seen through.
     static let window = SVGPathShape(
@@ -98,4 +110,11 @@ nonisolated struct SVGPathShape: Shape {
         }
         return commands
     }
+}
+
+/// A fixed, precomputed path as a shape (for the offset outlines above).
+nonisolated struct PathShape: Shape {
+    let path: Path
+
+    func path(in rect: CGRect) -> Path { path }
 }

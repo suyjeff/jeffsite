@@ -2,40 +2,45 @@ import SwiftUI
 
 /// Proportions of the printed dial, in the window's Figma space (358 × 211).
 ///
-/// The dial is a large printed disc whose center sits far below the window, as in
-/// a mechanical bathroom scale: only the top of its rim shows, so the ticks hang
-/// from an arc that falls away toward both sides of the window.
+/// The dial is a printed disc whose center sits below the window, as in a mechanical
+/// bathroom scale: only the top of it shows, so the ticks hang from an arc that falls
+/// steeply away toward both sides of the window.
+///
+/// Measured from the owner's reference photo (the amber scale), as fractions of the
+/// window: ~5 numerals in view with the outer two cut by the window, numerals ~21% of
+/// the window's height, ~38 ticks in view, long ticks ~19% of the height, and the rim
+/// dropping about a third of the window by the sides.
 nonisolated enum DialGeometry {
-    /// Disc radius. Large enough that the rim sags ~39 pt across the window.
-    static let radius: CGFloat = 430
+    /// Disc radius: the photo's rim curvature (sags ≈ 70 pt across a 358 pt window).
+    static let radius: CGFloat = 270
     /// Where the rim crosses the index line, from the window's top edge.
-    /// 66 fills the window: the Figma index line (ending at 109.5) points at the top
-    /// of the current numeral instead of cutting through it.
-    static let rimTop: CGFloat = 66
-    /// Rim travel per unit (6 pt per tenth). The finger moves the rim at this rate.
-    static let rimPointsPerUnit: Double = 60
+    static let rimTop: CGFloat = 23
+    /// Rim travel per unit: 22° between numerals, as in the photo (10.4 pt per tenth).
+    /// The finger moves the rim at this rate, so a tick stays under the finger.
+    static let rimPointsPerUnit: Double = 104
 
-    static let majorLength: CGFloat = 25
-    static let midLength: CGFloat = 16
-    static let minorLength: CGFloat = 9.5
-    static let majorWidth: CGFloat = 2.2
-    static let midWidth: CGFloat = 1.5
-    static let minorWidth: CGFloat = 1.05
-    static let rimWidth: CGFloat = 1.1
+    static let majorLength: CGFloat = 40
+    static let midLength: CGFloat = 30
+    static let minorLength: CGFloat = 21
+    static let majorWidth: CGFloat = 3.2
+    static let midWidth: CGFloat = 2.4
+    static let minorWidth: CGFloat = 1.7
 
-    /// Numeral center, measured in from the rim.
-    static let numeralInset: CGFloat = 58
-    static let numeralSize: CGFloat = 31
+    /// Numeral center, measured in from the rim. The Figma index line (ending
+    /// 109.5 pt down) runs into the top of the current numeral, as in the photo.
+    static let numeralInset: CGFloat = 96
+    /// Cap height ≈ 42 pt in SF Pro Compressed: tall and narrow, like the photo.
+    static let numeralSize: CGFloat = 60
 
     /// How far a full sideways lean turns the dial, in rim points (Figma: "a huge
-    /// tilt should only barely shift the scale"). Half a minor tick.
+    /// tilt should only barely shift the scale"). Under a third of a tick.
     static let maxTiltTravel: Double = 3
 
     /// Radians the disc turns per unit.
     static var radiansPerUnit: Double { rimPointsPerUnit / Double(radius) }
 }
 
-/// The printed disc: rim, three tick lengths, whole-unit numerals. Ink only;
+/// The printed disc: three tick lengths and whole-unit numerals. Ink only;
 /// the face it is printed on is drawn underneath by `ScaleGauge`.
 struct ScaleDial: View {
     /// Continuous position in `unit`.
@@ -65,8 +70,13 @@ struct ScaleDial: View {
         let perUnit = DialGeometry.radiansPerUnit
         let tiltAngle = lean * DialGeometry.maxTiltTravel / Double(DialGeometry.radius)
 
-        // Visible half-angle of the window plus a margin so ticks don't pop at the edges.
-        let halfAngle = asin(min(Double(size.width / 2) / Double(radius), 1)) + 0.06
+        // Visible half-angle, plus a margin so nothing pops at the edges. The rim leaves
+        // through the window's sides; the numerals, on a smaller circle, leave through
+        // its bottom corners at a wider angle (the photo's half-cut "120" and "200").
+        let numeralRadius = radius - DialGeometry.numeralInset * s
+        let rimHalfAngle = asin(min(Double(size.width / 2) / Double(radius), 1))
+        let numeralHalfAngle = acos(min(max(Double((center.y - size.height) / numeralRadius), -1), 1))
+        let halfAngle = max(rimHalfAngle, numeralHalfAngle) + 0.12
         let span = halfAngle / perUnit
         let bounds = unit.dialRange
         let low = max(bounds.lowerBound, position - span)
@@ -103,22 +113,13 @@ struct ScaleDial: View {
         }
 
         let ink = Palette.ink
-        // The rim line the ticks hang from, only as far as the dial's travel reaches.
-        var rim = Path()
-        rim.addArc(
-            center: center, radius: radius,
-            startAngle: .radians(angle(of: low) - .pi / 2),
-            endAngle: .radians(angle(of: high) - .pi / 2),
-            clockwise: false
-        )
-        context.stroke(rim, with: .color(ink.opacity(0.82)), lineWidth: DialGeometry.rimWidth * s)
+        // No rim line: as on the reference dial, the ticks hang free.
         context.stroke(minor, with: .color(ink.opacity(0.78)), style: StrokeStyle(lineWidth: DialGeometry.minorWidth * s, lineCap: .butt))
         context.stroke(mid, with: .color(ink.opacity(0.86)), style: StrokeStyle(lineWidth: DialGeometry.midWidth * s, lineCap: .butt))
         context.stroke(major, with: .color(ink), style: StrokeStyle(lineWidth: DialGeometry.majorWidth * s, lineCap: .butt))
 
         // Numerals, set radially like the inspo scale, so they lean as they roll away.
-        let font = Font.system(size: DialGeometry.numeralSize * s, weight: .bold).width(.condensed)
-        let numeralRadius = radius - DialGeometry.numeralInset * s
+        let font = Numerals.font(size: DialGeometry.numeralSize * s, weight: .heavy)
         let firstWhole = Int(low.rounded(.up))
         let lastWhole = Int(high.rounded(.down))
         guard firstWhole <= lastWhole else { return }

@@ -64,32 +64,33 @@ struct ScaleSheet: View {
                         .accessibilityAction(named: "Up 10 \(dial.unit.symbol)") { dial.adjust(byTenths: 100) }
                         .accessibilityAction(named: "Down 10 \(dial.unit.symbol)") { dial.adjust(byTenths: -100) }
 
-                    // A fixed slot, so the reading below never shifts when the hint leaves.
-                    ZStack {
-                        if showsHint {
-                            SwipeHint()
-                                .transition(
-                                    .asymmetric(
-                                        insertion: reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -6)),
-                                        removal: reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96))
+                    // The space between the scale and the controls. The reading is
+                    // centered in it; the hint floats at its top without pushing the
+                    // reading off center (and the reading never moves when it leaves).
+                    ZStack(alignment: .top) {
+                        LiveReadout(dial: dial)
+                            .padding(.horizontal, 24)
+                            .allowsHitTesting(false)
+                            .background(ZoneProbe { zones.readout = $0 }.allowsHitTesting(false))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                        ZStack {
+                            if showsHint {
+                                SwipeHint()
+                                    .transition(
+                                        .asymmetric(
+                                            insertion: reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -6)),
+                                            removal: reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96))
+                                        )
                                     )
-                                )
+                            }
                         }
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .padding(.top, 18)
-                    .allowsHitTesting(false)
-                    .background(ZoneProbe { zones.hint = $0 }.allowsHitTesting(false))
-
-                    Spacer(minLength: 16)
-
-                    LiveReadout(dial: dial)
-                        .padding(.horizontal, 24)
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .padding(.top, 16)
                         .allowsHitTesting(false)
-                        .background(ZoneProbe { zones.readout = $0 }.allowsHitTesting(false))
-
-                    Spacer(minLength: 24)
+                        .background(ZoneProbe { zones.hint = $0 }.allowsHitTesting(false))
+                    }
+                    .frame(maxHeight: .infinity)
 
                     HStack(alignment: .top) {
                         ClockDisplay(date: $date, isLive: !dateEdited) {
@@ -100,17 +101,17 @@ struct ScaleSheet: View {
                             select(unit)
                         }
                     }
-                    .padding(.horizontal, 28)
+                    .padding(.horizontal, 22)
                     .padding(.bottom, 28)
                 }
             }
-            .background { PlasticSurface() }
+            .background { LeatherSurface() }
             .toolbar { toolbar }
             .navigationBarTitleDisplayMode(.inline)
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .presentationBackground { PlasticSurface() }
+        .presentationBackground { LeatherSurface() }
         .interactiveDismissDisabled(dial.isHeld)
         .onAppear { tilt.begin() }
         .onDisappear { tilt.end() }

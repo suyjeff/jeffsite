@@ -50,7 +50,7 @@ struct ClockDisplay: View {
                     }
                 }
                 .padding(.horizontal, 3)
-                .frame(height: KeyMetrics.size.height + KeyMetrics.skirtUp)
+                .frame(height: KeyMetrics.faceHeight)  // same height as the unit keys
                 .background { DisplayGlass() }
                 .padding(KeyMetrics.trayInset)
                 .background {
@@ -80,10 +80,10 @@ struct ClockDisplay: View {
             isPresented.wrappedValue = true
         } label: {
             HStack(alignment: .lastTextBaseline, spacing: 2.5) {
-                SegmentText(text: text, digitSize: CGSize(width: 8, height: 15), spacing: 2.4)
+                SegmentText(text: text, digitSize: CGSize(width: 11, height: 21), spacing: 3)
                 if let suffix {
                     Text(suffix)
-                        .font(.system(size: 8, weight: .bold).width(.condensed))
+                        .font(.system(size: 10, weight: .bold).width(.condensed))
                         .foregroundStyle(Palette.lcdSegment.opacity(0.85))
                         .offset(y: 1)
                 }

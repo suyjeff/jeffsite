@@ -53,11 +53,17 @@ nonisolated enum Palette {
     /// The average's dot matches the red line it sits under.
     static var averageMarker: Color { index }
 
+    /// Labels engraved into the aluminum plate: 5.1:1 on its darkest brushing.
+    static let engraved = Color(red: 0.30, green: 0.30, blue: 0.315)
+    /// Secondary print inside the darker log well (timestamps, units): 4.9:1 on
+    /// its darkest grain, where `inkSecondary` would only reach 3.6:1.
+    static let inkOnWell = Color(red: 0.34, green: 0.34, blue: 0.355)
+
     // Graphite keys (the lb / kg switch).
-    static let keyTop = Color(white: 0.205)
+    static let keyTop = Color(white: 0.235)
     /// A latched key sits below the tray rim, in its shadow.
-    static let keyTopLatched = Color(white: 0.17)
-    static let keyTopLit = Color(white: 0.265)
+    static let keyTopLatched = Color(white: 0.135)
+    static let keyTopLit = Color(white: 0.31)
     static let keySide = Color(white: 0.12)
     static let keyLegend = Color(white: 0.86)
 

@@ -31,17 +31,20 @@ struct ScaleGauge: View {
 
     // MARK: Housing
 
-    /// Lip underside, then the raised lip on top of it (Figma 8:1024, 8:1025).
+    /// Lip underside, then the raised lip on top of it (Figma 8:1024, 8:1025), both
+    /// uniform offsets of the window so the lip is even all the way around.
     private func housing(scale s: CGFloat) -> some View {
-        ZStack(alignment: .topLeading) {
-            ScaleShell.underside
+        let underside = PathShape(path: ScaleShell.outline(outset: ScaleShell.undersideWidth, scale: s)
+            .offsetBy(dx: 0, dy: ScaleShell.undersideDrop * s))
+        let lip = PathShape(path: ScaleShell.outline(outset: ScaleShell.lipWidth, scale: s))
+        return ZStack(alignment: .topLeading) {
+            underside
                 .fill(Palette.underside)
                 .plasticGrain(0.025)
-                .frame(width: ScaleShell.undersideRect.width * s, height: ScaleShell.undersideRect.height * s)
                 // After the grain, so the shadow stays clean.
                 .restingShadow()
 
-            ScaleShell.lip
+            lip
                 .fill(Palette.body.raised())
                 .overlay {
                     // Form shading: the rim rolls away from the light toward the bottom.
@@ -53,12 +56,15 @@ struct ScaleGauge: View {
                         ],
                         startPoint: .top, endPoint: .bottom
                     )
-                    .clipShape(ScaleShell.lip)
+                    .clipShape(lip)
                 }
                 .plasticGrain(0.03)
-                .frame(width: ScaleShell.lipRect.width * s, height: ScaleShell.lipRect.height * s)
-                .offset(x: ScaleShell.lipRect.minX * s, y: ScaleShell.lipRect.minY * s)
         }
+        .frame(
+            width: ScaleShell.frameSize.width * s,
+            height: ScaleShell.frameSize.height * s,
+            alignment: .topLeading
+        )
     }
 
     // MARK: Window

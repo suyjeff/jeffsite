@@ -42,17 +42,19 @@ struct UnitKeys: View {
 }
 
 enum KeyMetrics {
-    static let size = CGSize(width: 54, height: 34)
+    static let size = CGSize(width: 60, height: 46)
     static let gap: CGFloat = 2
     static let trayInset: CGFloat = 3
     static let trayRadius: CGFloat = 6
     static let keyRadius: CGFloat = 3.5
-    /// Height of the key's front face visible below its top when the key is up.
-    static let skirtUp: CGFloat = 6
-    /// …when latched down: most of the travel is hidden inside the tray.
-    static let skirtDown: CGFloat = 0.75
-    /// Height of the whole bank, so the clock can match it (Figma: "same size as these switches").
-    static var bankHeight: CGFloat { size.height + skirtUp + trayInset * 2 }
+    /// The key's front face, visible below its top. Constant: a pressed key never
+    /// changes size (that left a gap in the tray); color and shadow show the press.
+    static let skirt: CGFloat = 4
+    /// Height of everything inside the tray. The clock matches it, so the two
+    /// controls are the same height (owner: "they should be the same height").
+    static var faceHeight: CGFloat { size.height + skirt }
+    /// The whole control, tray included.
+    static var bankHeight: CGFloat { faceHeight + trayInset * 2 }
 }
 
 /// One key and its touch handling.
@@ -123,72 +125,64 @@ private struct UnitKey: View {
     }
 }
 
-/// One graphite key, drawn. `travel` 0 is fully up, 1 fully latched.
-
+/// One graphite key, drawn. It never moves or resizes. Its state is all light:
+/// - up: lit satin graphite with a bright top edge, throwing a short shadow on the tray;
+/// - under the finger: a step darker, its shadow tucked in;
+/// - latched: clearly darker graphite, still gray, in the shadow of the tray's rim,
+///   with no shadow of its own, so it reads as sunk into the housing.
 private struct PianoKey: View {
     let isLatched: Bool
     let isPressed: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Pressing an up key takes it to the pre-travel point (it hasn't latched yet);
-    /// a latched key under the finger bottoms out a little further.
-    private var travel: CGFloat {
+    /// 0 up, 1 latched; pressing an up key takes it most of the way.
+    private var depth: Double {
         switch (isLatched, isPressed) {
-        case (true, true): 1.12
-        case (true, false): 1
-        case (false, true): 0.6
+        case (true, _): 1
+        case (false, true): 0.65
         case (false, false): 0
         }
     }
 
     var body: some View {
-        let skirt = KeyMetrics.skirtUp - (KeyMetrics.skirtUp - KeyMetrics.skirtDown) * travel
-        let drop = (KeyMetrics.skirtUp - skirt)
+        let shape = RoundedRectangle(cornerRadius: KeyMetrics.keyRadius, style: .continuous)
+        let d = depth
 
         ZStack(alignment: .top) {
             // Front face (skirt): the part of the key below its top, in shadow.
-            RoundedRectangle(cornerRadius: KeyMetrics.keyRadius, style: .continuous)
-                .fill(Palette.keySide)
-                .frame(height: KeyMetrics.size.height + skirt)
-                .offset(y: drop)
+            shape
+                .fill(Palette.keySide.mix(with: .black, by: 0.35 * d))
+                .frame(height: KeyMetrics.faceHeight)
 
-            // Top face: satin graphite, lit from above. A latched key sits below the
-            // tray's rim, so the rim shades it and its top reads darker.
-            RoundedRectangle(cornerRadius: KeyMetrics.keyRadius, style: .continuous)
+            // Top face: satin graphite lit from above, darkening as it goes down.
+            shape
                 .fill(
                     LinearGradient(
-                        colors: travel > 0.5
-                            ? [Palette.keyTopLatched, Palette.keyTopLatched]
-                            : [Palette.keyTopLit, Palette.keyTop],
+                        colors: [
+                            Palette.keyTopLit.mix(with: Palette.keyTopLatched, by: d),
+                            Palette.keyTop.mix(with: Palette.keyTopLatched, by: d),
+                        ],
                         startPoint: .top, endPoint: .bottom
                     )
-                    .shadow(.inner(color: .white.opacity(travel > 0.5 ? 0.06 : 0.22), radius: 0.5, x: 0, y: 0.8))
+                    .shadow(.inner(color: .white.opacity(0.22 * (1 - d) + 0.04), radius: 0.5, x: 0, y: 0.8))
                     .shadow(.inner(color: .black.opacity(0.35), radius: 0.8, x: 0, y: -0.6))
                 )
                 .plasticGrain(0.03)
                 .overlay(alignment: .top) {
-                    // The tray rim's shadow falling onto a recessed key.
-                    LinearGradient(colors: [.black.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 6)
-                        .opacity(Double(min(max(travel - 0.4, 0) / 0.6, 1)))
-                        .clipShape(RoundedRectangle(cornerRadius: KeyMetrics.keyRadius, style: .continuous))
+                    // The tray rim's shadow falling across a sunk key.
+                    LinearGradient(colors: [.black.opacity(0.55), .clear], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 10)
+                        .opacity(d)
+                        .clipShape(shape)
                 }
                 .frame(height: KeyMetrics.size.height)
-                .offset(y: drop)
         }
-        .frame(width: KeyMetrics.size.width, height: KeyMetrics.size.height + KeyMetrics.skirtUp, alignment: .top)
-        // A raised key throws a short shadow onto the tray floor; a latched one barely does.
-        .shadow(color: .black.opacity(0.28 * (1 - Double(min(travel, 1)) * 0.75)), radius: 1.2, x: 0, y: 1.5)
+        .frame(width: KeyMetrics.size.width, height: KeyMetrics.faceHeight, alignment: .top)
+        // A raised key throws a short shadow onto the tray floor; a latched one doesn't.
+        .shadow(color: .black.opacity(0.30 * (1 - d)), radius: 1.4, x: 0, y: 1.6)
         .contentShape(Rectangle())
-        // Spring-loaded keys pop up with a little bounce; going down is a firm, damped press.
-        // Down is a firm, damped press. Up is spring-loaded but stops at its top
-        // stop (no overshoot past it) and lands with the pop in `keyLatch` (~35 ms).
-        .animation(
-            reduceMotion ? .easeOut(duration: 0.12)
-                : (isLatched || isPressed ? .spring(response: 0.12, dampingFraction: 0.9)
-                                          : .spring(response: 0.14, dampingFraction: 0.82)),
-            value: travel
-        )
+        // Color and shadow change quickly and cleanly; nothing moves.
+        .animation(reduceMotion ? .easeOut(duration: 0.1) : .easeOut(duration: isPressed || isLatched ? 0.08 : 0.16), value: d)
         .onChange(of: isPressed) { _, pressed in
             guard pressed else { return }
             if isLatched { Feedback.shared.keyBottom() } else { Feedback.shared.keyPress() }
