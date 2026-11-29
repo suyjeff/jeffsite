@@ -45,14 +45,22 @@ final class DialModel {
         self.detents = DetentCounter(position: physics.position)
         self.ticks = TickCrossings(position: physics.position)
         self.feedback = feedback
-        self.exactKilograms = kilograms
+        // Only keep the exact weight if the dial can actually show it.
+        self.exactKilograms = kilograms.flatMap { unit.dialRange.contains(unit.fromKilograms($0)) ? $0 : nil }
         driver.onFrame = { [weak self] dt in
             self?.advance(dt) ?? false
         }
     }
 
-    /// The reading in kilograms, for logging.
-    var kilograms: Double { exactKilograms ?? unit.toKilograms(reading) }
+    /// The weight to log, in kilograms: where the dial is (or, mid-spin, where it is
+    /// about to come to rest), keeping the exact value across unit switches.
+    var kilograms: Double {
+        if physics.isMoving || isHeld { return unit.toKilograms(physics.restingValue) }
+        return exactKilograms ?? unit.toKilograms(reading)
+    }
+
+    /// True while the dial is coasting or seating on its own.
+    var isMoving: Bool { physics.isMoving }
 
     /// Points of rim travel per unit; the dial view draws with the same scale
     /// the finger moves with, so a tick stays under the finger.
@@ -153,7 +161,8 @@ final class DialModel {
         isHeld = false
         isCaught = false
         publish(reportDetents: false)
-        exactKilograms = kilograms
+        // If the dial had to clamp (600 lb is past the kg dial's end), what's shown is what's logged.
+        exactKilograms = newUnit.dialRange.contains(newUnit.fromKilograms(kilograms)) ? kilograms : nil
     }
 
     // MARK: Simulation

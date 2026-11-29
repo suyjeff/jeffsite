@@ -82,19 +82,33 @@ struct WeightStoreTests {
         #expect(WeightStore(fileURL: file).entries.isEmpty)
     }
 
-    @Test("A log that can't be read is never overwritten")
-    func unreadableFileIsProtected() async throws {
+    @Test("A corrupt log is kept aside, never overwritten, and new weights still save")
+    func corruptFileIsKeptAside() async throws {
         let file = temporaryFile()
-        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let folder = file.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
         let original = Data("not json".utf8)
         try original.write(to: file)
 
         let store = WeightStore(fileURL: file)
         store.add(kilograms: 70, date: referenceNow)
-        #expect(store.entries.count == 1)  // kept in memory
-        try await Task.sleep(for: .milliseconds(200))
-        #expect(try Data(contentsOf: file) == original)
+        #expect(store.entries.count == 1)
+
+        // The unreadable file survives under another name…
+        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+        let aside = try #require(names.first { $0.hasPrefix("weights.corrupt-") })
+        let kept = try Data(contentsOf: folder.appendingPathComponent(aside))
+        #expect(kept == original)
+
+        // …and the new weight is written to a fresh log.
+        var reopened: [WeightEntry] = []
+        for _ in 0..<50 {
+            try await Task.sleep(for: .milliseconds(20))
+            reopened = WeightStore(fileURL: file).entries
+            if reopened.count == 1 { break }
+        }
+        #expect(reopened.count == 1)
     }
 
     @Test("The preview log is plausible: dated, ordered, in range")

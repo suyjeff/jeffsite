@@ -19,10 +19,11 @@ nonisolated enum TimestampFormat {
     /// "Today, 7:30 AM" · "Yesterday, 7:30 AM" · "Mon, Nov 24, 7:30 AM" · "Nov 24, 2025, 7:30 AM"
     static func relative(_ date: Date, now: Date = .now, calendar: Calendar = .current) -> String {
         let time = date.formatted(date: .omitted, time: .shortened)
-        if calendar.isDateInToday(date) {
+        if calendar.isDate(date, inSameDayAs: now) {
             return String(localized: "Today, \(time)")
         }
-        if calendar.isDateInYesterday(date) {
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
+           calendar.isDate(date, inSameDayAs: yesterday) {
             return String(localized: "Yesterday, \(time)")
         }
         if calendar.isDate(date, equalTo: now, toGranularity: .year) {

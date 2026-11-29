@@ -19,11 +19,9 @@ final class ScrubRecognizer: UIGestureRecognizer {
     var holdSlop: CGFloat = 9
     /// Movement before a direct swipe on the dial commits to an axis.
     var directSlop: CGFloat = 5
-    /// Where a swipe engages immediately, in window coordinates: the dial and the
-    /// band under it where the hint and the reading sit. Set by `ScrubGesture`.
-    var directZonesInWindow: [CGRect] = []
-    /// The dial housing alone, in window coordinates.
-    var dialFrameInWindow: CGRect = .zero
+    /// Where a swipe engages immediately (the dial, and the hint and reading below
+    /// it), measured by UIKit at touch time. Set by `ScrubGesture`.
+    weak var zones: TouchZones?
     /// A touch landed on the dial (before any swipe). Lets a spinning dial be caught.
     var onDialTouchDown: () -> Void = {}
     /// The touch ended without ever becoming a swipe.
@@ -51,8 +49,8 @@ final class ScrubRecognizer: UIGestureRecognizer {
         origin = touch.location(in: view)
         samples = [(touch.timestamp, origin.x)]
         let point = touch.location(in: nil)
-        isDirect = directZonesInWindow.contains { $0.contains(point) }
-        if dialFrameInWindow.contains(point) {
+        isDirect = zones?.isDirect(point) ?? false
+        if zones?.isOnDial(point) ?? false {
             onDialTouchDown()
         }
         if !isDirect {
@@ -192,10 +190,7 @@ final class ScrubRecognizer: UIGestureRecognizer {
 /// SwiftUI bridge for `ScrubRecognizer`, driving a `DialModel`.
 struct ScrubGesture: UIGestureRecognizerRepresentable {
     let dial: DialModel
-    /// Where a swipe engages without the hold, in the global (window) coordinate space.
-    let directZones: [CGRect]
-    /// The dial housing alone: a touch here can catch a spinning dial.
-    let dialFrame: CGRect
+    let zones: TouchZones
 
     func makeUIGestureRecognizer(context: Context) -> ScrubRecognizer {
         let recognizer = ScrubRecognizer()
@@ -206,8 +201,7 @@ struct ScrubGesture: UIGestureRecognizerRepresentable {
     }
 
     func updateUIGestureRecognizer(_ recognizer: ScrubRecognizer, context: Context) {
-        recognizer.directZonesInWindow = directZones
-        recognizer.dialFrameInWindow = dialFrame
+        recognizer.zones = zones
     }
 
     func handleUIGestureRecognizerAction(_ recognizer: ScrubRecognizer, context: Context) {
@@ -224,4 +218,42 @@ struct ScrubGesture: UIGestureRecognizerRepresentable {
             break
         }
     }
+}
+
+/// The views that make up the scale's touch zones, measured in window coordinates
+/// by UIKit at the moment of the touch, the same space `UITouch.location(in: nil)`
+/// reports. (SwiftUI's `.global` inside a sheet isn't guaranteed to be that space.)
+@MainActor
+final class TouchZones {
+    weak var dial: UIView?
+    weak var hint: UIView?
+    weak var readout: UIView?
+
+    func isOnDial(_ point: CGPoint) -> Bool {
+        windowFrame(of: dial)?.contains(point) ?? false
+    }
+
+    func isDirect(_ point: CGPoint) -> Bool {
+        [dial, hint, readout].contains { windowFrame(of: $0)?.contains(point) ?? false }
+    }
+
+    private func windowFrame(of view: UIView?) -> CGRect? {
+        guard let view, view.window != nil else { return nil }
+        return view.convert(view.bounds, to: nil)
+    }
+}
+
+/// An invisible UIKit view placed behind a SwiftUI view so `TouchZones` can measure it.
+struct ZoneProbe: UIViewRepresentable {
+    let register: (UIView) -> Void
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        view.backgroundColor = .clear
+        register(view)
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {}
 }

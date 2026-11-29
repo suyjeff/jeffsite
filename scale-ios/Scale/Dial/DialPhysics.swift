@@ -94,9 +94,13 @@ nonisolated struct DialPhysics: Sendable {
         guard case .tracking = phase else { return }
         velocity = -velocityPoints / configuration.pointsPerUnit
         if configuration.bounds.contains(position) == false {
-            let cap = configuration.boundaryEntrySpeed
-            velocity = min(max(velocity, -cap), cap)
-            settle(to: configuration.bounds.clamp(position), boundary: true)
+            if isHeadingInward, abs(velocity) >= configuration.flickSpeed {
+                // Thrown back into range from past an end: a real flick, so it coasts.
+                phase = .coasting
+            } else {
+                capOutwardVelocity()
+                settle(to: configuration.bounds.clamp(position), boundary: true)
+            }
         } else if abs(velocity) >= configuration.flickSpeed {
             phase = .coasting
         } else {
@@ -129,13 +133,13 @@ nonisolated struct DialPhysics: Sendable {
         case .coasting:
             velocity *= pow(configuration.decelerationRate, dt * 1000)
             position += velocity * dt
-            if !configuration.bounds.contains(position) {
-                // Hit an end: cap the speed carried past it, then let the boundary
-                // spring absorb the rest.
-                let cap = configuration.boundaryEntrySpeed
-                velocity = min(max(velocity, -cap), cap)
+            if !configuration.bounds.contains(position),
+               !isHeadingInward || abs(velocity) <= configuration.settleSpeed {
+                // Ran into an end (or an inward throw died before getting back):
+                // cap the speed carried past it, then let the boundary spring absorb the rest.
+                capOutwardVelocity()
                 settle(to: configuration.bounds.clamp(position), boundary: true)
-            } else if abs(velocity) <= configuration.settleSpeed {
+            } else if configuration.bounds.contains(position), abs(velocity) <= configuration.settleSpeed {
                 settle(to: detent(after: position, velocity: velocity), boundary: false)
             }
             return true
@@ -164,7 +168,36 @@ nonisolated struct DialPhysics: Sendable {
         }
     }
 
+    /// Where the dial will come to rest if nothing touches it: the current reading
+    /// when idle, otherwise the end of the running simulation. Used when the user
+    /// confirms mid-spin, so the logged weight is the one the dial is about to show.
+    var restingValue: Double {
+        guard isMoving else { return value }
+        var copy = self
+        if case .tracking = copy.phase { copy.release(velocityPoints: -velocity * configuration.pointsPerUnit) }
+        var elapsed = 0.0
+        while copy.isMoving, elapsed < 10 {
+            copy.step(1.0 / 120.0)
+            elapsed += 1.0 / 120.0
+        }
+        return copy.value
+    }
+
     // MARK: Helpers
+
+    /// Outside the bounds and moving back toward them.
+    private var isHeadingInward: Bool {
+        (position < configuration.bounds.lowerBound && velocity > 0)
+            || (position > configuration.bounds.upperBound && velocity < 0)
+    }
+
+    /// Caps only speed heading further out; an inward throw keeps its speed.
+    private mutating func capOutwardVelocity() {
+        let cap = configuration.boundaryEntrySpeed
+        if position < configuration.bounds.lowerBound, velocity < -cap { velocity = -cap }
+        if position > configuration.bounds.upperBound, velocity > cap { velocity = cap }
+        if configuration.bounds.contains(position) { velocity = min(max(velocity, -cap), cap) }
+    }
 
     private mutating func settle(to target: Double, boundary: Bool) {
         phase = .settling(

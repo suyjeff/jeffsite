@@ -21,13 +21,13 @@ struct ScaleSheet: View {
     @State private var tilt = TiltSensor.shared
     @State private var date = Date.now
     @State private var dateEdited = false
+    /// Confirmed while the dial was still turning: waiting for it to seat.
+    @State private var isLogging = false
     @State private var showsHint: Bool
-    /// Window-space frames for `ScrubRecognizer`: the housing, and the band below it
-    /// (hint and reading) where a swipe also engages at once — the hint says
-    /// "Swipe", so swiping on it has to work without the hold.
-    @State private var dialFrame: CGRect = .zero
-    @State private var hintFrame: CGRect = .zero
-    @State private var readoutFrame: CGRect = .zero
+    /// Touch zones for `ScrubRecognizer`: the housing, and the band below it (hint
+    /// and reading) where a swipe also engages at once — the hint says "Swipe", so
+    /// swiping on it has to work without the hold.
+    @State private var zones = TouchZones()
 
     init(latest: WeightEntry?, unit: WeightUnit, onLog: @escaping (_ kilograms: Double, _ date: Date) -> Void) {
         self.onLog = onLog
@@ -44,11 +44,7 @@ struct ScaleSheet: View {
                 VStack(spacing: 0) {
                     ScaleGauge(dial: dial, tilt: tilt)
                         // Measured before padding: only the housing counts as "on the dial".
-                        .onGeometryChange(for: CGRect.self) { proxy in
-                            proxy.frame(in: .global)
-                        } action: { frame in
-                            dialFrame = frame
-                        }
+                        .background(ZoneProbe { zones.dial = $0 }.allowsHitTesting(false))
                         .padding(.horizontal, 16)
                         .padding(.top, 36)
                         .accessibilityElement()
@@ -78,7 +74,7 @@ struct ScaleSheet: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .padding(.top, 18)
                     .allowsHitTesting(false)
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { hintFrame = $0 }
+                    .background(ZoneProbe { zones.hint = $0 }.allowsHitTesting(false))
 
                     Spacer(minLength: 16)
 
@@ -86,7 +82,7 @@ struct ScaleSheet: View {
                         .padding(.horizontal, 24)
                         .frame(maxWidth: .infinity)
                         .allowsHitTesting(false)
-                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { readoutFrame = $0 }
+                        .background(ZoneProbe { zones.readout = $0 }.allowsHitTesting(false))
 
                     Spacer(minLength: 24)
 
@@ -129,7 +125,7 @@ struct ScaleSheet: View {
     private var scrubSurface: some View {
         Color.clear
             .contentShape(Rectangle())
-            .gesture(ScrubGesture(dial: dial, directZones: [dialFrame, hintFrame, readoutFrame], dialFrame: dialFrame))
+            .gesture(ScrubGesture(dial: dial, zones: zones))
             .accessibilityHidden(true)
     }
 
@@ -144,6 +140,7 @@ struct ScaleSheet: View {
             Button("Log weight", systemImage: "checkmark", role: .confirm) {
                 log()
             }
+            .disabled(isLogging)
             .buttonStyle(.glassProminent)
             .tint(Palette.signal)
         }
@@ -158,10 +155,20 @@ struct ScaleSheet: View {
         unitRaw = unit.rawValue
     }
 
+    /// Logs what the scale shows. Confirmed mid-spin, it lets the dial seat first
+    /// (at most a second or so), so the weight logged is the one on the readout.
     private func log() {
-        onLog(dial.kilograms, dateEdited ? min(date, .now) : .now)
-        Feedback.shared.commit()
-        dismiss()
+        guard !isLogging else { return }
+        isLogging = true
+        Task { @MainActor in
+            let deadline = ContinuousClock.now + .seconds(2)
+            while dial.isMoving || dial.isHeld, ContinuousClock.now < deadline {
+                try? await Task.sleep(for: .milliseconds(16))
+            }
+            onLog(dial.kilograms, dateEdited ? min(date, .now) : .now)
+            Feedback.shared.commit()
+            dismiss()
+        }
     }
 }
 

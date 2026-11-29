@@ -27,12 +27,29 @@ final class TiltSensor {
 
     private init() {
         manager.deviceMotionUpdateInterval = 1.0 / 30.0
+        // Follow Reduce Motion while in use: switching it off mid-session brings the
+        // tilt back without waiting for every view to disappear and reappear.
+        NotificationCenter.default.addObserver(
+            forName: UIAccessibility.reduceMotionStatusDidChangeNotification,
+            object: nil, queue: .main
+        ) { _ in
+            MainActor.assumeIsolated { TiltSensor.shared.reduceMotionChanged() }
+        }
     }
 
     /// Reference-counted so the home gauge and the scale sheet can both use it.
     func begin() {
         users += 1
-        guard users == 1, manager.isDeviceMotionAvailable, !UIAccessibility.isReduceMotionEnabled else { return }
+        if users == 1 { startSensing() }
+    }
+
+    private func reduceMotionChanged() {
+        guard users > 0 else { return }
+        if UIAccessibility.isReduceMotionEnabled { stopSensing() } else { startSensing() }
+    }
+
+    private func startSensing() {
+        guard timer == nil, manager.isDeviceMotionAvailable, !UIAccessibility.isReduceMotionEnabled else { return }
         manager.startDeviceMotionUpdates()
         lastSample = CACurrentMediaTime()
         let timer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
@@ -44,7 +61,10 @@ final class TiltSensor {
 
     func end() {
         users = max(users - 1, 0)
-        guard users == 0 else { return }
+        if users == 0 { stopSensing() }
+    }
+
+    private func stopSensing() {
         manager.stopDeviceMotionUpdates()
         timer?.invalidate()
         timer = nil

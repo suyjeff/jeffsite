@@ -67,10 +67,21 @@ final class WeightStore {
         }
         // Dates use the default (seconds since 2001 as a Double) so they survive
         // a round-trip exactly; ISO 8601 would drop fractional seconds.
-        guard let data = try? Data(contentsOf: fileURL),
-              let decoded = try? JSONDecoder().decode([WeightEntry].self, from: data)
-        else {
+        guard let data = try? Data(contentsOf: fileURL) else {
+            // Exists but can't be read yet (data protection before first unlock):
+            // don't write over it; `reloadIfNeeded` tries again on the next activation.
             canWrite = false
+            return
+        }
+        guard let decoded = try? JSONDecoder().decode([WeightEntry].self, from: data) else {
+            // Readable but not a log (corruption, a partial write). Keep it for
+            // recovery under another name and carry on, so new weights are saved.
+            let stamp = Int(Date.now.timeIntervalSince1970)
+            let aside = fileURL.deletingLastPathComponent()
+                .appendingPathComponent("weights.corrupt-\(stamp).json", isDirectory: false)
+            try? FileManager.default.moveItem(at: fileURL, to: aside)
+            canWrite = true
+            if !entries.isEmpty { persist() }
             return
         }
         let unsaved = entries

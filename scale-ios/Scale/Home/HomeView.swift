@@ -1,4 +1,6 @@
+import Combine
 import SwiftUI
+import UIKit
 
 /// The main view (Figma 10:1121): the range gauge, low · avg · high, the most
 /// recent readings, and three Liquid Glass controls — History (top left), the
@@ -13,6 +15,10 @@ struct HomeView: View {
 
     @State private var path: [Route] = []
     @State private var isLogging = false
+    /// "Now" for the range window. Refreshed when the app comes forward, at midnight
+    /// and when a weight is logged, so a week-old reading leaves the 1W range on time.
+    @State private var now = Date.now
+    @Environment(\.scenePhase) private var scenePhase
     /// The weight confirmed on the scale, added once the sheet has zoomed away.
     @State private var pending: (kilograms: Double, date: Date)?
     @Namespace private var transitions
@@ -29,7 +35,7 @@ struct HomeView: View {
     }
 
     var body: some View {
-        let stats = WeightStats(entries: store.entries(in: range))
+        let stats = WeightStats(entries: store.entries(in: range, now: now))
         let recent = sort.sorted(Array(store.entries.prefix(Self.recentCount)))
 
         NavigationStack(path: $path) {
@@ -92,6 +98,12 @@ struct HomeView: View {
                 .navigationTransition(.zoom(sourceID: TransitionID.log, in: transitions))
             }
         }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { now = .now }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            now = .now
+        }
         .sensoryFeedback(.selection, trigger: range)
         // The scale sheet's keys make their own latch click; don't double it.
         .sensoryFeedback(.selection, trigger: unit) { _, _ in !isLogging }
@@ -104,6 +116,7 @@ struct HomeView: View {
         guard let pending else { return }
         self.pending = nil
         withAnimation(.spring(duration: 0.5, bounce: 0)) {
+            now = .now
             store.add(kilograms: pending.kilograms, date: pending.date)
         }
     }
