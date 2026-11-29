@@ -50,7 +50,7 @@ struct ScaleSheet: View {
                         .accessibilityElement()
                         .accessibilityLabel("Scale")
                         .modifier(DialValue(dial: dial))
-                        .accessibilityHint("Swipe up or down to change the weight by a tenth")
+                        .accessibilityHint("Swipe up or down to change the weight by a tenth. More steps are in the actions rotor.")
                         .accessibilityAdjustableAction { direction in
                             switch direction {
                             case .increment: dial.adjust(byTenths: 1)
@@ -58,6 +58,11 @@ struct ScaleSheet: View {
                             @unknown default: break
                             }
                         }
+                        // Bigger steps, so assistive tech can reach any weight quickly.
+                        .accessibilityAction(named: "Up 1 \(dial.unit.symbol)") { dial.adjust(byTenths: 10) }
+                        .accessibilityAction(named: "Down 1 \(dial.unit.symbol)") { dial.adjust(byTenths: -10) }
+                        .accessibilityAction(named: "Up 10 \(dial.unit.symbol)") { dial.adjust(byTenths: 100) }
+                        .accessibilityAction(named: "Down 10 \(dial.unit.symbol)") { dial.adjust(byTenths: -100) }
 
                     // A fixed slot, so the reading below never shifts when the hint leaves.
                     ZStack {
@@ -65,8 +70,8 @@ struct ScaleSheet: View {
                             SwipeHint()
                                 .transition(
                                     .asymmetric(
-                                        insertion: .opacity.combined(with: .offset(y: -6)),
-                                        removal: .opacity.combined(with: .scale(scale: 0.96))
+                                        insertion: reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -6)),
+                                        removal: reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96))
                                     )
                                 )
                         }

@@ -42,7 +42,7 @@ struct HistoryView: View {
                 ContentUnavailableView(
                     "No weights yet",
                     systemImage: "scalemass",
-                    description: Text("Weights you log appear here.")
+                    description: Text("Tap Log on the home screen to add your first weight.")
                 )
             }
         }

@@ -77,7 +77,7 @@ Legend for **Check**: `T` unit test · `L` lookdev render · `R` code review aga
 | E2 | Dial tracks the finger 1:1, hands off release velocity, projects momentum, settles onto a 0.1 detent, rubber-bands at the ends. A slow lift is a placement: no coasting, and the dial drops back into its notch if it lacks the energy to clear the next one. Toggling lb ↔ kg never drifts | `DialPhysics`, `DialModel` | T |
 | E3 | 120 Hz on ProMotion; no per-frame allocations in the tick path | `FrameDriver` (runs while the finger tracks, too), `TickCrossings`, Info.plist | R, D |
 | E4 | Units round-trip exactly at 0.1 | `WeightUnit` | T |
-| E5 | Reduce Motion stops the gyro movement; silent switch mutes ticks; VoiceOver can set the weight | Feedback, TiltSensor, dial accessibility | R, D |
+| E5 | Reduce Motion stops the gyro movement and turns scale/blur transitions into crossfades; silent switch mutes ticks; VoiceOver and Switch Control can set any weight (±0.1 adjustable, ±1 / ±10 actions); a tap left or right of the index nudges a tenth, so the weight can be set without dragging (WCAG 2.5.7) | Feedback, TiltSensor, dial accessibility | R, D |
 
 ## Owner decisions (asked during the build)
 
@@ -85,3 +85,9 @@ Legend for **Check**: `T` unit test · `L` lookdev render · `R` code review aga
 |---|---|---|---|
 | D1 | What is the top-left round button on the main view? | The history icon; it opens a view with the entire log of weights | `HistoryView` (M15) |
 | D2 | Low / avg / high: stacked rows or three columns? | Three columns, ordered low · avg · high like the gauge | `StatsStrip` (M9) |
+
+## Added for robustness (owner to confirm)
+
+| # | Behavior | Why | Where |
+|---|---|---|---|
+| A1 | Swipe left on a log row to delete it (two-step, no full swipe) | A mistaken entry otherwise lives in low/avg/high forever | `LogRow.deletesEntry` (home log and History) |

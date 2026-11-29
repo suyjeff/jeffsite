@@ -159,7 +159,8 @@ struct RangeGauge: View {
             HStack(alignment: .lastTextBaseline) {
                 // The unit and the range the low / avg / high describe.
                 Text(verbatim: "\(unit.symbol) · \(range.shortTitle)")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.caption2.weight(.semibold))
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     .tracking(0.6)
                     .foregroundStyle(Palette.inkSecondary)
                     .accessibilityLabel("\(unit.spokenName.capitalized), \(range.title.lowercased())")
@@ -174,14 +175,16 @@ struct RangeGauge: View {
     @ViewBuilder
     private var readoutChip: some View {
         if stats == nil {
-            Text("No readings in the \(range.title.lowercased())")
-                .font(.system(size: 11, weight: .medium))
+            Text("No weights in the \(range.title.lowercased())")
+                .font(.caption2.weight(.medium))
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .foregroundStyle(Palette.inkSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
         } else if let readout, let text = readoutText(readout) {
             Text(text)
-                .font(.system(size: 11, weight: .medium).monospacedDigit())
+                .font(.caption2.weight(.medium).monospacedDigit())
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .foregroundStyle(Palette.ink)
                 .lineLimit(1)
                 .padding(.horizontal, 7)
@@ -192,7 +195,7 @@ struct RangeGauge: View {
                         .shadow(color: .black.opacity(0.12), radius: 0.6, x: 0, y: 0.8)
                 }
                 .id(readout)
-                .transition(.blurReplace)
+                .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace))
         }
     }
 

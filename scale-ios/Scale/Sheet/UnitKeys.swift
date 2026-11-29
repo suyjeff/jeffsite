@@ -106,6 +106,8 @@ private struct UnitKey: View {
             .accessibilityElement()
             .accessibilityAddTraits(isLatched ? AccessibilityTraits([.isButton, .isSelected]) : AccessibilityTraits.isButton)
             .accessibilityLabel(unit.spokenName.capitalized)
+            // Voice Control: "Tap lb" should work, since "lb" is what's printed.
+            .accessibilityInputLabels([unit.spokenName.capitalized, unit.symbol])
             .accessibilityHint(isLatched ? "" : "Shows weights in \(unit.spokenName)")
             .accessibilityAction { onLatch() }
             .accessibilityShowsLargeContentViewer {

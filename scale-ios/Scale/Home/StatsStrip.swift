@@ -59,7 +59,7 @@ struct StatsStrip: View {
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenLabel)
-        .accessibilityValue(value.map { WeightFormat.spoken($0, unit) } ?? "No readings")
+        .accessibilityValue(value.map { WeightFormat.spoken($0, unit) } ?? "No weights")
     }
 }
 

@@ -22,8 +22,12 @@ final class ScrubRecognizer: UIGestureRecognizer {
     /// Where a swipe engages immediately (the dial, and the hint and reading below
     /// it), measured by UIKit at touch time. Set by `ScrubGesture`.
     weak var zones: TouchZones?
-    /// A touch landed on the dial (before any swipe). Lets a spinning dial be caught.
-    var onDialTouchDown: () -> Void = {}
+    /// A touch landed on the dial (before any swipe). Lets a spinning dial be caught;
+    /// returns whether it did.
+    var onDialTouchDown: () -> Bool = { false }
+    /// A tap on a resting dial, left (-1) or right (+1) of the index: nudges a tenth.
+    /// The drag-free way to set the weight (WCAG 2.5.7).
+    var onDialTap: (Int) -> Void = { _ in }
     /// The touch ended without ever becoming a swipe.
     var onTouchEndedWithoutSwipe: () -> Void = {}
 
@@ -35,6 +39,7 @@ final class ScrubRecognizer: UIGestureRecognizer {
     private weak var trackedTouch: UITouch?
     private var origin: CGPoint = .zero
     private var isDirect = false
+    private var caughtSpin = false
     private var holdTimer: Timer?
     private var samples: [(time: TimeInterval, x: CGFloat)] = []
 
@@ -51,7 +56,7 @@ final class ScrubRecognizer: UIGestureRecognizer {
         let point = touch.location(in: nil)
         isDirect = zones?.isDirect(point) ?? false
         if zones?.isOnDial(point) ?? false {
-            onDialTouchDown()
+            caughtSpin = onDialTouchDown()
         }
         if !isDirect {
             let timer = Timer(timeInterval: holdDuration, repeats: false) { [weak self] _ in
@@ -107,6 +112,13 @@ final class ScrubRecognizer: UIGestureRecognizer {
             record(touch, at: touch.location(in: view))
             velocity = rested > 0.05 ? 0 : releaseVelocity()
             state = .ended
+        case .possible:
+            // Lifted without swiping. On a resting dial that's a tap: nudge toward
+            // the side that was tapped, like flicking a dial's edge with a fingertip.
+            if !caughtSpin, let side = zones?.dialSide(of: touch.location(in: nil)) {
+                onDialTap(side)
+            }
+            fail()
         default:
             fail()
         }
@@ -123,6 +135,7 @@ final class ScrubRecognizer: UIGestureRecognizer {
         holdTimer = nil
         trackedTouch = nil
         isDirect = false
+        caughtSpin = false
         translation = 0
         velocity = 0
         samples.removeAll(keepingCapacity: true)
@@ -196,6 +209,7 @@ struct ScrubGesture: UIGestureRecognizerRepresentable {
         let recognizer = ScrubRecognizer()
         let dial = dial
         recognizer.onDialTouchDown = { dial.touchDown() }
+        recognizer.onDialTap = { side in dial.adjust(byTenths: side) }
         recognizer.onTouchEndedWithoutSwipe = { dial.touchUp() }
         return recognizer
     }
@@ -231,6 +245,12 @@ final class TouchZones {
 
     func isOnDial(_ point: CGPoint) -> Bool {
         windowFrame(of: dial)?.contains(point) ?? false
+    }
+
+    /// -1 left of the index line, +1 right of it, nil off the dial.
+    func dialSide(of point: CGPoint) -> Int? {
+        guard let frame = windowFrame(of: dial), frame.contains(point) else { return nil }
+        return point.x < frame.midX ? -1 : 1
     }
 
     func isDirect(_ point: CGPoint) -> Bool {

@@ -8,6 +8,7 @@ import SwiftUI
 struct ScaleGauge: View {
     let dial: DialModel
     let tilt: TiltSensor
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { proxy in
@@ -88,7 +89,7 @@ struct ScaleGauge: View {
             TurningDial(dial: dial, tilt: tilt)
                 .clipShape(shape)
                 .id(dial.unit)
-                .transition(.blurReplace)
+                .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace))
 
             // The housing's lip shades the dial (Figma inner shadows, at half radius).
             Color.clear

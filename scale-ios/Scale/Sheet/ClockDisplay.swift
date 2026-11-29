@@ -83,7 +83,7 @@ struct ClockDisplay: View {
                 SegmentText(text: text, digitSize: CGSize(width: 8, height: 15), spacing: 2.4)
                 if let suffix {
                     Text(suffix)
-                        .font(.system(size: 7, weight: .bold).width(.condensed))
+                        .font(.system(size: 8, weight: .bold).width(.condensed))
                         .foregroundStyle(Palette.lcdSegment.opacity(0.85))
                         .offset(y: 1)
                 }

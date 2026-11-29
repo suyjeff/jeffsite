@@ -9,6 +9,7 @@ import SwiftUI
 /// once someone has used the dial a few times.
 struct SwipeHint: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isDemonstrating = true
 
     var body: some View {
         HStack(spacing: 8) {
@@ -17,7 +18,7 @@ struct SwipeHint: View {
 
             Text("Swipe to select weight")
                 .font(.footnote.weight(.medium))
-                .foregroundStyle(Palette.inkSecondary)
+                .foregroundStyle(Palette.ink.opacity(0.82))  // ≥ 4.5:1 on the recessed capsule
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
@@ -25,8 +26,13 @@ struct SwipeHint: View {
             Capsule(style: .continuous)
                 .fill(Palette.underside.opacity(0.22).recessed())
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Swipe left or right on the scale to select a weight")
+        // VoiceOver users get the dial's own hint (swipe up or down); this one would contradict it.
+        .accessibilityHidden(true)
+        // Demonstrate a few times, then rest (moving content shouldn't loop indefinitely).
+        .task {
+            try? await Task.sleep(for: .seconds(5.2))
+            isDemonstrating = false
+        }
     }
 
     @ViewBuilder
@@ -34,7 +40,7 @@ struct SwipeHint: View {
         let icon = Image(systemName: "hand.point.up.left.fill")
             .font(.system(size: 14, weight: .medium))
             .foregroundStyle(Palette.inkSecondary)
-        if reduceMotion {
+        if reduceMotion || !isDemonstrating {
             icon
         } else {
             icon.phaseAnimator(FingerPhase.allCases) { view, phase in
