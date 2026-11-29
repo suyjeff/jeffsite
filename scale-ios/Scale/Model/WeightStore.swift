@@ -79,7 +79,11 @@ final class WeightStore {
             let stamp = Int(Date.now.timeIntervalSince1970)
             let aside = fileURL.deletingLastPathComponent()
                 .appendingPathComponent("weights.corrupt-\(stamp).json", isDirectory: false)
-            try? FileManager.default.moveItem(at: fileURL, to: aside)
+            // Only once the bad file is safely aside may anything be written over its name.
+            guard (try? FileManager.default.moveItem(at: fileURL, to: aside)) != nil else {
+                canWrite = false
+                return
+            }
             canWrite = true
             if !entries.isEmpty { persist() }
             return

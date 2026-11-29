@@ -113,7 +113,7 @@ nonisolated enum TickVoice {
 /// separately, to the tick itself, so what you hear, what you feel and what the
 /// red line shows coincide, and a dial seating into a detent lands with its click.
 /// The tick just clicked won't click again until the dial has moved `rearm`
-/// tenths away from it (2.4 pt of rim; a seat overshoots at most ~0.3), so a seat's overshoot-and-return and a
+/// tenths away from it (about 4 pt of rim; a seat overshoots at most ~0.3), so a seat's overshoot-and-return and a
 /// resting finger's tremor click once.
 nonisolated struct TickCrossings: Sendable {
     private var previous: Double

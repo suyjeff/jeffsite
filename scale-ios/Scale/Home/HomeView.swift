@@ -32,7 +32,8 @@ struct HomeView: View {
 
     var body: some View {
         let stats = WeightStats(entries: store.entries(in: range, now: now))
-        let recent = sort.sorted(Array(store.entries.prefix(Self.recentCount)))
+        // Always newest first: the sort now lives with the full log in the Logs sheet.
+        let recent = Array(store.entries.prefix(Self.recentCount))
 
         NavigationStack {
             ScrollView {
@@ -47,7 +48,11 @@ struct HomeView: View {
                     StatsStrip(stats: stats, unit: unit)
                         .padding(.top, 28)
 
-                    LogWell(entries: recent, unit: unit)
+                    LogWell(entries: recent, unit: unit, now: now) { entry in
+                        withAnimation(.spring(duration: 0.35, bounce: 0)) {
+                            store.delete(entry)
+                        }
+                    }
                         .padding(.top, 22)
                         // Scoped here so a new row drops in without animating anything else.
                         .animation(.spring(duration: 0.45, bounce: 0), value: recent)
@@ -146,6 +151,7 @@ struct HomeView: View {
         ToolbarSpacer(.flexible, placement: .bottomBar)
         ToolbarItem(placement: .bottomBar) {
             Button {
+                pending = nil  // never carry a weight over from an earlier sheet
                 isLogging = true
             } label: {
                 Label("Log", systemImage: "plus")

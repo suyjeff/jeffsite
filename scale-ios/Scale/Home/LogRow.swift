@@ -11,6 +11,8 @@ struct LogRow: View {
 
     let entry: WeightEntry
     let unit: WeightUnit
+    /// The reference for "Today" / "Yesterday"; Home passes its own so it rolls at midnight.
+    var now: Date = .now
     var stamp: Stamp = .relative
     /// Print color for the unit and the timestamp. Darker inside the log well.
     var secondary: Color = Palette.inkSecondary
@@ -18,7 +20,7 @@ struct LogRow: View {
 
     var body: some View {
         let value = entry.value(in: unit)
-        let time = stamp == .relative ? TimestampFormat.relative(entry.date) : TimestampFormat.full(entry.date)
+        let time = stamp == .relative ? TimestampFormat.relative(entry.date, now: now) : TimestampFormat.full(entry.date)
         // At accessibility sizes the two halves stack instead of truncating.
         let stacked = typeSize.isAccessibilitySize
         let layout = stacked

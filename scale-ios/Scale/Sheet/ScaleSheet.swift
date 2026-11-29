@@ -23,6 +23,7 @@ struct ScaleSheet: View {
     @State private var dateEdited = false
     /// Confirmed while the dial was still turning: waiting for it to seat.
     @State private var isLogging = false
+    @State private var pendingLog: Task<Void, Never>?
     @State private var showsHint: Bool
     /// Touch zones for `ScrubRecognizer`: the housing, and the band below it (hint
     /// and reading) where a swipe also engages at once — the hint says "Swipe", so
@@ -114,7 +115,10 @@ struct ScaleSheet: View {
         .presentationBackground { LeatherSurface() }
         .interactiveDismissDisabled(dial.isHeld)
         .onAppear { tilt.begin() }
-        .onDisappear { tilt.end() }
+        .onDisappear {
+            tilt.end()
+            pendingLog?.cancel()  // closed or swiped away first: log nothing
+        }
         .onChange(of: dial.completedScrubs) { old, new in
             guard old == 0, new > 0 else { return }
             scrubSessions += 1
@@ -139,6 +143,7 @@ struct ScaleSheet: View {
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
             Button("Close", systemImage: "xmark", role: .close) {
+                pendingLog?.cancel()
                 dismiss()
             }
         }
@@ -170,11 +175,17 @@ struct ScaleSheet: View {
         // The usual case: the dial is at rest, so the sheet starts morphing back into
         // Log on this very frame, with the commit's clunk.
         guard dial.isMoving || dial.isHeld else { return commitAndDismiss() }
-        Task { @MainActor in
-            let deadline = ContinuousClock.now + .seconds(2)
-            while dial.isMoving || dial.isHeld, ContinuousClock.now < deadline {
+        pendingLog = Task { @MainActor in
+            // A finger still on the dial is still choosing: wait for it to lift
+            // (no deadline), then give the dial up to 2 s to seat.
+            while dial.isHeld, !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(16))
             }
+            let deadline = ContinuousClock.now + .seconds(2)
+            while dial.isMoving, ContinuousClock.now < deadline, !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(16))
+            }
+            guard !Task.isCancelled else { return }
             commitAndDismiss()
         }
     }

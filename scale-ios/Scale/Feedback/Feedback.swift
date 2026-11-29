@@ -141,9 +141,9 @@ final class Feedback {
             engine.playsHapticsOnly = false
             engine.isAutoShutdownEnabled = false
             // Core Haptics calls these on its own queue. They are explicitly
-            // @Sendable and only hop to the main actor; under Swift 6 an
-            // unannotated closure here would be inferred main-actor-isolated and
-            // trap when the engine calls it off the main thread.
+            // @Sendable and only hop to the main actor: formed inside this
+            // @MainActor class, an unannotated closure would be inferred
+            // main-actor-isolated and trap when the engine calls it off the main thread.
             engine.stoppedHandler = { @Sendable reason in
                 Task { @MainActor in Feedback.shared.engineDidStop(reason) }
             }

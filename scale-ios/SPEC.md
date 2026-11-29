@@ -90,7 +90,7 @@ Legend for **Check**: `T` unit test · `L` lookdev render · `R` code review aga
 
 | # | Behavior | Why | Where |
 |---|---|---|---|
-| A1 | Swipe left on a log row to delete it (two-step, no full swipe) | A mistaken entry otherwise lives in low/avg/high forever | `LogRow.deletesEntry` (home log and History) |
+| A1 | Remove a mistaken entry: long-press a home log row → Delete; swipe left in the Logs sheet (two-step, no full swipe) | A mistaken entry otherwise lives in low/avg/high forever | `LogWell` context menu; `LogRow.deletesEntry` in History |
 
 ## Round 2 (owner's review after the first device build) — home side
 

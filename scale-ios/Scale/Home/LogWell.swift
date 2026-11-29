@@ -7,6 +7,10 @@ import SwiftUI
 struct LogWell: View {
     let entries: [WeightEntry]
     let unit: WeightUnit
+    /// "Now" from Home, so "Today" / "Yesterday" turn over at midnight.
+    let now: Date
+    /// Removes a mistaken entry (long-press a row → Delete; History also swipes).
+    let onDelete: (WeightEntry) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     static let cornerRadius: CGFloat = 18
@@ -35,9 +39,15 @@ struct LogWell: View {
                     ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                         VStack(spacing: 0) {
                             if index > 0 { Groove() }
-                            LogRow(entry: entry, unit: unit, secondary: Palette.inkOnWell)
+                            LogRow(entry: entry, unit: unit, now: now, secondary: Palette.inkOnWell)
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 9)
+                                .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .contextMenu {
+                                    Button("Delete", systemImage: "trash", role: .destructive) {
+                                        onDelete(entry)
+                                    }
+                                }
                         }
                         .transition(
                             reduceMotion

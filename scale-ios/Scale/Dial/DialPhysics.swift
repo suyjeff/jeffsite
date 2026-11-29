@@ -22,7 +22,7 @@ nonisolated struct DialPhysics: Sendable {
         /// Per-millisecond velocity retention while coasting (UIScrollView `.normal` is 0.998).
         /// A dial has more friction than a scroll view; 0.9965 stops a hard flick after ~25 lb.
         var decelerationRate: Double = 0.9965
-        /// A release slower than this (units/s; 180 pt/s at 60 pt/unit) is a placement,
+        /// A release slower than this (units/s; about 320 pt/s at the drawn rim's 107 pt per unit) is a placement,
         /// not a throw: no coasting, the dial seats where it visibly is.
         var flickSpeed: Double = 3.0
         /// Below this speed (units/s) coasting hands over to the detent spring.

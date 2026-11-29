@@ -40,6 +40,9 @@ final class ScrubRecognizer: UIGestureRecognizer {
     private var origin: CGPoint = .zero
     private var isDirect = false
     private var caughtSpin = false
+    private var touchBeganAt: TimeInterval = 0
+    /// Longer than this, a lift without a swipe was a rest, not a tap.
+    var tapDuration: TimeInterval = 0.3
     private var holdTimer: Timer?
     private var samples: [(time: TimeInterval, x: CGFloat)] = []
 
@@ -50,6 +53,7 @@ final class ScrubRecognizer: UIGestureRecognizer {
             return
         }
         trackedTouch = touch
+        touchBeganAt = touch.timestamp
         for other in touches where other !== touch { ignore(other, for: event) }
         origin = touch.location(in: view)
         samples = [(touch.timestamp, origin.x)]
@@ -115,7 +119,8 @@ final class ScrubRecognizer: UIGestureRecognizer {
         case .possible:
             // Lifted without swiping. On a resting dial that's a tap: nudge toward
             // the side that was tapped, like flicking a dial's edge with a fingertip.
-            if !caughtSpin, let side = zones?.dialSide(of: touch.location(in: nil)) {
+            if !caughtSpin, touch.timestamp - touchBeganAt <= tapDuration,
+               let side = zones?.dialSide(of: touch.location(in: nil)) {
                 onDialTap(side)
             }
             fail()
