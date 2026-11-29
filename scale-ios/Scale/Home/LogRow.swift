@@ -12,6 +12,8 @@ struct LogRow: View {
     let entry: WeightEntry
     let unit: WeightUnit
     var stamp: Stamp = .relative
+    /// Print color for the unit and the timestamp. Darker inside the log well.
+    var secondary: Color = Palette.inkSecondary
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -30,12 +32,12 @@ struct LogRow: View {
                     .foregroundStyle(Palette.ink)
                 Text(unit.symbol)
                     .font(.footnote)
-                    .foregroundStyle(Palette.inkTertiary)
+                    .foregroundStyle(secondary)
             }
             if !stacked { Spacer(minLength: 16) }
             Text(time)
                 .font(.subheadline.monospacedDigit())
-                .foregroundStyle(Palette.inkSecondary)
+                .foregroundStyle(secondary)
                 .lineLimit(stacked ? nil : 1)
                 .minimumScaleFactor(stacked ? 1 : 0.85)
         }

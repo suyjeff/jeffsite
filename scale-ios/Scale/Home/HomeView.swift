@@ -4,8 +4,8 @@ import UIKit
 
 /// The main view (Figma 10:1121): the range gauge, low · avg · high, the most
 /// recent readings, and three Liquid Glass controls — History (top left), the
-/// range / units / sort menu (top right) and Log (bottom right, the only
-/// red-orange control on the screen).
+/// range / units menu (top right) and Log (bottom right, the only red-orange
+/// control on the screen).
 struct HomeView: View {
     @Environment(WeightStore.self) private var store
 
@@ -13,22 +13,18 @@ struct HomeView: View {
     @AppStorage("range") private var range: StatsRange = .month
     @AppStorage("sort") private var sort: LogSort = .newest
 
-    @State private var path: [Route] = []
     @State private var isLogging = false
+    @State private var showsHistory = false
     /// "Now" for the range window. Refreshed when the app comes forward, at midnight
     /// and when a weight is logged, so a week-old reading leaves the 1W range on time.
     @State private var now = Date.now
     @Environment(\.scenePhase) private var scenePhase
-    /// The weight confirmed on the scale, added once the sheet has zoomed away.
+    /// The weight confirmed on the scale, added once the sheet has morphed away.
     @State private var pending: (kilograms: Double, date: Date)?
     @Namespace private var transitions
 
     /// How many readings the home log shows; History has the rest.
     static let recentCount = 8
-
-    enum Route: Hashable {
-        case history
-    }
 
     private enum TransitionID: Hashable {
         case history, log
@@ -38,58 +34,34 @@ struct HomeView: View {
         let stats = WeightStats(entries: store.entries(in: range, now: now))
         let recent = sort.sorted(Array(store.entries.prefix(Self.recentCount)))
 
-        NavigationStack(path: $path) {
-            List {
-                Section {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 0) {
                     RangeGauge(
                         stats: stats,
                         unit: unit,
                         range: range,
                         restingWeight: store.latest?.value(in: unit) ?? unit.firstRunWeight
                     )
-                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 6, trailing: 16))
 
                     StatsStrip(stats: stats, unit: unit)
-                        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 18, trailing: 16))
-                }
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-                .listSectionSeparator(.hidden)
+                        .padding(.top, 28)
 
-                Section {
-                    if recent.isEmpty {
-                        Text("No weights yet. Tap Log to add your first.")
-                            .font(.subheadline)
-                            .foregroundStyle(Palette.inkSecondary)
-                            .listRowSeparator(.hidden)
-                    } else {
-                        ForEach(recent) { entry in
-                            LogRow(entry: entry, unit: unit)
-                                .deletesEntry(entry, from: store)
-                        }
-                    }
-                } header: {
-                    Text("Log")
-                        .font(.headline)
-                        .foregroundStyle(Palette.ink)
-                        .textCase(nil)
+                    LogWell(entries: recent, unit: unit)
+                        .padding(.top, 22)
+                        // Scoped here so a new row drops in without animating anything else.
+                        .animation(.spring(duration: 0.45, bounce: 0), value: recent)
                 }
-                .listRowBackground(Color.clear)
-                .listSectionSeparator(.hidden)
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
             .background { surround }
-            .animation(.spring(duration: 0.45, bounce: 0), value: recent)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
-            .safeAreaBar(edge: .bottom) { logButton }
-            .navigationDestination(for: Route.self) { route in
-                switch route {
-                case .history:
-                    HistoryView()
-                        .navigationTransition(.zoom(sourceID: TransitionID.history, in: transitions))
-                }
+            .sheet(isPresented: $showsHistory) {
+                HistorySheet()
+                    .navigationTransition(.zoom(sourceID: TransitionID.history, in: transitions))
             }
             .sheet(isPresented: $isLogging, onDismiss: commitPending) {
                 ScaleSheet(latest: store.latest, unit: unit) { kilograms, date in
@@ -107,11 +79,11 @@ struct HomeView: View {
         .sensoryFeedback(.selection, trigger: range)
         // The scale sheet's keys make their own latch click; don't double it.
         .sensoryFeedback(.selection, trigger: unit) { _, _ in !isLogging }
-        .sensoryFeedback(.selection, trigger: sort)
     }
 
     /// Adds the logged weight in view: the row drops into the log, the stats roll
-    /// and the red line glides to the new average, after the sheet has landed.
+    /// and the red line glides to the new average, after the sheet has landed back
+    /// in the Log button (`onDismiss` runs once the morph has finished).
     private func commitPending() {
         guard let pending else { return }
         self.pending = nil
@@ -134,40 +106,32 @@ struct HomeView: View {
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             Button {
-                path.append(.history)
+                showsHistory = true
             } label: {
                 Label("History", systemImage: "clock.arrow.circlepath")
             }
+            .accessibilityHint("Shows every weight you've logged.")
         }
         .matchedTransitionSource(id: TransitionID.history, in: transitions)
 
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
-                Section("Range") {
-                    Picker("Range", selection: $range) {
-                        ForEach(StatsRange.allCases) { option in
-                            Text(option.shortTitle)
-                                .accessibilityLabel(option.title)
-                                .tag(option)
-                        }
+                // A submenu, so the five ranges read as a plain list with their full
+                // names; the row shows the current choice as its subtitle.
+                Picker(selection: $range) {
+                    ForEach(StatsRange.allCases) { option in
+                        Text(option.title).tag(option)
                     }
-                    .pickerStyle(.palette)
+                } label: {
+                    Label("Range", systemImage: "calendar")
+                    Text(range.title)
                 }
+                .pickerStyle(.menu)
 
                 Section("Units") {
                     Picker("Units", selection: $unit) {
-                        Text("Pounds").tag(WeightUnit.pounds)
-                        Text("Kilograms").tag(WeightUnit.kilograms)
-                    }
-                    .pickerStyle(.inline)
-                }
-
-                Section("Sort log") {
-                    Picker("Sort log", selection: $sort) {
-                        ForEach(LogSort.allCases) { option in
-                            Label(option.title, systemImage: option.systemImage)
-                                .tag(option)
-                        }
+                        Text("Pounds (lbs)").tag(WeightUnit.pounds)
+                        Text("Kilograms (kg)").tag(WeightUnit.kilograms)
                     }
                     .pickerStyle(.inline)
                 }
@@ -175,26 +139,24 @@ struct HomeView: View {
                 Label("Options", systemImage: "ellipsis")
             }
         }
-    }
 
-    private var logButton: some View {
-        HStack {
-            Spacer()
+        // Log lives in the bottom toolbar so the scale sheet morphs out of, and back
+        // into, the glass button natively. Inside a custom `safeAreaBar` the button was
+        // clipped by the bar during the zoom and re-laid out at another size.
+        ToolbarSpacer(.flexible, placement: .bottomBar)
+        ToolbarItem(placement: .bottomBar) {
             Button {
                 isLogging = true
             } label: {
                 Label("Log", systemImage: "plus")
-                    .font(.body.weight(.semibold))
-                    .padding(.horizontal, 4)
+                    .labelStyle(.titleAndIcon)
+                    .fontWeight(.semibold)
             }
             .buttonStyle(.glassProminent)
-            .controlSize(.large)
             .tint(Palette.signal)
-            .matchedTransitionSource(id: TransitionID.log, in: transitions)
             .accessibilityHint("Opens the scale to log a weight.")
         }
-        .padding(.horizontal, 20)
-        .padding(.bottom, 4)
+        .matchedTransitionSource(id: TransitionID.log, in: transitions)
     }
 }
 

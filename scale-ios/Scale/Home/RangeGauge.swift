@@ -22,7 +22,8 @@ struct RangeGauge: View {
 
     // Geometry (points). The bezel is 7 pt of plastic around the well; the
     // radii are concentric (30 = 23 + 7) and rounder than the sketch, as asked.
-    static let height: CGFloat = 176
+    /// 1.25× the first version's 176 (owner, round 2).
+    static let height: CGFloat = 220
     static let bezelRadius: CGFloat = 30
     static let bezelWidth: CGFloat = 7
     static var wellRadius: CGFloat { bezelRadius - bezelWidth }
@@ -44,7 +45,8 @@ struct RangeGauge: View {
                 // 2. The ruler: the only layer that moves. No bounce: nothing physical
                 // pushed it, it is re-framing. A unit change is a re-label, not a move,
                 // so the ruler is swapped in place instead of whipping ~90 units across.
-                TiltShift(distance: 3) {
+                // 5 pt at a full lean (was 3): slightly more pronounced, still subtle.
+                TiltShift(distance: 5) {
                     RulerFace(
                         center: target.center,
                         logSpread: log(target.spread),
@@ -65,18 +67,19 @@ struct RangeGauge: View {
                 // 3. Print on the face that doesn't ride the ruler.
                 labels
 
-                // 4. The lip's shadow falls across everything printed on the face. The same
-                // single-light inner shadow as the scale window (Dial/InnerShadow.swift),
-                // deeper because the well is wider: shade along the top, bounce at the bottom.
+                // 4. The clear cover.
+                cover(well)
+
+                // 5. The red line, printed on the cover. Never moves. It runs the full
+                // height of the window and disappears under the bezel at both ends.
+                averageLine
+
+                // 6. The bezel's shadow falls across everything inside the window,
+                // the cover and its red line included, which seats the line under the
+                // lip top and bottom. Same single-light inner shadow as the scale window.
                 Color.clear
                     .innerShadow(well, color: .black.opacity(0.34), radius: 5, y: 5)
                     .innerShadow(well, color: .white.opacity(0.9), radius: 0.8, y: -1.2)
-
-                // 5. The clear cover.
-                cover(well)
-
-                // 6. The red line, printed on the cover. Never moves.
-                averageLine
             }
             .clipShape(well)
             .padding(Self.bezelWidth)
@@ -135,16 +138,21 @@ struct RangeGauge: View {
         Button {
             select(.average)
         } label: {
-            Rectangle()
-                .fill(Palette.index)
-                .frame(width: 3)
-                // It sits on the cover, a millimeter above the ruler.
-                .shadow(color: .black.opacity(0.22), radius: 0.8, x: 0, y: 1.2)
-                .frame(width: 44)
-                .frame(maxHeight: .infinity)
-                // Only the band above the numerals is tappable, so a low or high
-                // marker that sits near the average can still be tapped.
-                .contentShape(TopBand(fraction: Self.lineFraction, inset: 24))
+            GeometryReader { proxy in
+                // Drawn 4 pt past both edges so the well's clip, not the line, decides
+                // where it ends: flush with the top and bottom of the window.
+                Rectangle()
+                    .fill(Palette.index)
+                    .frame(width: 3, height: proxy.size.height + 8)
+                    // It sits on the cover, a millimeter above the ruler: its shadow
+                    // falls straight down onto the face, a hair to either side.
+                    .shadow(color: .black.opacity(0.22), radius: 0.8, x: 0, y: 0)
+                    .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+            }
+            .frame(width: 44)
+            // Only the band above the numerals is tappable, so a low or high
+            // bead that sits near the average can still be tapped.
+            .contentShape(TopBand(fraction: Self.lineFraction, inset: 24))
         }
         .buttonStyle(.plain)
         .disabled(stats == nil)
@@ -349,27 +357,23 @@ private struct RulerFace: View, Animatable {
 
     // MARK: Markers
 
-    /// The slider markers from the radio dial: short graphite bars standing on the line.
+    /// Low and high are glass beads threaded on the ruler line, like the colored
+    /// pins on the Braun scale: blue for low, green for high (owner, round 2).
+    /// The average has none; the red line marks it.
     private func marker(_ kind: RangeGauge.Readout, at x: CGFloat, lineY: CGFloat) -> some View {
         let isSelected = selected == kind
         let accessibility = markerLabel(kind)
+        let color = kind == .low ? Palette.lowMarker : Palette.highMarker
         return Button {
             onSelect(kind)
         } label: {
-            Capsule(style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [Palette.keyTopLit, Palette.keyTop],
-                        startPoint: .top, endPoint: .bottom
-                    )
-                )
-                .frame(width: isSelected ? 7 : 6, height: isSelected ? 26 : 22)
-                .shadow(color: .black.opacity(0.28), radius: 0.8, x: 0, y: 1.2)
+            GlassBead(color: color, diameter: 15)
+                .scaleEffect(isSelected ? 1.15 : 1)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(MarkerPressStyle())
-        .position(x: x, y: lineY + 6)
+        .position(x: x, y: lineY)
         .animation(.spring(duration: 0.25, bounce: 0), value: isSelected)
         .accessibilityLabel(accessibility.label)
         .accessibilityValue(accessibility.value)
@@ -431,10 +435,11 @@ private nonisolated enum RulerDrawing {
                 label.opacity = numeralAlpha
                 let text = label.resolve(
                     Text(verbatim: "\(t / 10)")
-                        .font(.system(size: 13, weight: .medium).monospacedDigit())
+                        .font(Numerals.font(size: 16, weight: .semibold).monospacedDigit())
                         .foregroundStyle(Palette.ink)
                 )
-                label.draw(text, at: CGPoint(x: x, y: Double(lineY) - 7), anchor: .bottom)
+                // Clear of the beads threaded on the line (15 pt, centered on it).
+                label.draw(text, at: CGPoint(x: x, y: Double(lineY) - 11), anchor: .bottom)
             }
         }
     }

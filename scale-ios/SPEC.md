@@ -91,3 +91,19 @@ Legend for **Check**: `T` unit test · `L` lookdev render · `R` code review aga
 | # | Behavior | Why | Where |
 |---|---|---|---|
 | A1 | Swipe left on a log row to delete it (two-step, no full swipe) | A mistaken entry otherwise lives in low/avg/high forever | `LogRow.deletesEntry` (home log and History) |
+
+## Round 2 (owner's review after the first device build) — home side
+
+| # | Request | Where | Check |
+|---|---|---|---|
+| H1 | History/Log is a sheet, not a pushed page, with an obvious way out (grabber + Liquid Glass close) | `HistorySheet` in `Home/HistoryView.swift`, presented from the history toolbar item with a zoom morph | R, D |
+| H2 | Sort options live in the Logs sheet, not the main menu | `HistorySheet` toolbar `Menu` (`@AppStorage("sort")`) | R |
+| H3 | Range options stashed in a submenu instead of the palette row (more taps are fine) | `HomeView` menu: `Picker(...).pickerStyle(.menu)` showing the current range | R, D |
+| H4 | Units read "Pounds (lbs)" and "Kilograms (kg)" | `HomeView` menu | R |
+| H5 | Log items containerized in an inset, darker, light-gray, slightly leathery well with slight shadow and slightly rounded corners; "Log" header inside at the top | `LogWell` (`Palette.logWell`, `.leatherTexture`, `InnerShadow`, 18 pt corners, engraved grooves) | L, R |
+| H6 | Low · avg · high in an inset brushed-metal plate, lighter than the reference's dark gray; values in the scale's numeral face; a color dot on each | `StatsStrip` (`AluminumPlate`, `.brushedMetal`, `Numerals.font`, `ColorDot`) | L, R |
+| H7 | Shiny spheres on the gauge for low (blue) and high (green); none for the average; the dots below match | `GlassBead` on the ruler line in `RangeGauge`; `Palette.lowMarker` / `highMarker` / `averageMarker` | L, R |
+| H8 | Gyroscope motion of the gauge slightly more pronounced | `RangeGauge` `TiltShift(distance: 5)` (was 3) | D |
+| H9 | Red line sits flush at the top and bottom of the viewport | `RangeGauge.averageLine` drawn past both edges and clipped by the well; bezel shadow drawn over it | L |
+| H10 | Gauge ~1.25× taller; more space between it and the weights | `RangeGauge.height` 220 (was 176); 28 pt gap | L |
+| H11 | The scale sheet shrinks back into the Log button fluidly, without the button resizing or being cut off | Log moved from a custom `safeAreaBar` to a bottom `ToolbarItem` with `matchedTransitionSource`; the new row is added in `onDismiss`, after the morph | D |

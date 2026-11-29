@@ -1,5 +1,42 @@
 import SwiftUI
 
+/// The Logs sheet (owner, round 2): every weight, presented as a sheet that morphs
+/// out of the history button, with a grabber and a Liquid Glass close button so the
+/// way out is obvious. The sort options live here, next to the list they order.
+struct HistorySheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("sort") private var sort: LogSort = .newest
+
+    var body: some View {
+        NavigationStack {
+            HistoryView()
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Close", systemImage: "xmark", role: .close) {
+                            dismiss()
+                        }
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Menu {
+                            Picker("Sort", selection: $sort) {
+                                ForEach(LogSort.allCases) { option in
+                                    Label(option.title, systemImage: option.systemImage)
+                                        .tag(option)
+                                }
+                            }
+                            .pickerStyle(.inline)
+                        } label: {
+                            Label("Sort", systemImage: "arrow.up.arrow.down")
+                        }
+                    }
+                }
+        }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+        .sensoryFeedback(.selection, trigger: sort)
+    }
+}
+
 /// Every reading ever logged (owner's note on the top-left history button).
 /// Date orders are grouped by month; weight orders are one flat list, because
 /// month headers between a heaviest-first list would just interrupt it.
@@ -47,7 +84,7 @@ struct HistoryView: View {
             }
         }
         .animation(.spring(duration: 0.4, bounce: 0), value: entries)
-        .navigationTitle("History")
+        .navigationTitle("Log")
         .navigationBarTitleDisplayMode(.large)
     }
 
@@ -79,8 +116,8 @@ struct HistoryView: View {
 }
 
 #Preview {
-    NavigationStack {
-        HistoryView()
+    Color.clear.sheet(isPresented: .constant(true)) {
+        HistorySheet()
     }
     .environment(WeightStore.preview)
 }
