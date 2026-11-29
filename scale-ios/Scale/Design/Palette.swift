@@ -13,6 +13,9 @@ nonisolated enum Palette {
     static let underside = Color(white: 0.79)
     /// The printed dial face seen through the window. Figma "Recessed face" 0.96.
     static let face = Color(white: 0.965)
+    /// The home gauge's well: a step darker than the bezel so it reads as a
+    /// frosted window set into the housing, like the radio dial in the inspo.
+    static let wellFace = Color(white: 0.945)
     /// The hairline around the recessed face. Figma stroke #6B6B6B at 45%.
     static let faceEdge = Color(white: 0.42).opacity(0.45)
 
@@ -31,8 +34,10 @@ nonisolated enum Palette {
 
     // Graphite keys (the lb / kg switch).
     static let keyTop = Color(white: 0.205)
+    /// A latched key sits below the tray rim, in its shadow.
+    static let keyTopLatched = Color(white: 0.17)
     static let keyTopLit = Color(white: 0.265)
-    static let keySide = Color(white: 0.085)
+    static let keySide = Color(white: 0.12)
     static let keyLegend = Color(white: 0.86)
 
     // The clock's display window.

@@ -54,9 +54,9 @@ enum KeyMetrics {
     static let trayRadius: CGFloat = 6
     static let keyRadius: CGFloat = 3.5
     /// Height of the key's front face visible below its top when the key is up.
-    static let skirtUp: CGFloat = 5
+    static let skirtUp: CGFloat = 6
     /// …when latched down: most of the travel is hidden inside the tray.
-    static let skirtDown: CGFloat = 1.5
+    static let skirtDown: CGFloat = 0.75
     /// Height of the whole bank, so the clock can match it (Figma: "same size as these switches").
     static var bankHeight: CGFloat { size.height + skirtUp + trayInset * 2 }
 }
@@ -102,19 +102,18 @@ private struct PianoKey: View {
             RoundedRectangle(cornerRadius: KeyMetrics.keyRadius, style: .continuous)
                 .fill(
                     LinearGradient(
-                        colors: [
-                            travel > 0.5 ? Palette.keyTop : Palette.keyTopLit,
-                            Palette.keyTop,
-                        ],
+                        colors: travel > 0.5
+                            ? [Palette.keyTopLatched, Palette.keyTopLatched]
+                            : [Palette.keyTopLit, Palette.keyTop],
                         startPoint: .top, endPoint: .bottom
                     )
-                    .shadow(.inner(color: .white.opacity(travel > 0.5 ? 0.06 : 0.16), radius: 0.5, x: 0, y: 0.8))
+                    .shadow(.inner(color: .white.opacity(travel > 0.5 ? 0.06 : 0.22), radius: 0.5, x: 0, y: 0.8))
                     .shadow(.inner(color: .black.opacity(0.35), radius: 0.8, x: 0, y: -0.6))
                 )
                 .plasticGrain(0.03)
                 .overlay(alignment: .top) {
                     // The tray rim's shadow falling onto a recessed key.
-                    LinearGradient(colors: [.black.opacity(0.35), .clear], startPoint: .top, endPoint: .bottom)
+                    LinearGradient(colors: [.black.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom)
                         .frame(height: 6)
                         .opacity(Double(min(max(travel - 0.4, 0) / 0.6, 1)))
                         .clipShape(RoundedRectangle(cornerRadius: KeyMetrics.keyRadius, style: .continuous))

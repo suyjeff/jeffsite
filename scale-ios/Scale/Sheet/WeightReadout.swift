@@ -10,7 +10,7 @@ struct WeightReadout: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(WeightFormat.number(value))
-                .font(.system(size: 64, weight: .medium))
+                .font(.system(size: 76, weight: .medium))
                 .monospacedDigit()
                 .tracking(-1.2)
                 .contentTransition(.numericText(value: value))
@@ -28,6 +28,8 @@ struct WeightReadout: View {
                         .strokeBorder(Palette.ink.opacity(0.45), lineWidth: 1.2)
                 }
                 .contentTransition(.interpolate)
+                // Sit the box on the numeral's baseline: "160.3 [lb]".
+                .alignmentGuide(.firstTextBaseline) { $0[.bottom] }
         }
         .accessibilityHidden(true)  // the dial carries the value for VoiceOver
     }

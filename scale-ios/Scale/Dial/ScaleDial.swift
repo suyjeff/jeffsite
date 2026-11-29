@@ -9,7 +9,9 @@ nonisolated enum DialGeometry {
     /// Disc radius. Large enough that the rim sags ~39 pt across the window.
     static let radius: CGFloat = 430
     /// Where the rim crosses the index line, from the window's top edge.
-    static let rimTop: CGFloat = 46
+    /// 66 fills the window: the Figma index line (ending at 109.5) points at the top
+    /// of the current numeral instead of cutting through it.
+    static let rimTop: CGFloat = 66
     /// Rim travel per unit (6 pt per tenth). The finger moves the rim at this rate.
     static let rimPointsPerUnit: Double = 60
 
@@ -22,8 +24,8 @@ nonisolated enum DialGeometry {
     static let rimWidth: CGFloat = 1.1
 
     /// Numeral center, measured in from the rim.
-    static let numeralInset: CGFloat = 48
-    static let numeralSize: CGFloat = 30
+    static let numeralInset: CGFloat = 58
+    static let numeralSize: CGFloat = 31
 
     /// How far a full sideways lean turns the dial, in rim points (Figma: "a huge
     /// tilt should only barely shift the scale"). Half a minor tick.
@@ -46,7 +48,7 @@ struct ScaleDial: View {
         Canvas(opaque: false, rendersAsynchronously: false) { context, size in
             draw(in: &context, size: size)
         }
-        .inkWear(0.05)
+        .inkWear(0.025)
         .accessibilityHidden(true)
     }
 

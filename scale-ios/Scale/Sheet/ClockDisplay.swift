@@ -21,6 +21,7 @@ struct ClockDisplay: View {
                 HStack(spacing: 0) {
                     zone(
                         text: ClockFormat.dateDigits(shown),
+                        legend: "date",
                         label: "Date, \(shown.formatted(.dateTime.month(.wide).day()))",
                         hint: "Changes the date",
                         isPresented: $showsDatePicker
@@ -36,6 +37,7 @@ struct ClockDisplay: View {
 
                     zone(
                         text: ClockFormat.timeDigits(shown),
+                        legend: "time",
                         suffix: ClockFormat.dayPeriod(shown),
                         label: "Time, \(shown.formatted(date: .omitted, time: .shortened))",
                         hint: "Changes the time",
@@ -57,13 +59,8 @@ struct ClockDisplay: View {
                         .fill(Palette.underside.opacity(0.55).recessed())
                 }
 
-                HStack(spacing: 0) {
-                    Text("date").frame(maxWidth: .infinity)
-                    Text("time").frame(maxWidth: .infinity)
-                }
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(Palette.inkSecondary)
-                .accessibilityHidden(true)
+                // Room for the legends, which hang under each zone (see `zone`).
+                Color.clear.frame(height: 15)
             }
             .fixedSize()
         }
@@ -73,6 +70,7 @@ struct ClockDisplay: View {
 
     private func zone<PickerContent: View>(
         text: String,
+        legend: String,
         suffix: String? = nil,
         label: String,
         hint: String,
@@ -96,6 +94,16 @@ struct ClockDisplay: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(DisplayZoneStyle())
+        .overlay(alignment: .bottom) {
+            // Silk-screened under its own zone, like the lb / kg legends under the keys.
+            Text(legend)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Palette.inkSecondary)
+                .fixedSize()
+                .alignmentGuide(.bottom) { $0[.top] - (KeyMetrics.trayInset + 7) }
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
+        }
         .accessibilityLabel(label)
         .accessibilityHint(hint)
         .popover(isPresented: isPresented, arrowEdge: .bottom) {

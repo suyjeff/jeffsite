@@ -40,6 +40,18 @@ struct ScaleGauge: View {
 
             ScaleShell.lip
                 .fill(Palette.body.raised())
+                .overlay {
+                    // Form shading: the rim rolls away from the light toward the bottom.
+                    LinearGradient(
+                        stops: [
+                            .init(color: .white.opacity(0.02), location: 0),
+                            .init(color: .clear, location: 0.5),
+                            .init(color: .black.opacity(0.035), location: 1),
+                        ],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                    .clipShape(ScaleShell.lip)
+                }
                 .plasticGrain(0.03)
                 .frame(width: ScaleShell.lipRect.width * s, height: ScaleShell.lipRect.height * s)
                 .offset(x: ScaleShell.lipRect.minX * s, y: ScaleShell.lipRect.minY * s)
@@ -52,15 +64,16 @@ struct ScaleGauge: View {
     private func window(scale s: CGFloat) -> some View {
         let shape = ScaleShell.window
         return ZStack(alignment: .topLeading) {
-            // The printed face the dial is on. Lit from above, so a touch brighter at the top.
+            // The printed face the dial is on.
             shape
                 .fill(Palette.face)
                 .overlay {
                     LinearGradient(
                         stops: [
-                            .init(color: .white.opacity(0.55), location: 0),
-                            .init(color: .white.opacity(0), location: 0.45),
-                            .init(color: .black.opacity(0.035), location: 1),
+                            // The lip shades the top of the face; light bounces up off the bottom.
+                            .init(color: .black.opacity(0.05), location: 0),
+                            .init(color: .black.opacity(0), location: 0.40),
+                            .init(color: .white.opacity(0.25), location: 1),
                         ],
                         startPoint: .top, endPoint: .bottom
                     )
@@ -76,7 +89,7 @@ struct ScaleGauge: View {
 
             // The housing's lip shades the dial (Figma inner shadows, at half radius).
             Color.clear
-                .innerShadow(shape, color: .black.opacity(0.30), radius: 2.25 * s, y: 3 * s)
+                .innerShadow(shape, color: .black.opacity(0.38), radius: 3.2 * s, y: 4 * s)
                 .innerShadow(shape, color: .white.opacity(0.85), radius: 0.7 * s, y: -1 * s)
                 .overlay {
                     // The cover is thicker at the sides where it curves into the lip.
@@ -101,8 +114,9 @@ struct ScaleGauge: View {
     }
 }
 
-/// The clear cover over the window and the red index line printed on it.
-/// Never moves; only the reflection on it drifts a little as the light would.
+/// The clear cover over the window and the red index line printed on it. Never moves.
+/// On a white face a broad specular sheen is invisible, so the cover is sold by its
+/// molded edge catching the light and by the index line's shadow falling onto the dial.
 private struct DialCover: View {
     let shape: SVGPathShape
     let scale: CGFloat
@@ -111,7 +125,6 @@ private struct DialCover: View {
 
     var body: some View {
         let s = scale
-        let windowWidth = ScaleShell.windowRect.width * s
         let indexX = (ScaleShell.indexX - ScaleShell.windowRect.minX) * s
         let indexHeight = (ScaleShell.indexBottom - ScaleShell.windowRect.minY) * s
 
@@ -124,28 +137,11 @@ private struct DialCover: View {
                 .shadow(color: .black.opacity(isHeld ? 0.34 : 0.26), radius: 1.1 * s, x: 0, y: 1.6 * s)
                 .offset(x: indexX - ScaleShell.indexWidth * s / 2)
 
-            // Specular reflection of the room light on the convex cover. It drifts
-            // opposite the lean, a few points at most; the cover itself never moves.
-            Ellipse()
-                .fill(
-                    RadialGradient(
-                        colors: [.white.opacity(0.55), .white.opacity(0)],
-                        center: .center, startRadius: 0, endRadius: windowWidth * 0.34
-                    )
-                )
-                .frame(width: windowWidth * 0.78, height: 70 * s)
-                .blur(radius: 6 * s)
-                .opacity(0.42)
-                .offset(x: windowWidth * 0.11 - CGFloat(lean) * 5 * s, y: -18 * s)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .clipShape(shape)
-                .blendMode(.screen)
-
             // The cover's molded edge catches the light along the top.
             shape
                 .stroke(
                     LinearGradient(
-                        colors: [.white.opacity(0.9), .white.opacity(0)],
+                        colors: [.white.opacity(0.7), .white.opacity(0)],
                         startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.35)
                     ),
                     lineWidth: 1.4 * s

@@ -28,7 +28,7 @@ struct RangeGauge: View {
     static var wellRadius: CGFloat { bezelRadius - bezelWidth }
     /// The ruler line sits a little above center: numerals above it, ticks and
     /// markers hang below, labels at the bottom.
-    static let lineFraction: CGFloat = 0.43
+    static let lineFraction: CGFloat = 0.50
 
     var body: some View {
         let well = RoundedRectangle(cornerRadius: Self.wellRadius, style: .continuous)
@@ -39,7 +39,7 @@ struct RangeGauge: View {
 
             ZStack {
                 // 1. The printed face.
-                well.fill(Palette.face).plasticGrain(0.022)
+                well.fill(Palette.wellFace).plasticGrain(0.022)
 
                 // 2. The ruler: the only layer that moves.
                 TiltShift(distance: 3) {
@@ -92,8 +92,7 @@ struct RangeGauge: View {
             .fill(Palette.body.raised())
             .plasticGrain(0.03)
             // Light.contact and Light.ambient as view shadows, so the grain stays off them.
-            .shadow(color: .black.opacity(0.17), radius: 1, x: 0, y: 1.5)
-            .shadow(color: .black.opacity(0.07), radius: 9, x: 0, y: 7)
+            .restingShadow()
     }
 
     private func cover(_ well: RoundedRectangle) -> some View {
