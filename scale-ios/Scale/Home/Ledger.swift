@@ -28,6 +28,8 @@ struct Ledger: View {
             log
         }
         .background(shape.fill(Palette.ledger))
+        // Row grounds run edge to edge; keep them inside the rounded corners.
+        .clipShape(shape)
         // Barely lighter than the mat, so a hairline edge defines it.
         .overlay(shape.strokeBorder(.white.opacity(0.07), lineWidth: 0.5).allowsHitTesting(false))
         .animation(.spring(duration: 0.45, bounce: 0), value: stats)

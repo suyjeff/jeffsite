@@ -60,7 +60,7 @@ Legend for **Check**: `T` unit test · `L` lookdev render · `R` code review aga
 | M6 | Corners more curved than in the sketch | Brief | `RangeGauge` radius | L |
 | M7 | Tap the low and high ticks to see what they are, shown in a small label inside the gauge | Figma annotation | `RangeGauge` markers + label | R, D |
 | M8 | "lbs"/unit label inside the gauge (sketch, bottom-left) | Figma sketch | `RangeGauge` | L |
-| M9 | Under the gauge, a small section with low, avg and high; three columns ordered low · avg · high (owner's answer) | Brief, owner | `StatsStrip` | L, R |
+| M9 | Under the gauge, a small section with low, avg and high; three columns ordered low · avg · high (owner's answer) | Brief, owner | `Ledger` stats row | L, R |
 | M10 | Below that, a log of the most recent weights; each entry is weight and timestamp | Brief, Figma | `HomeView` log section (8 newest, newest first; sorting lives in the History sheet) + `LogRow` | R |
 | M11 | Gyro interaction on the inset gauge (the scale, not the viewport), same as the scale sheet | Brief | `TiltSensor` → `RangeGauge` | R, D |
 | M12 | All system inputs on this screen use Liquid Glass; only Log is red-orange | Brief, Figma | Toolbar glass, `.glassProminent` on Log | R |
@@ -73,7 +73,7 @@ Legend for **Check**: `T` unit test · `L` lookdev render · `R` code review aga
 
 | # | Bar | Where | Check |
 |---|---|---|---|
-| E1 | Tick sound and haptic fire on the same frame (Core Haptics custom audio on the haptic clock) | `Feedback`; clicks are timed to the printed tick passing the index line (`TickCrossings`) | R, D |
+| E1 | Tick sound and haptic fire on the same frame (Core Haptics custom audio on the haptic clock) | `Feedback`; clicks are timed to each detent passing the index line, heavier on printed ticks (`TickCrossings`) | R, D |
 | E2 | Dial tracks the finger 1:1, hands off release velocity, projects momentum, settles onto a 0.1 detent, rubber-bands at the ends. A slow lift is a placement: no coasting, and the dial drops back into its notch if it lacks the energy to clear the next one. Toggling lb ↔ kg never drifts | `DialPhysics`, `DialModel` | T |
 | E3 | 120 Hz on ProMotion; no per-frame allocations in the tick path | `FrameDriver` (runs while the finger tracks, too), `TickCrossings`, Info.plist | R, D |
 | E4 | Units round-trip exactly at 0.1 | `WeightUnit` | T |
@@ -84,13 +84,13 @@ Legend for **Check**: `T` unit test · `L` lookdev render · `R` code review aga
 | # | Question | Answer | Where |
 |---|---|---|---|
 | D1 | What is the top-left round button on the main view? | The history icon; it opens a view with the entire log of weights | `HistoryView` (M15) |
-| D2 | Low / avg / high: stacked rows or three columns? | Three columns, ordered low · avg · high like the gauge | `StatsStrip` (M9) |
+| D2 | Low / avg / high: stacked rows or three columns? | Three columns, ordered low · avg · high like the gauge | `Ledger` (M9) |
 
 ## Added for robustness (owner to confirm)
 
 | # | Behavior | Why | Where |
 |---|---|---|---|
-| A1 | Remove a mistaken entry: long-press a home log row → Delete; swipe left in the Logs sheet (two-step, no full swipe) | A mistaken entry otherwise lives in low/avg/high forever | `LogWell` context menu; `LogRow.deletesEntry` in History |
+| A1 | Remove a mistaken entry: long-press a home log row → Delete; swipe left in the Logs sheet (two-step, no full swipe) | A mistaken entry otherwise lives in low/avg/high forever | `Ledger` row context menu; `LogRow.deletesEntry` in History |
 
 ## Round 2 (owner's review after the first device build) — home side
 
@@ -100,8 +100,8 @@ Legend for **Check**: `T` unit test · `L` lookdev render · `R` code review aga
 | H2 | Sort options live in the Logs sheet, not the main menu | `HistorySheet` toolbar `Menu` (`@AppStorage("sort")`) | R |
 | H3 | Range options stashed in a submenu instead of the palette row (more taps are fine) | `HomeView` menu: `Picker(...).pickerStyle(.menu)` showing the current range | R, D |
 | H4 | Units read "Pounds (lbs)" and "Kilograms (kg)" | `HomeView` menu | R |
-| H5 | Log items containerized in an inset, darker, light-gray, slightly leathery well with slight shadow and slightly rounded corners; "Log" header inside at the top | `LogWell` (`Palette.logWell`, `.leatherTexture`, `InnerShadow`, 18 pt corners, engraved grooves) | L, R |
-| H6 | Low · avg · high in an inset brushed-metal plate, lighter than the reference's dark gray; values in the scale's numeral face; a color dot on each | `StatsStrip` (`AluminumPlate`, `.brushedMetal`, `Numerals.font`, `ColorDot`) | L, R |
+| H5 | Log items containerized in an inset, darker, light-gray, slightly leathery well with slight shadow and slightly rounded corners; "Log" header inside at the top | Superseded in round 3 by the flat dark `Ledger` (owner, Figma 20:38) | L, R |
+| H6 | Low · avg · high in an inset brushed-metal plate, lighter than the reference's dark gray; values in the scale's numeral face; a color dot on each | Superseded in round 3 by the `Ledger` stats row (`Numerals.font`, `ColorDot`) | L, R |
 | H7 | Shiny spheres on the gauge for low (blue) and high (green); none for the average; the dots below match | `GlassBead` on the ruler line in `RangeGauge`; `Palette.lowMarker` / `highMarker` / `averageMarker` | L, R |
 | H8 | Gyroscope motion of the gauge slightly more pronounced | `RangeGauge` `TiltShift(distance: 5)` (was 3) | D |
 | H9 | Red line sits flush at the top and bottom of the viewport | `RangeGauge.averageLine` drawn past both edges and clipped by the well; bezel shadow drawn over it | L |

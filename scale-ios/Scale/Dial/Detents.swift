@@ -89,14 +89,14 @@ nonisolated enum TickVoice {
     }
 }
 
-/// When to *click*: the moment a printed tick passes under the index line.
+/// When to *click*: the moment a detent (every tenth) passes under the index line,
+/// heavier where the dial has a printed tick.
 ///
 /// `DetentCounter` decides the reading (the nearest detent). The click is timed
-/// separately, to the tick itself, so what you hear, what you feel and what the
-/// red line shows coincide, and a dial seating into a detent lands with its click.
-/// The tick just clicked won't click again until the dial has moved `rearm`
-/// tenths away from it (about 4 pt of rim; a seat overshoots at most ~0.3), so a seat's overshoot-and-return and a
-/// resting finger's tremor click once.
+/// separately, to the detent itself, so a dial seating into a notch lands with its
+/// click. The detent just clicked won't click again until the dial has moved `rearm`
+/// tenths away from it (about 3.6 pt of finger; a seat overshoots at most ~0.3), so a
+/// seat's overshoot-and-return and a resting finger's tremor click once.
 nonisolated struct TickCrossings: Sendable {
     private var previous: Double
     private var lastClicked: Int?
