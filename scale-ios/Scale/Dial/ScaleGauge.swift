@@ -105,10 +105,10 @@ struct ScaleGauge: View {
                     // The cover is thicker at the sides where it curves into the lip.
                     LinearGradient(
                         stops: [
-                            .init(color: .black.opacity(0.07), location: 0),
+                            .init(color: .black.opacity(0.09), location: 0),
                             .init(color: .black.opacity(0), location: 0.16),
                             .init(color: .black.opacity(0), location: 0.84),
-                            .init(color: .black.opacity(0.07), location: 1),
+                            .init(color: .black.opacity(0.09), location: 1),
                         ],
                         startPoint: .leading, endPoint: .trailing
                     )

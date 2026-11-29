@@ -16,12 +16,12 @@ enum Housing {
     /// Concave fillet radius: the whole strip of mat beside the arm.
     static var fillet: CGFloat { windowInset - side }
     /// White plastic is grained a little more strongly than the gauge face.
-    static let grain = 0.045
+    static let grain = 0.055
 }
 
 /// The collar, in the coordinate space of the padded gauge container: full width,
-/// window inset by `Housing` on every side. The band reaches far above the top so
-/// pulling the scroll view down never shows mat behind it.
+/// window inset by `Housing` on every side. The band reaches far above the top,
+/// behind the status bar and toolbar, so they always sit on white plastic.
 struct HousingCollarShape: Shape {
     var windowRadius: CGFloat
 
@@ -74,10 +74,14 @@ struct HousingCollar: View {
             shape
                 .fill(Palette.body.raised())
                 .overlay {
-                    // The fillets face up toward the light: each holds a soft highlight.
+                    // The arms roll away from the light toward the bottom; the fillets
+                    // face up into it and each holds a soft highlight.
                     ZStack {
-                        sheen.position(x: leftArm - Housing.fillet * 0.25, y: band + Housing.fillet * 0.3)
-                        sheen.position(x: rightArm + Housing.fillet * 0.25, y: band + Housing.fillet * 0.3)
+                        LinearGradient(stops: [.init(color: .clear, location: 0.5),
+                                               .init(color: .black.opacity(0.04), location: 1)],
+                                       startPoint: .top, endPoint: .bottom)
+                        sheen.position(x: leftArm - Housing.fillet * 0.25, y: band + Housing.fillet * 0.4)
+                        sheen.position(x: rightArm + Housing.fillet * 0.25, y: band + Housing.fillet * 0.4)
                     }
                     .clipShape(shape)
                 }
@@ -90,9 +94,9 @@ struct HousingCollar: View {
 
     private var sheen: some View {
         Ellipse()
-            .fill(RadialGradient(colors: [.white.opacity(0.75), .white.opacity(0)],
-                                 center: .center, startRadius: 0, endRadius: 22))
-            .frame(width: 44, height: 34)
+            .fill(RadialGradient(colors: [.white.opacity(0.9), .white.opacity(0)],
+                                 center: .center, startRadius: 0, endRadius: 28))
+            .frame(width: 56, height: 44)
     }
 }
 

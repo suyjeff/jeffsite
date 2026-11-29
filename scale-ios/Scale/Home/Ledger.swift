@@ -70,7 +70,7 @@ struct Ledger: View {
                     .foregroundStyle(Palette.ledgerInkSecondary)
             }
 
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
                 if let value {
                     Text(WeightFormat.number(value))
                         .font(Numerals.font(size: numberSize, weight: .bold))

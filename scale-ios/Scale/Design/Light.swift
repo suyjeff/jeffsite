@@ -6,8 +6,8 @@ import SwiftUI
 /// along their top inside edge and lit along the bottom.
 nonisolated enum Light {
     // Raised parts (housing lip, keys): a tight contact shadow plus a soft, wide one.
-    static let contactOpacity = 0.22, contactRadius: CGFloat = 1.4, contactY: CGFloat = 2
-    static let ambientOpacity = 0.17, ambientRadius: CGFloat = 20, ambientY: CGFloat = 14
+    static let contactOpacity = 0.25, contactRadius: CGFloat = 1.4, contactY: CGFloat = 2
+    static let ambientOpacity = 0.20, ambientRadius: CGFloat = 22, ambientY: CGFloat = 14
 
     static var contact: ShadowStyle { .drop(color: .black.opacity(contactOpacity), radius: contactRadius, x: 0, y: contactY) }
     static var ambient: ShadowStyle { .drop(color: .black.opacity(ambientOpacity), radius: ambientRadius, x: 0, y: ambientY) }
@@ -17,12 +17,12 @@ nonisolated enum Light {
 
     // Recessed parts (dial window, display trays): the lip shades the top inside
     // edge softly and widely; light bounces back off the bottom inside edge.
-    static let recessOpacity = 0.5, recessRadius: CGFloat = 4.6, recessY: CGFloat = 5
+    static let recessOpacity = 0.6, recessRadius: CGFloat = 5.6, recessY: CGFloat = 5.5
     static var recessShade: ShadowStyle { .inner(color: .black.opacity(recessOpacity), radius: recessRadius, x: 0, y: recessY) }
     static var recessBounce: ShadowStyle { .inner(color: .white.opacity(0.85), radius: 0.7, x: 0, y: -1) }
 
     /// The home gauge sits further back from its surface than the scale's window.
-    static let wellOpacity = 0.58, wellRadius: CGFloat = 7, wellY: CGFloat = 8
+    static let wellOpacity = 0.68, wellRadius: CGFloat = 9, wellY: CGFloat = 10
 }
 
 extension View {

@@ -32,29 +32,30 @@ struct HomeView: View {
 
         NavigationStack {
             ScrollView {
-                VStack(spacing: 0) {
-                    RangeGauge(
-                        stats: stats,
-                        unit: unit,
-                        range: range,
-                        restingWeight: store.latest?.value(in: unit) ?? unit.firstRunWeight
-                    )
-                    .padding(.horizontal, Housing.windowInset)
-                    .padding(.top, Housing.top)
-                    .padding(.bottom, Housing.bottom)
-                    .background { HousingCollar(windowRadius: RangeGauge.wellRadius) }
-
-                    Ledger(stats: stats, unit: unit, entries: recent, now: now) { entry in
-                        store.delete(entry)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 30)
-                    // Scoped here so a new row drops in without animating anything else.
-                    .animation(.spring(duration: 0.45, bounce: 0), value: recent)
+                Ledger(stats: stats, unit: unit, entries: recent, now: now) { entry in
+                    store.delete(entry)
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, 30)
                 .padding(.bottom, 24)
+                // Scoped here so a new row drops in without animating anything else.
+                .animation(.spring(duration: 0.45, bounce: 0), value: recent)
             }
             .scrollBounceBehavior(.basedOnSize)
+            // The housing stays put and the ledger slides under it, so the status bar
+            // and toolbar always sit on white plastic, never on the dark mat.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                RangeGauge(
+                    stats: stats,
+                    unit: unit,
+                    range: range,
+                    restingWeight: store.latest?.value(in: unit) ?? unit.firstRunWeight
+                )
+                .padding(.horizontal, Housing.windowInset)
+                .padding(.top, Housing.top)
+                .padding(.bottom, Housing.bottom)
+                .background { HousingCollar(windowRadius: RangeGauge.wellRadius) }
+            }
             .background { BlackMat() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }

@@ -38,11 +38,11 @@ struct RangeGauge: View {
             // shades its top before the inner shadow even starts.
             well.fill(Palette.wellFace)
                 .overlay {
-                    LinearGradient(colors: [.black.opacity(0.09), .clear],
+                    LinearGradient(colors: [.black.opacity(0.12), .clear],
                                    startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.4))
                         .clipShape(well)
                 }
-                .plasticGrain(0.022)
+                .plasticGrain(0.03)
 
             // 2. The ruler: the only layer that moves. No bounce: nothing physical
             // pushed it, it is re-framing. A unit change is a re-label, so the ruler
