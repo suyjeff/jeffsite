@@ -21,8 +21,6 @@ final class FrameDriver {
         link?.invalidate()
     }
 
-    var isRunning: Bool { link != nil }
-
     /// Starts (or keeps) the clock running. Safe to call every time motion begins.
     /// `rate` is a hint: interaction wants 120, ambient sensing is fine at 60.
     func run(rate: Float = 120) {

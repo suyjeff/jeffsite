@@ -9,9 +9,6 @@ nonisolated enum Light {
     static let contactOpacity = 0.25, contactRadius: CGFloat = 1.4, contactY: CGFloat = 2
     static let ambientOpacity = 0.20, ambientRadius: CGFloat = 22, ambientY: CGFloat = 14
 
-    static var contact: ShadowStyle { .drop(color: .black.opacity(contactOpacity), radius: contactRadius, x: 0, y: contactY) }
-    static var ambient: ShadowStyle { .drop(color: .black.opacity(ambientOpacity), radius: ambientRadius, x: 0, y: ambientY) }
-
     static var lipHighlight: ShadowStyle { .inner(color: .white, radius: 0.55, x: 0, y: 1.1) }
     static var lipFalloff: ShadowStyle { .inner(color: .black.opacity(0.26), radius: 0.8, x: 0, y: -1.3) }
 
@@ -26,7 +23,7 @@ nonisolated enum Light {
 }
 
 extension View {
-    /// `Light.contact` + `Light.ambient` as view shadows, for views that rest on a surface.
+    /// The contact + ambient shadow of anything resting on a surface.
     func restingShadow() -> some View {
         shadow(color: .black.opacity(Light.contactOpacity), radius: Light.contactRadius, x: 0, y: Light.contactY)
             .shadow(color: .black.opacity(Light.ambientOpacity), radius: Light.ambientRadius, x: 0, y: Light.ambientY)

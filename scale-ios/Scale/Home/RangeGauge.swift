@@ -1,15 +1,8 @@
 import SwiftUI
 
-/// The home screen's instrument: a horizontal version of the inset radio-dial
-/// gauge from the inspo, with a single ruler line (Figma 10:1129).
-///
-/// It is a window set into Home's white housing (`HousingCollar`), not a separate
-/// object. Two layers, like the scale (Figma 10:1146):
-/// - the **viewport** — recessed well, frosted cover and the red average line
-///   printed on the cover — never moves;
-/// - the **ruler** underneath slides and zooms so the average sits under the red
-///   line and the lowest and highest readings both fit, and leans a few points
-///   with the device's tilt.
+/// Home's instrument (Figma 10:1129): a window in the housing whose viewport (well,
+/// cover, red average line) never moves, over a ruler that slides and zooms so the
+/// average sits under the line and low and high both fit, leaning with tilt.
 struct RangeGauge: View {
     let stats: WeightStats?
     let unit: WeightUnit
@@ -21,12 +14,9 @@ struct RangeGauge: View {
     @State private var dismissal: Task<Void, Never>?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// The window's height (the housing adds its plastic around it).
     static let height: CGFloat = 206
-    /// Rounder than the sketch, as asked.
     static let wellRadius: CGFloat = 23
-    /// The ruler line sits at the middle: numerals above it, ticks and
-    /// markers hang below, labels at the bottom.
+    /// Numerals above the ruler line, ticks and markers below.
     static let lineFraction: CGFloat = 0.50
 
     var body: some View {
@@ -34,8 +24,7 @@ struct RangeGauge: View {
         let target = Target(stats: stats, unit: unit, resting: restingWeight)
 
         ZStack {
-            // 1. The printed face, set back from the housing: the lip above
-            // shades its top before the inner shadow even starts.
+            // The printed face; the lip above shades its top.
             well.fill(Palette.wellFace)
                 .overlay {
                     LinearGradient(colors: [.black.opacity(0.12), .clear],
@@ -44,9 +33,8 @@ struct RangeGauge: View {
                 }
                 .plasticGrain(0.03)
 
-            // 2. The ruler: the only layer that moves. No bounce: nothing physical
-            // pushed it, it is re-framing. A unit change is a re-label, so the ruler
-            // is swapped in place instead of whipping ~90 units across.
+            // The only moving layer. No bounce: it is re-framing, not pushed. A unit
+            // change swaps it in place instead of whipping ~90 units across.
             TiltShift(distance: 5) {
                 RulerFace(
                     center: target.center,
@@ -65,19 +53,12 @@ struct RangeGauge: View {
             }
             .animation(.easeOut(duration: reduceMotion ? 0.2 : 0.3), value: unit)
 
-            // 3. Print on the face that doesn't ride the ruler.
             labels
-
-            // 4. The clear cover.
             cover(well)
-
-            // 5. The red line, printed on the cover. Never moves. It runs the full
-            // height of the window and disappears under the housing at both ends.
             averageLine
 
-            // 6. The housing's shadow falls across everything inside the window,
-            // the cover and its red line included, seating the line under the lip
-            // top and bottom. Deeper than the scale's window: this one sits further back.
+            // The housing's shadow falls across everything, the red line included,
+            // seating it under the lip at both ends.
             Color.clear
                 .innerShadow(well, color: .black.opacity(Light.wellOpacity), radius: Light.wellRadius, y: Light.wellY)
                 .innerShadow(well, color: .white.opacity(0.9), radius: 0.8, y: -1.2)
@@ -101,9 +82,8 @@ struct RangeGauge: View {
 
     private func cover(_ well: RoundedRectangle) -> some View {
         ZStack {
-            // A frosted film: the face reads as slightly behind something.
             well.fill(.white.opacity(0.05))
-            // Sheen from the key light above, strongest at the top edge.
+            // Sheen from the key light, strongest at the top.
             well.fill(
                 LinearGradient(
                     stops: [
@@ -114,7 +94,6 @@ struct RangeGauge: View {
                     startPoint: .top, endPoint: .bottom
                 )
             )
-            // The cover's polished top edge catching the light.
             well.inset(by: 0.5)
                 .stroke(
                     LinearGradient(
@@ -158,7 +137,6 @@ struct RangeGauge: View {
         VStack {
             Spacer(minLength: 0)
             HStack(alignment: .lastTextBaseline) {
-                // The unit and the range the low / avg / high describe.
                 Text(verbatim: "\(unit.symbol) · \(range.shortTitle)")
                     .font(.caption2.weight(.semibold))
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
@@ -314,7 +292,7 @@ private struct RulerFace: View, Animatable {
 
     /// Low and high sit at least this far inside the viewport's edges.
     static let margin: Double = 36
-    /// Zoom limits, points per unit. 60 matches the scale's dial (6 pt per tenth).
+    /// Zoom limits, points per unit.
     static let zoomRange: ClosedRange<Double> = 0.8...60
 
     var body: some View {
@@ -351,9 +329,8 @@ private struct RulerFace: View, Animatable {
 
     // MARK: Markers
 
-    /// Low and high are glass beads threaded on the ruler line, like the colored
-    /// pins on the Braun scale: blue for low, green for high (owner, round 2).
-    /// The average has none; the red line marks it.
+    /// Low (blue) and high (green) are glass beads threaded on the line; the red
+    /// line marks the average.
     private func marker(_ kind: RangeGauge.Readout, at x: CGFloat, lineY: CGFloat) -> some View {
         let isSelected = selected == kind
         let accessibility = markerLabel(kind)
@@ -457,7 +434,7 @@ private struct MarkerPressStyle: ButtonStyle {
 // MARK: - Shared pieces
 
 /// Shifts its content by the device's lean. Only this view observes the sensor,
-/// so tilting redraws the ruler layer and nothing else.
+/// so tilting redraws nothing else.
 struct TiltShift<Content: View>: View {
     let distance: CGFloat
     @ViewBuilder var content: Content

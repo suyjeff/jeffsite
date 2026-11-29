@@ -17,9 +17,7 @@ static float2 hash22(float2 p) {
     return fract((p3.xx + p3.yz) * p3.zy);
 }
 
-/// Molded-plastic grain.
-/// - amount: peak luminance deviation (0.02–0.05 reads as texture, not noise).
-/// - scale: the display scale, so grain sits on device pixels at every density.
+/// Molded-plastic grain on device pixels; `amount` is the peak luminance deviation.
 [[ stitchable ]] half4 grain(float2 position, half4 color, float amount, float scale) {
     float2 pixel = floor(position * scale);
     // A per-pixel speckle plus a softer 3-pixel mottle: matte, not dithered.
@@ -63,15 +61,11 @@ static float valueNoise(float2 p) {
     return a + (b - a) * u.x + (c - a) * u.y + (a - b - c + d) * u.x * u.y;
 }
 
-/// Pebbled leather: small rounded grains separated by soft creases of uneven depth,
-/// lit from above like everything else (`Light`). Meant to be barely there.
-/// - amount: depth of the creases as luminance (0.02–0.04).
-/// - cellSize: average pebble size in points.
-/// - scale: display scale, for the fine pixel grain mixed in.
+/// Pebbled leather lit from above, like everything else (`Light`).
+/// - amount: crease depth as luminance; cellSize: pebble size in points.
 [[ stitchable ]] half4 leather(float2 position, half4 color, float amount, float cellSize, float scale) {
     float2 p = position / cellSize;
-    // A smooth warp keeps the pebbles organic instead of a visible cell lattice.
-    // (Scaling `p` by a spatially varying factor instead produces concentric rings.)
+    // A smooth warp keeps the pebbles organic (scaling `p` instead draws rings).
     float2 warp = float2(valueNoise(p * 0.31), valueNoise(p * 0.31 + float2(19.7, 7.3))) - 0.5;
     float4 c = cells(p + warp * 0.9);
 
@@ -88,23 +82,4 @@ static float valueNoise(float2 p) {
 
     float lum = -crease * depth * amount + dome * amount * 1.4 + mottle * amount * 0.8 + fine * amount * 0.3;
     return half4(color.rgb + half3(half(lum)) * color.a, color.a);
-}
-
-/// Brushed aluminum: fine streaks running along x, each row its own tone,
-/// varying slowly along its length the way a brushing pass does.
-/// - amount: streak contrast as luminance (0.03–0.07).
-/// - scale: display scale; streaks are one device pixel tall.
-[[ stitchable ]] half4 brushedMetal(float2 position, half4 color, float amount, float scale) {
-    float2 px = floor(position * scale);
-    float row = hash21(float2(3.7, px.y));
-    float along = px.x * 0.011 + row * 61.0;
-    float a = hash21(float2(floor(along), px.y));
-    float b = hash21(float2(floor(along) + 1.0, px.y));
-    float t = fract(along);
-    float streak = mix(a, b, t * t * (3.0 - 2.0 * t));
-    // Neighbouring rows are slightly correlated: brushing marks are a few pixels wide.
-    float band = hash21(float2(9.1, floor(px.y / 3.0)));
-    float speck = hash21(px + 5.0);
-    float n = (streak - 0.5) * 0.55 + (band - 0.5) * 0.3 + (speck - 0.5) * 0.15;
-    return half4(color.rgb + half3(half(n * amount)) * color.a, color.a);
 }

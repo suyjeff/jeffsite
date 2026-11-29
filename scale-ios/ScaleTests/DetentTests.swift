@@ -29,27 +29,26 @@ struct DetentTests {
     @Test("The reading doesn't change until the dial rolls over the hump between notches")
     func hysteresis() {
         var counter = DetentCounter(position: 160)
-        let a = counter.update(position: 160.04)
-        #expect(a.isEmpty)
-        let b = counter.update(position: 160.055)  // past the midpoint, inside the hysteresis
-        #expect(b.isEmpty)
-        let c = counter.update(position: 160.058)
-        #expect(c == [1601])
+        counter.follow(position: 160.04)
+        #expect(counter.index == 1600)
+        counter.follow(position: 160.055)  // past the midpoint, inside the hysteresis
+        #expect(counter.index == 1600)
+        counter.follow(position: 160.058)
         #expect(counter.index == 1601)
         // Resting on the hump going back doesn't chatter.
-        let d = counter.update(position: 160.046)
-        #expect(d.isEmpty)
-        let e = counter.update(position: 160.042)
-        #expect(e == [1600])
+        counter.follow(position: 160.046)
+        #expect(counter.index == 1601)
+        counter.follow(position: 160.042)
+        #expect(counter.index == 1600)
     }
 
-    @Test("A fast frame reports every detent it passed, in order of travel")
+    @Test("A fast frame lands on the nearest detent")
     func largeJumps() {
         var counter = DetentCounter(position: 160)
-        let up = counter.update(position: 161)
-        #expect(up == Array(1601...1610))
-        let down = counter.update(position: 160.5)
-        #expect(down == [1609, 1608, 1607, 1606, 1605])
+        counter.follow(position: 161)
+        #expect(counter.index == 1610)
+        counter.follow(position: 160.5)
+        #expect(counter.index == 1605)
     }
 
     @Test("Resetting re-seats silently")
@@ -57,8 +56,8 @@ struct DetentTests {
         var counter = DetentCounter(position: 160)
         counter.reset(to: 72.5)
         #expect(counter.index == 725)
-        let crossed = counter.update(position: 72.52)
-        #expect(crossed.isEmpty)
+        counter.follow(position: 72.52)
+        #expect(counter.index == 725)
     }
 }
 

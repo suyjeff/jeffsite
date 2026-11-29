@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Generates the Scale app icon as SVG (render it with render_icon.js).
 
-The icon is the scale's own dial: the same curvature as `DialGeometry` in the app
-(disc radius : window width = 300 : 358), ticks hanging radially from the rim, no
-numerals, and the red index line from the top edge down to 70% of the height.
+The icon is the scale's dial on a gentler arc than `DialGeometry`: ticks hanging
+radially from the rim, no numerals, and the red index line from the top edge down
+to 70% of the height.
 Only the big black ticks get a glass treatment; the small gray ticks, the line and
 the (very slightly brushed) field are plain.
 
@@ -15,14 +15,12 @@ import sys
 S = 1024                      # canvas; iOS masks it to the squircle itself
 CX = S / 2
 
-# Dial geometry, from the app (Dial/ScaleDial.swift) but curved more tightly for the
-# icon, so the second pair of black ticks shows, lightly cut by the edges.
 CURVE = 1.27
 R = CURVE * S                 # 1300: a gentle arc; the next big ticks fall off the edges naturally
 RIM_TOP = 256                 # where the rim crosses the index line: 25% down
 CY = RIM_TOP + R
 
-STEP_DEG = 5.9                # angle between ticks (icon-scale; the app uses ~2°)
+STEP_DEG = 5.9                # angle between ticks (icon-scale; the app uses 2.1°)
 MAJOR_EVERY = 4               # three small ticks between big ones
 MAJOR_OFFSET = 2              # big ticks two steps either side of the line: symmetric
 MAJOR_LEN, MINOR_LEN = 345, 200

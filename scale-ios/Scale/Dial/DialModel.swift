@@ -62,9 +62,6 @@ final class DialModel {
     /// True while the dial is coasting or seating on its own.
     var isMoving: Bool { physics.isMoving }
 
-    /// Points of rim travel per unit; the dial view draws with the same scale
-    /// the finger moves with, so a tick stays under the finger.
-    var pointsPerUnit: Double { physics.configuration.pointsPerUnit }
 
     // MARK: Gesture
 
@@ -125,8 +122,8 @@ final class DialModel {
         startDriverIfNeeded()
     }
 
-    /// Matches finger travel to the drawn dial when the housing is scaled to the screen
-    /// (the Figma frame is 370 pt wide; phones range from about 343 to 408 pt of room).
+    /// Scales the finger's gearing with the housing (Figma's 370 pt frame fitted to
+    /// 343–408 pt of room), so the dial feels the same on every phone.
     func setDrawingScale(_ scale: Double) {
         guard scale > 0 else { return }
         physics.configuration.pointsPerUnit = DialGeometry.fingerPointsPerUnit * scale

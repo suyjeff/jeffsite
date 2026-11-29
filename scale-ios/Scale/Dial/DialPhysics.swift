@@ -3,8 +3,8 @@ import Foundation
 /// The mechanics of the scale's dial, independent of any view.
 ///
 /// Units are dial units (lb or kg) and seconds. The finger's travel converts to
-/// dial units through `pointsPerUnit`, measured along the dial's rim at the index
-/// line, so a tick under the finger stays under the finger.
+/// dial units through `pointsPerUnit` (`DialModel` gears it to
+/// `DialGeometry.fingerPointsPerUnit`, so tenths stay reachable).
 ///
 /// Phases follow the "Designing Fluid Interfaces" model:
 /// - **tracking**: position follows the finger 1:1, rubber-banding past the ends.
@@ -15,7 +15,7 @@ import Foundation
 ///   The small overshoot is the feel of a ball dropping into a notch.
 nonisolated struct DialPhysics: Sendable {
     struct Configuration: Sendable, Equatable {
-        /// Rim travel per dial unit at the index line. 6 pt per tenth.
+        /// Finger travel per dial unit; `DialModel` replaces this default.
         var pointsPerUnit: Double = 60
         /// Detent spacing.
         var resolution: Double = WeightUnit.resolution

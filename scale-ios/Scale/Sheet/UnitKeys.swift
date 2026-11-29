@@ -53,8 +53,6 @@ enum KeyMetrics {
     /// Height of everything inside the tray. The clock matches it, so the two
     /// controls are the same height (owner: "they should be the same height").
     static var faceHeight: CGFloat { size.height + skirt }
-    /// The whole control, tray included.
-    static var bankHeight: CGFloat { faceHeight + trayInset * 2 }
 }
 
 /// One key and its touch handling.

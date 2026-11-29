@@ -24,13 +24,9 @@ nonisolated enum TickWeight: Int, Sendable, Comparable {
     static func < (lhs: TickWeight, rhs: TickWeight) -> Bool { lhs.rawValue < rhs.rawValue }
 }
 
-/// Counts detents as the dial turns and reports each one it passes.
-///
-/// A detent "clicks" when the dial crosses the midpoint between two notches,
-/// the moment a ball bearing would roll over the hump and drop into the next
-/// notch. That is also the moment the reading changes, so the click, the
-/// number and the haptic all agree. A little hysteresis keeps a finger resting
-/// on the hump from chattering.
+/// The detent under the index line: the reading. It changes when the dial crosses
+/// the midpoint between two notches, with a little hysteresis so a finger resting on
+/// the hump doesn't make the number flicker.
 nonisolated struct DetentCounter: Sendable {
     private(set) var index: Int
     let hysteresis: Double
@@ -40,29 +36,14 @@ nonisolated struct DetentCounter: Sendable {
         self.hysteresis = hysteresis
     }
 
-    /// Re-seats the counter without reporting anything (unit change, jump).
     mutating func reset(to position: Double) {
         index = WeightUnit.tenths(position)
     }
 
-    /// Feeds a new position without reporting what was crossed (no allocation).
     mutating func follow(position: Double) {
         let p = position / WeightUnit.resolution
         guard abs(p - Double(index)) > 0.5 + hysteresis else { return }
         index = Int(p.rounded())
-    }
-
-    /// Feeds a new position. Returns the detents crossed, in order of travel.
-    mutating func update(position: Double) -> [Int] {
-        let p = position / WeightUnit.resolution
-        let distance = p - Double(index)
-        guard abs(distance) > 0.5 + hysteresis else { return [] }
-        let target = Int(p.rounded())
-        guard target != index else { return [] }
-        let step = target > index ? 1 : -1
-        let crossed = Array(stride(from: index + step, through: target, by: step))
-        index = target
-        return crossed
     }
 }
 

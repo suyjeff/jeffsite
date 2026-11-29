@@ -5,21 +5,11 @@ import QuartzCore
 import os
 #endif
 
-/// Every haptic and sound in the app.
-///
-/// Each moment is authored as one Core Haptics pattern holding both the
-/// haptic and its sound (`audioCustom` events from the WAVs in
-/// `Resources/Sounds`), so the click you hear and the click you feel come off
-/// the same clock on the same frame. Sounds are made by `Tools/synth_sounds.py`.
-///
-/// Audio runs through an `.ambient` session: it mixes with music and is muted
-/// by the silent switch, as interface sounds should be. Haptics still play.
-///
-/// Players are built once up front. The tick path does no allocation: it picks
-/// a prebuilt player by weight, speed level and pitch variant, and starts it.
-///
-/// Devices without a Taptic Engine (the simulator, iPad) fall back to
-/// `AVAudioPlayer` pools so the sounds still play.
+/// Every haptic and sound in the app. Each moment is one Core Haptics pattern
+/// holding both the haptic and its sound (WAVs from `Tools/synth_sounds.py`), so
+/// what you hear and feel come off the same clock. The `.ambient` session mixes
+/// with music and respects the silent switch. Players are prebuilt, so the tick
+/// path never allocates. Without a Taptic Engine, `AVAudioPlayer` pools play the sounds.
 @MainActor
 final class Feedback {
     static let shared = Feedback()
@@ -30,7 +20,6 @@ final class Feedback {
     private var engine: CHHapticEngine?
     private var engineRunning = false
     private var engineStarting = false
-    /// The app is active and wants feedback. Cleared by `stop()`.
     private var wantsRunning = false
     private var sessionConfigured = false
 
@@ -50,7 +39,7 @@ final class Feedback {
 
     // MARK: Lifecycle
 
-    /// Call when the app becomes active. Idempotent.
+    /// Idempotent; call when the app becomes active.
     func start() {
         wantsRunning = true
         configureAudioSession()
@@ -64,7 +53,6 @@ final class Feedback {
         startEngine()
     }
 
-    /// Call when the app goes to the background.
     func stop() {
         wantsRunning = false
         guard let engine, engineRunning || engineStarting else { return }
@@ -75,8 +63,7 @@ final class Feedback {
 
     // MARK: Moments
 
-    /// A detent on the dial. Heavier ticks land harder; faster swipes land
-    /// lighter (Figma haptic chart).
+    /// Heavier ticks land harder; faster swipes land lighter (Figma haptic chart).
     func tick(_ weight: TickWeight, ticksPerSecond: Double) {
         guard tickGate.admit(weight, at: CACurrentMediaTime()) else { return }
         let level = FeedbackTuning.level(forSpeedFactor: TickVoice.speedFactor(ticksPerSecond: ticksPerSecond))
@@ -97,25 +84,15 @@ final class Feedback {
         }
     }
 
-    /// The finger takes hold of the dial (the hold arms, or a direct drag begins).
     func engage() { playShot(.engage) }
-
-    /// A unit key starts to travel under the finger.
-    func keyPress() { playShot(.keyPress) }
-
-    /// A unit key locks down and the other springs up, as one pattern.
+    /// A unit key latches and the other springs up, as one pattern.
     func keyLatch() { playShot(.keyLatch) }
-
-    /// Pressing the key that is already down.
+    func keyPress() { playShot(.keyPress) }
+    /// Pressing the key that's already down.
     func keyBottom() { playShot(.keyBottom) }
-
-    /// A weight was logged.
     func commit() { playShot(.commit) }
-
-    /// A light confirmation: a marker tapped, the clock opened.
     func select() { playShot(.select) }
 
-    /// The dial ran into the end of its travel.
     func boundary() {
         guard boundaryGate.admit(.major, at: CACurrentMediaTime()) else { return }
         playShot(.boundary)
@@ -204,9 +181,7 @@ final class Feedback {
         }
     }
 
-    /// `true` when the haptic engine can play right now. Otherwise kicks off a
-    /// (re)start and returns `false`, so the caller uses the audio fallback
-    /// for this one moment rather than dropping it.
+    /// `true` when the engine can play now; otherwise kicks off a (re)start.
     private func prepareEngine() -> Bool {
         guard supportsHaptics, engine != nil else { return false }
         if engineRunning { return true }
