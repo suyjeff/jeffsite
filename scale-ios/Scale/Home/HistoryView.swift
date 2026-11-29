@@ -1,0 +1,86 @@
+import SwiftUI
+
+/// Every reading ever logged (owner's note on the top-left history button).
+/// Date orders are grouped by month; weight orders are one flat list, because
+/// month headers between a heaviest-first list would just interrupt it.
+struct HistoryView: View {
+    @Environment(WeightStore.self) private var store
+    @AppStorage("unit") private var unit: WeightUnit = .pounds
+    @AppStorage("sort") private var sort: LogSort = .newest
+
+    var body: some View {
+        let entries = sort.sorted(store.entries)
+
+        List {
+            switch sort {
+            case .newest, .oldest:
+                ForEach(monthSections(entries), id: \.month) { section in
+                    Section {
+                        ForEach(section.entries) { entry in
+                            row(entry)
+                        }
+                    } header: {
+                        Text(TimestampFormat.month(section.month))
+                    }
+                }
+            case .heaviest, .lightest:
+                ForEach(entries) { entry in
+                    row(entry)
+                }
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background {
+            Rectangle()
+                .fill(Palette.surround)
+                .plasticGrain(0.03)
+                .ignoresSafeArea()
+        }
+        .overlay {
+            if entries.isEmpty {
+                ContentUnavailableView(
+                    "No weights yet",
+                    systemImage: "scalemass",
+                    description: Text("Weights you log appear here.")
+                )
+            }
+        }
+        .animation(.spring(duration: 0.4, bounce: 0), value: entries)
+        .navigationTitle("History")
+        .navigationBarTitleDisplayMode(.large)
+    }
+
+    private func row(_ entry: WeightEntry) -> some View {
+        LogRow(entry: entry, unit: unit, stamp: .full)
+            .listRowBackground(Color.clear)
+            .deletesEntry(entry, from: store)
+    }
+
+    private struct MonthSection {
+        let month: Date
+        var entries: [WeightEntry]
+    }
+
+    /// Consecutive runs of the same calendar month, keeping the sorted order.
+    private func monthSections(_ entries: [WeightEntry]) -> [MonthSection] {
+        let calendar = Calendar.current
+        var sections: [MonthSection] = []
+        for entry in entries {
+            let month = calendar.dateInterval(of: .month, for: entry.date)?.start ?? entry.date
+            if sections.last?.month == month {
+                sections[sections.count - 1].entries.append(entry)
+            } else {
+                sections.append(MonthSection(month: month, entries: [entry]))
+            }
+        }
+        return sections
+    }
+}
+
+#Preview {
+    NavigationStack {
+        HistoryView()
+    }
+    .environment(WeightStore.preview)
+}

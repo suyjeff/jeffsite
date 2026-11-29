@@ -1,0 +1,80 @@
+# Scale — requirements
+
+Every line below comes from the brief, the Figma annotations (file `qyEyEk1KJ6SggUyNRsvbPb`, pages *Inspo* and *Screens*), or the owner's answers. Nothing here is invented. Each row says where it is built and how it is checked. Reviewers fail the work if any row is unmet.
+
+Legend for **Check**: `T` unit test · `L` lookdev render · `R` code review against this file · `D` needs a device (haptics, sound, gyro, 120 Hz).
+
+## Global
+
+| # | Requirement | Source | Where | Check |
+|---|---|---|---|---|
+| G1 | Dieter Rams, retro, tactile aesthetic; consult the Figma inspo and annotations throughout | Brief | All | R, L |
+| G2 | Haptics, gestures and textures are paramount | Brief | Feedback/, Dial/, Design/ | R, D |
+| G3 | Tasteful skeuomorphism anchored by well-applied shadows and real interaction; textures heavily scrutinized | Brief | Design/Light, Materials | L, R |
+| G4 | All iOS inputs and menus fluid, iOS 27 Liquid Glass feel; menus move up/down/around with the finger | Brief | Native `Menu`, glass toolbar items | R, D |
+| G5 | Delight and ease of animation; you can *feel* every input — scale ticks and system elements alike | Brief | Feedback/, all controls | R, D |
+| G6 | Fluidity and seamless transitions in the spirit of Family (benji.org/family-values): elements fly instead of teleport, components morph between states | Brief | Zoom transitions from source buttons, numeric text, springs | R, D |
+| G7 | Don't add features that weren't asked for | Brief | — | R |
+| G8 | Design skills applied; deep skill-based assessment at the end; subagent critique and interaction testing; diligent code review | Brief | Process | Process |
+
+## Scale sheet (Figma 10:1037)
+
+| # | Requirement | Source | Where | Check |
+|---|---|---|---|---|
+| S1 | Spawned by tapping Log on the main view | Brief, Figma "this button spawns the scale sheet" | Home → `ScaleSheet` | R |
+| S2 | iOS sheet, large detent, grabber; toolbar with Liquid Glass close (xmark) and red-orange prominent check | Figma 2:344 | `ScaleSheet` toolbar | R |
+| S3 | Scale gauge is the most important component: rectangular-ish shape, nice border, texture, plastic cover, gauge with nice ticks underneath | Brief, Figma 8:1023 | `ScaleShell`, `ScaleDial`, `DialCover` | L, R |
+| S4 | Shell geometry and shadows match Figma "Scale shell · thin raised lip" exactly (paths and effects in `Dial/ScaleShellShapes.swift`) | Figma 8:1024–8:1027 | `ScaleShellShapes` | L, R |
+| S5 | Sterile white, not amber, with good textures and matching shadows | Figma annotation | Palette, Materials | L |
+| S6 | Viewport shape never shifts or moves; the scale underneath rotates | Figma annotation | Shell static; dial rotates | R |
+| S7 | The scale rotates as the user ticks between weights | Figma annotation | `DialModel` → `ScaleDial` | R, D |
+| S8 | The scale also rotates with the device gyroscope, VERY slightly: a huge tilt only barely shifts it | Figma annotation | `TiltSensor` → dial offset (≤ ~3 pt) | R, D |
+| S9 | Two layers: the shape with a clear cover (never moves) and the rotating scale beneath | Figma annotation | `ScaleGauge` layer order | R, L |
+| S10 | Thick red line marks the selected weight; it never moves (part of the top layer) | Figma annotation | `DialCover` | R, L |
+| S11 | Weight is selected with a side-swipe | Brief | `ScrubRecognizer` | R, D |
+| S12 | Swipe ideally anywhere on screen; a slight long press initiates, then motion is locked to the horizontal axis | Figma annotation | `ScrubRecognizer` (hold anywhere; immediate on the dial) | R, D |
+| S13 | Helper in small text, e.g. a toast: "Swipe to select weight" with a finger icon moving left to right; it can disappear | Brief | `SwipeHint` | R |
+| S14 | Haptic per tick; intensity and feel depend on long vs short tick | Figma haptic chart | `TickVoice`, `Feedback.tick` | T, D |
+| S15 | At steady speed ticks follow the chart; going faster reduces the intensity | Figma haptic chart | `TickVoice.intensity` | T, D |
+| S16 | A nice ticking sound accompanies the interaction | Figma annotation | `Feedback` audio, `Tools/synth_sounds.py` | D |
+| S17 | Date and time stamp, changeable; tapping shows the iOS system date and time pickers | Brief | `ClockDisplay` + popovers | R, D |
+| S18 | Date/time shown as an inset digital clock: a mini version of the Rowenta time-o-mat display, the same size as the unit switches | Figma annotation + inspo | `ClockDisplay` (seven-segment) | L |
+| S19 | Units switch, very textured, like the Braun push-button bank in the inspo | Brief, Figma | `UnitKeys` | L |
+| S20 | One unit key is always active and appears recessed | Figma annotation | `UnitKeys` | R, L |
+| S21 | Good haptic click and sound when selecting a unit | Figma annotation | `Feedback.key*` | D |
+| S22 | Default unit is lb | Figma annotation | `@AppStorage` default | R |
+| S23 | Unit keys' shadows and textures match the light source and feel of the scale | Figma annotation | `Light`, `UnitKeys` | L |
+| S24 | The weight reading sits in the middle and is the most readable thing; the most standard, non-textured element on screen; shows the unit (e.g. "160.3 lb") | Brief, Figma annotation | `WeightReadout` | L, R |
+| S25 | Tapping the red-orange check logs the weight | Brief | `ScaleSheet` confirm | R |
+| S26 | Iterate heavily until the interaction is super tactile and playful | Brief | Lookdev + critique loops | Process |
+
+## Main view (Figma 10:1121)
+
+| # | Requirement | Source | Where | Check |
+|---|---|---|---|---|
+| M1 | Main graphic is a gauge: a horizontal version of the inset radio-dial gauge in the inspo, with only one ruler line | Figma annotation | `RangeGauge` | L |
+| M2 | Edge to edge; the viewport shows the range of lowest, average and highest readings over the user-selected time range | Figma annotation | `RangeGauge` | R, L |
+| M3 | Thick red line, like the scale's, always aligned with the average over the range | Figma annotation | `RangeGauge` center line | R, L |
+| M4 | Inset shadow is very important | Figma annotation | `Light.well` | L |
+| M5 | Good texture; similar to the inspo; inset gauge with the viewport on top | Brief | `RangeGauge` | L |
+| M6 | Corners more curved than in the sketch | Brief | `RangeGauge` radius | L |
+| M7 | Tap the low and high ticks to see what they are, shown in a small label inside the gauge | Figma annotation | `RangeGauge` markers + label | R, D |
+| M8 | "lbs"/unit label inside the gauge (sketch, bottom-left) | Figma sketch | `RangeGauge` | L |
+| M9 | Under the gauge, a small section with low, avg and high; three columns ordered low · avg · high (owner's answer) | Brief, owner | `StatsStrip` | L, R |
+| M10 | Below that, a log of the most recent weights; each entry is weight and timestamp | Brief, Figma | `RecentLog` | R |
+| M11 | Gyro interaction on the inset gauge (the scale, not the viewport), same as the scale sheet | Brief | `TiltSensor` → `RangeGauge` | R, D |
+| M12 | All system inputs on this screen use Liquid Glass; only Log is red-orange | Brief, Figma | Toolbar glass, `.glassProminent` on Log | R |
+| M13 | Top-right button switches ranges (1W/1M/3M/6M/1Y), changes units, sorts the log | Figma annotation | `HomeMenu` | R |
+| M14 | That menu opens fluidly like the reference, morphs slightly in x and y as the user moves between options, very responsive, good haptics while moving between options | Figma annotation | Native iOS 26+ `Menu` (glass morph, drag-to-select, selection haptics) + `.sensoryFeedback` | R, D |
+| M15 | Top-left Liquid Glass button with the history icon opens a view showing the entire log of weights (owner's answer) | Figma sketch, owner | `HistoryView` | R |
+| M16 | "+ Log" button (Liquid Glass, red-orange) spawns the scale sheet | Figma annotation | `HomeView` | R |
+
+## Engineering bar (how the above is made right, not new features)
+
+| # | Bar | Where | Check |
+|---|---|---|---|
+| E1 | Tick sound and haptic fire on the same frame (Core Haptics custom audio on the haptic clock) | `Feedback` | R, D |
+| E2 | Dial tracks the finger 1:1, hands off release velocity, projects momentum, settles onto a 0.1 detent, rubber-bands at the ends | `DialPhysics` | T |
+| E3 | 120 Hz on ProMotion; no per-frame allocations in the tick path | `FrameDriver`, Info.plist | R, D |
+| E4 | Units round-trip exactly at 0.1 | `WeightUnit` | T |
+| E5 | Reduce Motion stops the gyro movement; silent switch mutes ticks; VoiceOver can set the weight | Feedback, TiltSensor, dial accessibility | R, D |

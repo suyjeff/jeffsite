@@ -1,0 +1,41 @@
+import SwiftUI
+
+/// Every color in the app. The object is a sterile white appliance: neutral
+/// plastics, black print, graphite keys, and one red-orange signal color
+/// that marks the single thing to act on (the index line, Log, Confirm).
+nonisolated enum Palette {
+    // Plastics, from the Figma shell (8:1024–8:1026).
+    /// The housing. Figma "Raised lip" 0.955.
+    static let body = Color(white: 0.955)
+    /// The page behind the housing; a hair darker so the housing reads as an object on it.
+    static let surround = Color(white: 0.935)
+    /// The underside of the lip that the light doesn't reach. Figma "Lip underside" 0.79.
+    static let underside = Color(white: 0.79)
+    /// The printed dial face seen through the window. Figma "Recessed face" 0.96.
+    static let face = Color(white: 0.965)
+    /// The hairline around the recessed face. Figma stroke #6B6B6B at 45%.
+    static let faceEdge = Color(white: 0.42).opacity(0.45)
+
+    // Print.
+    /// Dial and log ink. Not pure black: printed ink on plastic is a deep warm gray.
+    static let ink = Color(red: 0.102, green: 0.102, blue: 0.110)
+    /// Secondary print: labels, timestamps, unit marks.
+    static let inkSecondary = Color(red: 0.42, green: 0.42, blue: 0.44)
+    /// Tertiary print: legends silk-screened on the housing.
+    static let inkTertiary = Color(red: 0.56, green: 0.56, blue: 0.58)
+
+    /// The one accent. Braun's knob orange pulled a step toward red.
+    static let signal = Color(red: 0.937, green: 0.290, blue: 0.161)
+    /// The index line is printed on the cover, so it is the same pigment, slightly deeper.
+    static let index = Color(red: 0.902, green: 0.235, blue: 0.137)
+
+    // Graphite keys (the lb / kg switch).
+    static let keyTop = Color(white: 0.205)
+    static let keyTopLit = Color(white: 0.265)
+    static let keySide = Color(white: 0.085)
+    static let keyLegend = Color(white: 0.86)
+
+    // The clock's display window.
+    static let lcdGlass = Color(red: 0.118, green: 0.129, blue: 0.122)
+    static let lcdSegment = Color(red: 0.84, green: 0.93, blue: 0.86)
+}
