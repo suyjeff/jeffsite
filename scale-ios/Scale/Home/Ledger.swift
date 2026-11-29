@@ -133,6 +133,8 @@ struct Ledger: View {
                                    primary: Palette.ledgerInk, secondary: Palette.ledgerInkSecondary)
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 9)
+                                // The lifted preview needs the dark ground; its light text vanishes on white.
+                                .background(Palette.ledger)
                                 .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 .contextMenu {
                                     Button("Delete", systemImage: "trash", role: .destructive) {
