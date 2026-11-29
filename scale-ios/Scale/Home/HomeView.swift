@@ -89,7 +89,8 @@ struct HomeView: View {
             }
         }
         .sensoryFeedback(.selection, trigger: range)
-        .sensoryFeedback(.selection, trigger: unit)
+        // The scale sheet's keys make their own latch click; don't double it.
+        .sensoryFeedback(.selection, trigger: unit) { _, _ in !isLogging }
         .sensoryFeedback(.selection, trigger: sort)
     }
 
