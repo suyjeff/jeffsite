@@ -36,6 +36,23 @@ nonisolated enum Palette {
     /// The index line is printed on the cover, so it is the same pigment, slightly deeper.
     static let index = Color(red: 0.902, green: 0.235, blue: 0.137)
 
+    // Leathers.
+    /// The scale sheet: an almost-white, very faintly warm hide.
+    static let leather = Color(red: 0.953, green: 0.948, blue: 0.937)
+    /// Home's log well: the same hide a few shades darker, set into the housing.
+    static let logWell = Color(red: 0.872, green: 0.868, blue: 0.858)
+
+    /// Home's low · avg · high plate: light brushed aluminum (lighter than the dark
+    /// panel in the reference, so the print stays easy to read).
+    static let aluminum = Color(red: 0.812, green: 0.816, blue: 0.824)
+
+    // Range markers: glass beads on the home gauge, like the colored pins on the Braun
+    // bathroom scale in the inspo. The same colors mark the numbers below the gauge.
+    static let lowMarker = Color(red: 0.149, green: 0.420, blue: 0.851)
+    static let highMarker = Color(red: 0.137, green: 0.592, blue: 0.341)
+    /// The average's dot matches the red line it sits under.
+    static var averageMarker: Color { index }
+
     // Graphite keys (the lb / kg switch).
     static let keyTop = Color(white: 0.205)
     /// A latched key sits below the tray rim, in its shadow.
