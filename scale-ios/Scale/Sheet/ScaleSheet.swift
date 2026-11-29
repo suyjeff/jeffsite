@@ -146,7 +146,8 @@ struct ScaleSheet: View {
             Button("Log weight", systemImage: "checkmark", role: .confirm) {
                 log()
             }
-            .disabled(isLogging)
+            // Not `.disabled(isLogging)`: that greys the check out at the very moment
+            // the sheet starts morphing back into Log. `log()` ignores repeat taps.
             .buttonStyle(.glassProminent)
             .tint(Palette.signal)
         }
@@ -166,15 +167,22 @@ struct ScaleSheet: View {
     private func log() {
         guard !isLogging else { return }
         isLogging = true
+        // The usual case: the dial is at rest, so the sheet starts morphing back into
+        // Log on this very frame, with the commit's clunk.
+        guard dial.isMoving || dial.isHeld else { return commitAndDismiss() }
         Task { @MainActor in
             let deadline = ContinuousClock.now + .seconds(2)
             while dial.isMoving || dial.isHeld, ContinuousClock.now < deadline {
                 try? await Task.sleep(for: .milliseconds(16))
             }
-            onLog(dial.kilograms, dateEdited ? min(date, .now) : .now)
-            Feedback.shared.commit()
-            dismiss()
+            commitAndDismiss()
         }
+    }
+
+    private func commitAndDismiss() {
+        onLog(dial.kilograms, dateEdited ? min(date, .now) : .now)
+        Feedback.shared.commit()
+        dismiss()
     }
 }
 
