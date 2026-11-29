@@ -4,7 +4,8 @@
 The icon is the scale's own dial: the same curvature as `DialGeometry` in the app
 (disc radius : window width = 300 : 358), ticks hanging radially from the rim, no
 numerals, and the red index line from the top edge down to 70% of the height.
-Only the ticks get a Liquid Glass treatment; the field and the line are plain.
+Only the big black ticks get a glass treatment; the small gray ticks, the line and
+the (very slightly brushed) field are plain.
 
     python3 Tools/make_icon.py [variant] > icon.svg
 """
@@ -17,19 +18,21 @@ CX = S / 2
 # Dial geometry, from the app (Dial/ScaleDial.swift): radius / window width.
 CURVE = 300 / 358
 R = CURVE * S                 # 858: the tick arc spans the full icon width, like the window
-RIM_TOP = 352                 # where the rim crosses the index line
+RIM_TOP = 256                 # where the rim crosses the index line: 25% down
 CY = RIM_TOP + R
 
-STEP_DEG = 5.6                # angle between ticks (icon-scale; the app uses ~2°)
+STEP_DEG = 6.6                # angle between ticks (icon-scale; the app uses ~2°)
 MAJOR_EVERY = 5
 MAJOR_OFFSET = 2              # big ticks 2.5 steps either side of the line: symmetric
-MAJOR_LEN, MINOR_LEN = 250, 150
-MAJOR_W, MINOR_W = 42, 26
+MAJOR_LEN, MINOR_LEN = 330, 205
+MAJOR_W, MINOR_W = 54, 34
 
-LINE_W = 30
+LINE_W = 40
 LINE_BOTTOM = 0.70 * S        # "from the top down to like 70% of the app height"
 
 INDEX_RED = "#E63C23"         # Palette.index (0.902, 0.235, 0.137)
+SMALL_GRAY = "#C8CBCF"        # small ticks: plain light gray
+BRUSH = 0.05                  # strength of the field's brushing: very slight
 
 
 def ticks(phase=0.5):
@@ -48,7 +51,21 @@ def ticks(phase=0.5):
     return out
 
 
+def flat_tick_svg(a):
+    """A small tick: plain light gray, no glass, no shadow."""
+    rad = math.radians(a)
+    x = CX + R * math.sin(rad)
+    y = CY - R * math.cos(rad)
+    r = MINOR_W / 2
+    return f'''
+  <g transform="translate({x:.2f},{y:.2f}) rotate({a:.3f})">
+    <rect x="{-r}" y="0" width="{MINOR_W}" height="{MINOR_LEN}" rx="{r}" ry="{r}" fill="{SMALL_GRAY}"/>
+  </g>'''
+
+
 def tick_svg(a, major, idx):
+    if not major:
+        return flat_tick_svg(a)
     length = MAJOR_LEN if major else MINOR_LEN
     w = MAJOR_W if major else MINOR_W
     rad = math.radians(a)
@@ -148,6 +165,15 @@ def svg(phase=0.5):
     <filter id="edgeSoft" x="-50%" y="-10%" width="200%" height="120%">
       <feGaussianBlur stdDeviation="1.4"/>
     </filter>
+    <!-- Very slight brushing on the field: noise stretched along x, desaturated. -->
+    <filter id="brushDark" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.0016 0.55" numOctaves="2" seed="7"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.6 0 0 0 -0.75"/>
+    </filter>
+    <filter id="brushLight" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.0016 0.55" numOctaves="2" seed="7"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -1.6 0 0 0 0.85"/>
+    </filter>
     <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
       <feGaussianBlur stdDeviation="1.6"/>
     </filter>
@@ -164,6 +190,8 @@ def svg(phase=0.5):
 
   <rect width="{S}" height="{S}" fill="url(#field)"/>
   <rect width="{S}" height="{S}" fill="url(#fieldGlow)"/>
+  <rect width="{S}" height="{S}" filter="url(#brushDark)" opacity="{BRUSH}"/>
+  <rect width="{S}" height="{S}" filter="url(#brushLight)" opacity="{BRUSH * 1.4}"/>
   {tick_markup}
 
   <!-- The index line: plain red, printed above the dial, with a soft shadow below it. -->
