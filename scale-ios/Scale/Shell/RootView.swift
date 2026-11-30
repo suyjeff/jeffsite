@@ -49,6 +49,14 @@ struct RootView: View {
                 content(for: sheet)
             }
         }
+        // A fast was started: as its sheet goes, the timer sounds its run of ticks
+        // (wherever + was pressed) and Fast home sweeps its shading in.
+        .onChange(of: app.sheet) { _, sheet in
+            guard sheet == nil, startedFast else { return }
+            startedFast = false
+            Feedback.shared.windUp()
+            app.fastWindUps += 1
+        }
         .environment(app)
         .environment(flight)
         .environment(\.zoomNamespace, zoom)
@@ -109,6 +117,7 @@ struct RootView: View {
                 guard hours > 0 else { return }
                 fasts.start(hours: hours, notifies: notifies)
                 startedFast = true
+                app.fastStarts += 1
             }
         case .fast(.edit, _):
             FastSheet(
@@ -122,14 +131,9 @@ struct RootView: View {
     }
 
     private func sheetDismissed() {
-        if let pending = pendingWeight {
-            pendingWeight = nil
-            weights.add(kilograms: pending.kilograms, date: pending.date)
-        }
-        if startedFast {
-            startedFast = false
-            app.fastStarts += 1
-        }
+        guard let pending = pendingWeight else { return }
+        pendingWeight = nil
+        weights.add(kilograms: pending.kilograms, date: pending.date)
     }
 }
 

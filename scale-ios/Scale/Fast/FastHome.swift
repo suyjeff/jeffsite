@@ -22,8 +22,9 @@ struct FastHome: View {
     @State private var showsHistory = false
     /// The fast's shading, 0…1; sweeps in when a fast starts.
     @State private var reveal: Double = 1
-    /// When the clock appeared, so the seconds hand counts up from there.
-    @State private var appeared = Date.now
+    /// The start of the minute the clock appeared in: the seconds hand counts whole
+    /// seconds from there, so it only ever moves forward.
+    @State private var epoch = Calendar.current.dateInterval(of: .minute, for: .now)?.start ?? .now
 
     var body: some View {
         NavigationStack {
@@ -65,17 +66,16 @@ struct FastHome: View {
             guard !Task.isCancelled else { return }
             withAnimation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0)) { store.settle() }
         }
-        .onChange(of: app.fastStarts) { _, _ in windUp() }
-    }
-
-    /// A fast just started and its sheet has gone: the timer sounds a run of fast
-    /// ticks while the clock's shading sweeps round from the hour hand.
-    private func windUp() {
-        Feedback.shared.windUp()
-        guard !reduceMotion else { return }
-        reveal = 0
-        withAnimation(.timingCurve(0.22, 0.8, 0.3, 1, duration: FeedbackTuning.windUpDuration)) {
-            reveal = 1
+        // Confirmed: hide the new fast's shading while the sheet still covers it…
+        .onChange(of: app.fastStarts) { _, _ in
+            if !reduceMotion { reveal = 0 }
+        }
+        // …and as the sheet goes, sweep it round from the hour hand to the ticks.
+        .onChange(of: app.fastWindUps) { _, _ in
+            guard reveal < 1 else { return }
+            withAnimation(.timingCurve(0.22, 0.8, 0.3, 1, duration: FeedbackTuning.windUpDuration)) {
+                reveal = 1
+            }
         }
     }
 
@@ -84,11 +84,11 @@ struct FastHome: View {
             // Static: only the clock and the timer redraw as time passes.
             FastHousing(metrics: m)
 
-            TimelineView(.periodic(from: .now, by: 1)) { timeline in
+            // On the whole second, so the red hand ticks with the real clock.
+            TimelineView(.periodic(from: epoch, by: 1)) { timeline in
                 let now = timeline.date
                 let active = store.active
-                let second = Int(now.timeIntervalSince(appeared).rounded())
-                    + Calendar.current.component(.second, from: appeared)
+                let second = Int(now.timeIntervalSince(epoch).rounded(.down))
                 ZStack(alignment: .top) {
                     WallClock(now: now, fast: active, is24Hour: is24Hour, reveal: reveal, secondsTick: second)
                         .frame(width: m.clock, height: m.clock)

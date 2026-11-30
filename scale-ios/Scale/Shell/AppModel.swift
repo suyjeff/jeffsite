@@ -65,7 +65,8 @@ final class AppModel {
     var sheet: AppSheet?
     /// + on Log asks which log to add to.
     var choosesNewEntry = false
-    /// Bumped each time a fast starts, once its sheet has gone: Fast home winds
-    /// its clock and the timer sounds.
+    /// Bumped when a fast is confirmed: Fast home hides its shading, behind the sheet.
     var fastStarts = 0
+    /// Bumped as that sheet goes: the timer sounds and the clock's shading sweeps in.
+    var fastWindUps = 0
 }

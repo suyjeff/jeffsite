@@ -73,6 +73,9 @@ final class RotaryRecognizer: UIGestureRecognizer {
         switch state {
         case .possible:
             if hypot(point.x - origin.x, point.y - origin.y) > slop {
+                // Count the turn from here, so the dial doesn't jump by the slop.
+                angle = 0
+                samples = [(touch.timestamp, 0)]
                 state = .began
             }
         case .began, .changed:
