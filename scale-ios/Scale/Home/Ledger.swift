@@ -113,8 +113,10 @@ private struct LedgerPressStyle: ButtonStyle {
     }
 }
 
-/// A log of rows in a flat dark card: a "Log" header, hairline rules between
-/// rows, long-press to delete. The scale's and the fasts' logs are the same card.
+/// A log of rows in a flat dark card set slightly into the mat: hairline rules
+/// running the card's full width between rows, long-press to delete. No header:
+/// "Log" is the tab's name (owner, round 5). The scale's and the fasts' logs are
+/// the same card.
 struct LogCard<Item: Identifiable & Equatable, Row: View>: View {
     let items: [Item]
     let emptyText: String
@@ -125,33 +127,24 @@ struct LogCard<Item: Identifiable & Equatable, Row: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Log")
-                .font(.headline)
-                .foregroundStyle(Palette.ledgerInk)
-                .accessibilityAddTraits(.isHeader)
-                .padding(.horizontal, 16)
-                .padding(.top, 14)
-                .padding(.bottom, 4)
-
             if items.isEmpty {
                 Text(emptyText)
                     .font(.subheadline)
                     .foregroundStyle(Palette.ledgerInkSecondary)
                     .padding(.horizontal, 16)
-                    .padding(.top, 6)
-                    .padding(.bottom, 18)
+                    .padding(.vertical, 18)
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                         VStack(spacing: 0) {
                             if index > 0 {
                                 Rectangle().fill(Palette.ledgerRule).frame(height: 0.5)
-                                    .padding(.horizontal, 16)
                                     .accessibilityHidden(true)
                             }
                             row(item)
                                 .padding(.horizontal, 16)
-                                .padding(.vertical, 9)
+                                .padding(.vertical, 12)
+                                .frame(minHeight: 48)
                                 // The lifted preview needs the dark ground; its light text vanishes on white.
                                 .background(Palette.ledger)
                                 .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -168,23 +161,26 @@ struct LogCard<Item: Identifiable & Equatable, Row: View>: View {
                         ))
                     }
                 }
-                .padding(.bottom, 6)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .ledgerCard()
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Recent")
     }
 }
 
 extension View {
-    /// The flat dark card the ledger's sections sit in.
+    /// The flat dark card the ledger's sections sit in, set a hair into the mat:
+    /// a very slight shadow along its inside top edge, a faint catch of light at
+    /// its bottom.
     func ledgerCard() -> some View {
         let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
         return background(shape.fill(Palette.ledger))
             // Row grounds run edge to edge; keep them inside the rounded corners.
             .clipShape(shape)
-            // Barely lighter than the mat, so a hairline edge defines it.
-            .overlay(shape.strokeBorder(.white.opacity(0.07), lineWidth: 0.5).allowsHitTesting(false))
+            .innerShadow(shape, color: .black.opacity(0.45), radius: 3, y: 1.5)
+            .innerShadow(shape, color: .white.opacity(0.05), radius: 0.5, y: -0.8)
     }
 }
 

@@ -25,7 +25,6 @@ enum LogKind: String, CaseIterable, Identifiable {
 /// The Log tab (owner, round 4): both histories in one place, a system segmented
 /// control at the top to move between weights and fasts, and a simple sort.
 struct LogView: View {
-    @Environment(AppModel.self) private var app
     @AppStorage("logKind") private var kind: LogKind = .weights
 
     var body: some View {
@@ -33,7 +32,6 @@ struct LogView: View {
             LogList(kind: kind)
                 // Each log keeps its own list (and scroll position starts fresh).
                 .id(kind)
-                .tucksTabBar(app)
                 .navigationTitle("Log")
                 .navigationBarTitleDisplayMode(.large)
                 .safeAreaBar(edge: .top) {

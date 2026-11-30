@@ -1,27 +1,47 @@
 import SwiftUI
 
-/// The wall clock on Fast home, after the owner's reference: a white face in a
-/// chrome trim, slim numerals, fine minute ticks, two slender dark hands on a
-/// cream center cap. A 12- or 24-hour dial (set in the menu).
+/// The wall clock on Fast home, after the owner's Junghans reference and printed
+/// to match the timer below it: a warm white face in a polished chrome bezel
+/// with a raised lip, green ticks and rounded numerals, two slender dark hands,
+/// and a red-orange seconds hand that ticks once a second. A 12- or 24-hour dial
+/// (set in the menu).
 ///
 /// A running fast shades the face (owner): the stretch already done a faint teal,
-/// the stretch still to go a step darker, the rest plain white.
+/// the stretch still to go a step darker, the rest plain white. When a fast
+/// starts, the shading sweeps round from the hour hand (`reveal`).
 struct WallClock: View {
     let now: Date
     let fast: FastEntry?
     let is24Hour: Bool
+    /// 0…1: how far round the fast's shading has swept in.
+    var reveal: Double = 1
+    /// Seconds since the clock appeared, plus the second it appeared on: only ever
+    /// counts up, so the seconds hand never spins back at the top of the minute.
+    var secondsTick: Int
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { proxy in
             let d = min(proxy.size.width, proxy.size.height)
-            let trim = d * 0.04
+            let bezel = d * 0.07
+            let face = d - bezel * 2
             ZStack {
-                ChromeTrim(width: trim)
-                // The face only changes by the minute; the hands move every second.
-                ClockFace(now: Calendar.current.dateInterval(of: .minute, for: now)?.start ?? now,
-                          fast: fast, is24Hour: is24Hour)
-                    .padding(trim)
-                Hands(now: now, is24Hour: is24Hour, radius: d / 2 - trim)
+                ChromeBezel(width: bezel)
+                ClockFace(
+                    // The face only changes by the minute; the hands move every second.
+                    minute: Calendar.current.dateInterval(of: .minute, for: now)?.start ?? now,
+                    fast: fast, is24Hour: is24Hour, reveal: reveal
+                )
+                .frame(width: face, height: face)
+                // The face sits down inside the lip, which shades its edge.
+                .innerShadow(Circle(), color: .black.opacity(0.35), radius: d * 0.012, y: d * 0.008)
+                Hands(now: now, is24Hour: is24Hour, radius: face / 2)
+                SecondsHand(radius: face / 2)
+                    .rotationEffect(.degrees(Double(secondsTick) * 6))
+                    // A quartz tick: a quick step that lands with a tiny overshoot.
+                    .animation(reduceMotion ? nil : .spring(duration: 0.2, bounce: 0.45), value: secondsTick)
+                CenterCap(radius: face / 2)
             }
             .frame(width: d, height: d)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -41,9 +61,13 @@ struct WallClock: View {
     }
 }
 
-/// Polished chrome ring: bright where it faces the light at the top left, dark
-/// where it turns away, with a fine dark line at each edge.
-private struct ChromeTrim: View {
+// MARK: - Bezel
+
+/// Polished chrome, not brushed aluminum: a mirror throws back the room, so the
+/// ring is sharp bands of near-white and near-black rather than soft grays. Its
+/// profile is rounded, a raised lip: darker at both edges, brightest along its
+/// crown, with a specular line where the crown meets the light.
+private struct ChromeBezel: View {
     let width: CGFloat
 
     var body: some View {
@@ -52,93 +76,130 @@ private struct ChromeTrim: View {
                 .fill(
                     AngularGradient(
                         stops: [
-                            .init(color: Color(white: 0.96), location: 0.00),
-                            .init(color: Color(white: 0.62), location: 0.12),
-                            .init(color: Color(white: 0.86), location: 0.30),
-                            .init(color: Color(white: 0.50), location: 0.50),
-                            .init(color: Color(white: 0.80), location: 0.68),
-                            .init(color: Color(white: 0.99), location: 0.86),
-                            .init(color: Color(white: 0.96), location: 1.00),
+                            .init(color: Color(white: 1.00), location: 0.00),
+                            .init(color: Color(white: 0.80), location: 0.05),
+                            .init(color: Color(white: 0.30), location: 0.11),
+                            .init(color: Color(white: 0.92), location: 0.17),
+                            .init(color: Color(white: 1.00), location: 0.22),
+                            .init(color: Color(white: 0.50), location: 0.32),
+                            .init(color: Color(white: 0.18), location: 0.39),
+                            .init(color: Color(white: 0.78), location: 0.46),
+                            .init(color: Color(white: 1.00), location: 0.53),
+                            .init(color: Color(white: 0.60), location: 0.61),
+                            .init(color: Color(white: 0.24), location: 0.69),
+                            .init(color: Color(white: 0.85), location: 0.78),
+                            .init(color: Color(white: 1.00), location: 0.84),
+                            .init(color: Color(white: 0.55), location: 0.92),
+                            .init(color: Color(white: 1.00), location: 1.00),
                         ],
-                        center: .center, angle: .degrees(-120)
+                        center: .center, angle: .degrees(-30)
                     )
                 )
-            Circle().strokeBorder(.black.opacity(0.28), lineWidth: 0.6)
-            Circle().strokeBorder(.black.opacity(0.22), lineWidth: 0.6).padding(width - 0.3)
-            // A thin specular line along the ring's crown.
+                .overlay {
+                    // The rounded profile: falling off toward the inner and outer edges.
+                    GeometryReader { proxy in
+                        let r = min(proxy.size.width, proxy.size.height) / 2
+                        let inner = (r - width) / r
+                        Circle().fill(
+                            RadialGradient(
+                                stops: [
+                                    .init(color: .black.opacity(0.4), location: inner),
+                                    .init(color: .black.opacity(0), location: inner + (1 - inner) * 0.4),
+                                    .init(color: .black.opacity(0), location: inner + (1 - inner) * 0.65),
+                                    .init(color: .black.opacity(0.45), location: 1),
+                                ],
+                                center: .center, startRadius: 0, endRadius: r
+                            )
+                        )
+                    }
+                }
+            // The crown's specular line, and the two fine edges.
             Circle()
-                .strokeBorder(
-                    LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                    lineWidth: 0.8
+                .inset(by: width * 0.42)
+                .stroke(
+                    AngularGradient(colors: [.white, .white.opacity(0.2), .white, .white.opacity(0.15), .white],
+                                    center: .center, angle: .degrees(-40)),
+                    lineWidth: 1.1
                 )
-                .padding(width * 0.35)
+            Circle().strokeBorder(.white.opacity(0.75), lineWidth: 0.8)
+            Circle().inset(by: width - 0.5).stroke(.black.opacity(0.45), lineWidth: 1)
         }
-        .shadow(color: .black.opacity(0.22), radius: 1, x: 0, y: 1)
-        .shadow(color: .black.opacity(0.16), radius: 10, x: 0, y: 8)
+        .compositingGroup()
+        .shadow(color: .black.opacity(0.3), radius: 1, x: 0, y: 1)
+        .shadow(color: .black.opacity(0.28), radius: 9, x: 0, y: 7)
     }
 }
 
-/// The face: the fast's shading, ticks and numerals. Static between minutes.
-private struct ClockFace: View {
-    let now: Date
+// MARK: - Face
+
+/// The face: the fast's shading, then ticks and numerals printed like the timer's.
+private struct ClockFace: View, Animatable {
+    let minute: Date
     let fast: FastEntry?
     let is24Hour: Bool
+    var reveal: Double
+
+    nonisolated var animatableData: Double {
+        get { reveal }
+        set { reveal = newValue }
+    }
 
     var body: some View {
         Canvas { context, size in
             let r = min(size.width, size.height) / 2
             let c = CGPoint(x: size.width / 2, y: size.height / 2)
             let face = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
-            context.fill(face, with: .color(Palette.clockFace))
+            context.fill(face, with: .radialGradient(
+                Gradient(colors: [Palette.clockFace.mix(with: .white, by: 0.5), Palette.clockFace]),
+                center: CGPoint(x: c.x - r * 0.3, y: c.y - r * 0.4), startRadius: 0, endRadius: r * 1.4
+            ))
 
             if let fast, fast.end == nil {
                 // Both shades meet at the hour hand. Within one turn of the dial, the
                 // time still to go comes first; what's done fills whatever is left.
                 let span: TimeInterval = (is24Hour ? 24 : 12) * 3600 - 60
-                let edge = min(now, fast.plannedEnd)
+                let edge = min(minute, fast.plannedEnd)
                 let leftEnd = min(fast.plannedEnd, edge.addingTimeInterval(span))
                 let doneStart = max(fast.start, edge.addingTimeInterval(-(span - leftEnd.timeIntervalSince(edge))))
-                wedge(&context, c, r, from: doneStart, to: edge, Palette.fastDone)
-                wedge(&context, c, r, from: edge, to: leftEnd, Palette.fastLeft)
+                // Sweeping in, both shades grow out from the hand.
+                let shownLeftEnd = edge.addingTimeInterval(leftEnd.timeIntervalSince(edge) * reveal)
+                let shownDoneStart = edge.addingTimeInterval(-edge.timeIntervalSince(doneStart) * reveal)
+                wedge(&context, c, r, from: shownDoneStart, to: edge, Palette.fastDone)
+                wedge(&context, c, r, from: edge, to: shownLeftEnd, Palette.fastLeft)
                 // A fine teal arc along the rim marks the fast's extent, so it reads
                 // even where the faint shades sit close to white.
-                if leftEnd > doneStart {
+                if shownLeftEnd > shownDoneStart {
                     var rim = Path()
-                    rim.addArc(center: c, radius: r - 1.5, startAngle: angle(of: doneStart), endAngle: angle(of: leftEnd), clockwise: false)
+                    rim.addArc(center: c, radius: r - 1.5, startAngle: angle(of: shownDoneStart), endAngle: angle(of: shownLeftEnd), clockwise: false)
                     context.stroke(rim, with: .color(Palette.teal.opacity(0.7)), style: StrokeStyle(lineWidth: 2, lineCap: .round))
                 }
             }
 
-            // The trim's shadow on the face, and a cool falloff toward the edge.
-            context.fill(face, with: .radialGradient(
-                Gradient(stops: [.init(color: .clear, location: 0.82), .init(color: .black.opacity(0.06), location: 1)]),
-                center: c, startRadius: 0, endRadius: r
-            ))
-
             let s = r / 150
+            let ink = Palette.timerInk
             let marks = is24Hour ? 24 : 12
             let minor = is24Hour ? 96 : 60  // quarter hours on a 24-hour dial, minutes on 12
             var fine = Path(), bold = Path()
             for i in 0..<minor {
                 let a = Double(i) / Double(minor) * 2 * .pi
                 let isHour = i.isMultiple(of: minor / marks)
-                let inner = r * (isHour ? 0.84 : 0.905)
+                let inner = r * (isHour ? 0.85 : 0.91)
                 let p0 = CGPoint(x: c.x + sin(a) * inner, y: c.y - cos(a) * inner)
                 let p1 = CGPoint(x: c.x + sin(a) * r * 0.955, y: c.y - cos(a) * r * 0.955)
                 if isHour { bold.move(to: p0); bold.addLine(to: p1) } else { fine.move(to: p0); fine.addLine(to: p1) }
             }
-            context.stroke(fine, with: .color(Palette.ink.opacity(0.75)), lineWidth: 1.0 * s)
-            context.stroke(bold, with: .color(Palette.ink), lineWidth: 2.4 * s)
+            context.stroke(fine, with: .color(ink.opacity(0.85)), style: StrokeStyle(lineWidth: max(1.0 * s, 0.7), lineCap: .round))
+            context.stroke(bold, with: .color(ink), style: StrokeStyle(lineWidth: 2.6 * s, lineCap: .round))
 
-            let font = Font.system(size: (is24Hour ? 17 : 22) * s, weight: .regular).width(.condensed)
+            // The timer's rounded numerals, in its green.
+            let font = Font.system(size: (is24Hour ? 17 : 22) * s, weight: .medium, design: .rounded)
             let step = is24Hour ? 2 : 1
             for hour in stride(from: step, through: marks, by: step) {
                 let a = Double(hour) / Double(marks) * 2 * .pi
                 let at = CGPoint(x: c.x + sin(a) * r * 0.70, y: c.y - cos(a) * r * 0.70)
-                context.draw(context.resolve(Text(verbatim: "\(hour)").font(font).foregroundStyle(Palette.ink)), at: at, anchor: .center)
+                context.draw(context.resolve(Text(verbatim: "\(hour)").font(font).foregroundStyle(ink)), at: at, anchor: .center)
             }
         }
-        .plasticGrain(0.015)
     }
 
     private func wedge(_ context: inout GraphicsContext, _ c: CGPoint, _ r: CGFloat, from: Date, to: Date, _ color: Color) {
@@ -159,9 +220,8 @@ private struct ClockFace: View {
 nonisolated enum ClockMath {
     /// How far round the dial the hour hand is, 0…1 from the top.
     static func fraction(of date: Date, is24Hour: Bool, calendar: Calendar = .current) -> Double {
-        let parts = calendar.dateComponents([.hour, .minute, .second, .nanosecond], from: date)
-        let hours = Double(parts.hour ?? 0) + Double(parts.minute ?? 0) / 60
-            + (Double(parts.second ?? 0) + Double(parts.nanosecond ?? 0) / 1e9) / 3600
+        let parts = calendar.dateComponents([.hour, .minute, .second], from: date)
+        let hours = Double(parts.hour ?? 0) + Double(parts.minute ?? 0) / 60 + Double(parts.second ?? 0) / 3600
         let cycle = is24Hour ? 24.0 : 12.0
         return hours.truncatingRemainder(dividingBy: cycle) / cycle
     }
@@ -172,9 +232,11 @@ nonisolated enum ClockMath {
     }
 }
 
+// MARK: - Hands
+
 /// Hour and minute hands: slim, tapered, dark satin metal with a fine grain, each
 /// throwing a soft shadow down and to the right that grows with its height above
-/// the face. A cream cap holds them.
+/// the face.
 private struct Hands: View {
     let now: Date
     let is24Hour: Bool
@@ -184,26 +246,57 @@ private struct Hands: View {
         let hour = ClockMath.fraction(of: now, is24Hour: is24Hour) * 360
         let minute = ClockMath.minuteFraction(of: now) * 360
         ZStack {
-            HandShape(length: 0.56, tail: 0.10, width: 0.052)
-                .fill(Palette.clockHand.gradient)
+            HandShape(length: 0.56, tail: 0.10, width: 0.055)
+                .fill(LinearGradient(colors: [Palette.clockHand.mix(with: .white, by: 0.12), Palette.clockHand], startPoint: .leading, endPoint: .trailing))
                 .plasticGrain(0.05)
                 .rotationEffect(.degrees(hour))
                 .shadow(color: .black.opacity(0.28), radius: radius * 0.012, x: radius * 0.012, y: radius * 0.024)
-            HandShape(length: 0.86, tail: 0.12, width: 0.036)
-                .fill(Palette.clockHand.gradient)
+            HandShape(length: 0.86, tail: 0.12, width: 0.038)
+                .fill(LinearGradient(colors: [Palette.clockHand.mix(with: .white, by: 0.12), Palette.clockHand], startPoint: .leading, endPoint: .trailing))
                 .plasticGrain(0.05)
                 .rotationEffect(.degrees(minute))
                 .shadow(color: .black.opacity(0.26), radius: radius * 0.016, x: radius * 0.016, y: radius * 0.032)
-            Circle()
-                .fill(
-                    RadialGradient(colors: [Palette.timerCream.mix(with: .white, by: 0.5), Palette.timerCream, Palette.timerPlate],
-                                   center: UnitPoint(x: 0.38, y: 0.32), startRadius: 0, endRadius: radius * 0.07)
-                )
-                .frame(width: radius * 0.13, height: radius * 0.13)
-                .shadow(color: .black.opacity(0.3), radius: radius * 0.012, x: radius * 0.01, y: radius * 0.02)
         }
         .frame(width: radius * 2, height: radius * 2)
         .accessibilityHidden(true)
+    }
+}
+
+/// The red-orange seconds hand: a fine needle with a round counterweight, highest
+/// above the face, so its shadow falls furthest.
+private struct SecondsHand: View {
+    let radius: CGFloat
+
+    var body: some View {
+        ZStack {
+            Capsule()
+                .fill(Palette.signal)
+                .frame(width: max(radius * 0.014, 1.4), height: radius * 1.06)
+                .offset(y: -radius * 0.37)
+            Circle()
+                .fill(Palette.signal)
+                .frame(width: radius * 0.085, height: radius * 0.085)
+                .offset(y: radius * 0.17)
+        }
+        .frame(width: radius * 2, height: radius * 2)
+        .shadow(color: .black.opacity(0.24), radius: radius * 0.016, x: radius * 0.022, y: radius * 0.04)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The cap over the pivot: red-orange, the seconds hand's own hub, with a gloss.
+private struct CenterCap: View {
+    let radius: CGFloat
+
+    var body: some View {
+        Circle()
+            .fill(
+                RadialGradient(colors: [Palette.signal.mix(with: .white, by: 0.45), Palette.signal],
+                               center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: radius * 0.05)
+            )
+            .frame(width: radius * 0.09, height: radius * 0.09)
+            .shadow(color: .black.opacity(0.3), radius: radius * 0.01, x: radius * 0.01, y: radius * 0.02)
+            .accessibilityHidden(true)
     }
 }
 
@@ -221,7 +314,7 @@ private struct HandShape: Shape {
         var p = Path()
         p.move(to: CGPoint(x: c.x - w, y: c.y + tail * r))
         p.addLine(to: CGPoint(x: c.x - w * 0.55, y: c.y - length * r))
-        p.addLine(to: CGPoint(x: c.x + w * 0.55, y: c.y - length * r))
+        p.addQuadCurve(to: CGPoint(x: c.x + w * 0.55, y: c.y - length * r), control: CGPoint(x: c.x, y: c.y - length * r - w))
         p.addLine(to: CGPoint(x: c.x + w, y: c.y + tail * r))
         p.closeSubpath()
         return p
@@ -229,8 +322,8 @@ private struct HandShape: Shape {
 }
 
 #Preview {
-    WallClock(now: .now, fast: FastStore.preview.active, is24Hour: false)
+    WallClock(now: .now, fast: FastStore.preview.active, is24Hour: false, secondsTick: 12)
         .frame(width: 300)
         .padding()
-        .background(Palette.body)
+        .background(Palette.plastic)
 }

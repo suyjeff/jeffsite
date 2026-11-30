@@ -30,6 +30,8 @@ final class ScrubRecognizer: UIGestureRecognizer {
     var onDialTap: (Int) -> Void = { _ in }
     /// The touch ended without ever becoming a swipe.
     var onTouchEndedWithoutSwipe: () -> Void = {}
+    /// Leave touches on the dial to another recognizer (the timer turns by angle).
+    var excludesDial = false
 
     /// Horizontal travel since the gesture began, in points.
     private(set) var translation: CGFloat = 0
@@ -58,6 +60,10 @@ final class ScrubRecognizer: UIGestureRecognizer {
         origin = touch.location(in: view)
         samples = [(touch.timestamp, origin.x)]
         let point = touch.location(in: nil)
+        if excludesDial, zones?.isOnDial(point) ?? false {
+            state = .failed
+            return
+        }
         isDirect = zones?.isDirect(point) ?? false
         if zones?.isOnDial(point) ?? false {
             caughtSpin = onDialTouchDown()
@@ -223,9 +229,11 @@ protocol TurnableDial: AnyObject {
 struct ScrubGesture<Dial: TurnableDial>: UIGestureRecognizerRepresentable {
     let dial: Dial
     let zones: TouchZones
+    var excludesDial = false
 
     func makeUIGestureRecognizer(context: Context) -> ScrubRecognizer {
         let recognizer = ScrubRecognizer()
+        recognizer.excludesDial = excludesDial
         let dial = dial
         recognizer.onDialTouchDown = { dial.touchDown() }
         recognizer.onDialTap = { side in dial.nudge(side) }
@@ -265,6 +273,9 @@ final class TouchZones {
     func isOnDial(_ point: CGPoint) -> Bool {
         windowFrame(of: dial)?.contains(point) ?? false
     }
+
+    /// The dial's frame in window coordinates, if it's on screen.
+    var dialFrame: CGRect? { windowFrame(of: dial) }
 
     /// -1 left of the index line, +1 right of it, nil off the dial.
     func dialSide(of point: CGPoint) -> Int? {

@@ -1,14 +1,18 @@
 import SwiftUI
 
-/// The fast sheet (owner's sketch): the scale sheet's anatomy around a kitchen
-/// timer. Liquid Glass close and a teal confirm; the timer; the same swipe hint;
-/// the same reading, in hours ("16:00 [hr]"); and one key, "notify", latched by
-/// default. Opened from + to start a fast, or from Fast home's dial to change the
-/// running one, where the dial shows the time left.
+/// The fast sheet (owner's sketch, round 5 notes): the scale sheet's anatomy
+/// around the kitchen timer, on glossy neutral plastic. Liquid Glass close and a
+/// teal confirm; the timer, large; the swipe hint; the reading, "16 [hr] 00 [min]";
+/// and one key, "notify", at the right, latched by default.
+///
+/// The dial turns under the finger by angle (`RotaryGesture`): put a finger
+/// anywhere on it and go round. Elsewhere on the sheet, the scale's hold-and-swipe
+/// turns it too. Opened from + to start a fast, or from Fast home's timer to
+/// change the running one, where the knob shows the time left.
 struct FastSheet: View {
     enum Mode: Equatable {
         case new
-        /// Editing the running fast; turning the timer to 0 ends it.
+        /// Changing the running fast; turning the timer to 0 ends it.
         case edit
     }
 
@@ -27,7 +31,7 @@ struct FastSheet: View {
     @State private var isCommitting = false
     @State private var pendingCommit: Task<Void, Never>?
     @State private var zones = TouchZones()
-    /// The timer is flying to Fast home: this copy steps aside.
+    /// The disc and knob are flying to Fast home: this copy steps aside.
     @State private var handedOff = false
 
     init(mode: Mode, hours: Double, notifies: Bool, onCommit: @escaping (_ hours: Double, _ notifies: Bool) -> Void) {
@@ -41,17 +45,19 @@ struct FastSheet: View {
     var body: some View {
         NavigationStack {
             ZStack(alignment: .top) {
+                // Behind everything: turning by angle on the dial, hold-and-swipe elsewhere.
                 Color.clear
                     .contentShape(Rectangle())
-                    .gesture(ScrubGesture(dial: dial, zones: zones))
+                    .gesture(ScrubGesture(dial: dial, zones: zones, excludesDial: true))
+                    .simultaneousGesture(RotaryGesture(dial: dial, zones: zones))
                     .accessibilityHidden(true)
 
                 VStack(spacing: 0) {
-                    LiveTimer(dial: dial, showsDisc: !handedOff)
+                    LiveTimer(dial: dial, showsRotor: !handedOff)
                         .background(ZoneProbe { zones.dial = $0 }.allowsHitTesting(false))
                         .background(ZoneProbe { flight.sourceView = $0 }.allowsHitTesting(false))
-                        .padding(.horizontal, 40)
-                        .padding(.top, 28)
+                        .padding(.horizontal, 22)
+                        .padding(.top, 12)
                         .allowsHitTesting(false)
                         .accessibilityElement()
                         .accessibilityLabel("Timer")
@@ -76,19 +82,23 @@ struct FastSheet: View {
 
                         ZStack {
                             if showsHint {
-                                SwipeHint(text: "Swipe to set the timer")
+                                SwipeHint(text: "Turn the dial to set the timer")
                                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
                             }
                         }
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .padding(.top, 14)
+                        .padding(.top, 10)
                         .allowsHitTesting(false)
                         .background(ZoneProbe { zones.hint = $0 }.allowsHitTesting(false))
                     }
                     .frame(maxHeight: .infinity)
 
-                    LatchKey(isOn: $notifies, legend: "notify", accessibilityLabel: "Notify when done")
-                        .padding(.bottom, 28)
+                    HStack {
+                        Spacer()
+                        LatchKey(isOn: $notifies, legend: "notify", accessibilityLabel: "Notify when done")
+                    }
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 28)
                 }
             }
             .containerBackground(.clear, for: .navigation)
@@ -97,7 +107,7 @@ struct FastSheet: View {
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .presentationBackground { LeatherSurface() }
+        .presentationBackground { PlasticSurface() }
         .interactiveDismissDisabled(dial.isHeld)
         .onDisappear { pendingCommit?.cancel() }
         .onChange(of: dial.completedScrubs) { old, new in
@@ -149,8 +159,8 @@ struct FastSheet: View {
         let hours = dial.hours
         onCommit(hours, notifies)
         Feedback.shared.commit()
-        // The sheet folds into its button while the timer itself flies to its place
-        // on Fast home (owner: "the dial itself should move seamlessly").
+        // The sheet goes while the turning part of the timer flies to its place on
+        // Fast home (owner: "the dial itself should move seamlessly").
         if hours > 0, !reduceMotion, flight.launch(hours: hours) {
             handedOff = true
         }
@@ -161,10 +171,10 @@ struct FastSheet: View {
 /// The timer, observed on its own so a detent redraws only the dial.
 private struct LiveTimer: View {
     let dial: TimerDialModel
-    let showsDisc: Bool
+    let showsRotor: Bool
 
     var body: some View {
-        TimerBody(hours: dial.position, showsDisc: showsDisc)
+        TimerDial(hours: dial.position, showsRotor: showsRotor)
     }
 }
 
@@ -172,7 +182,7 @@ private struct LiveTimerReadout: View {
     let dial: TimerDialModel
 
     var body: some View {
-        DialReadout(text: DurationFormat.clock(hours: dial.reading), value: dial.reading, unit: "hr")
+        TimeReadout(hours: dial.reading)
     }
 }
 

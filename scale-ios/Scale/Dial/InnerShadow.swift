@@ -28,8 +28,11 @@ private struct ShapeHole<S: Shape>: Shape {
     let outset: CGFloat
 
     func path(in rect: CGRect) -> Path {
-        var path = Path(rect.insetBy(dx: -outset, dy: -outset))
-        path.addPath(shape.path(in: rect))
+        let inner = shape.path(in: rect)
+        // Around the shape's own bounds, not just the frame: a housing drawn far
+        // above its frame would otherwise have that part filled with shadow.
+        var path = Path(rect.union(inner.boundingRect).insetBy(dx: -outset, dy: -outset))
+        path.addPath(inner)
         return path
     }
 }

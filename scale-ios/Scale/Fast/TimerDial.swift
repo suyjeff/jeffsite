@@ -1,65 +1,66 @@
 import SwiftUI
 
-/// The fasting timer, after the owner's kitchen timer: a cream dial printed 0–24
-/// hours in teal, turned by a raised teardrop knob. The index is fixed at the
-/// top; dial and knob turn together, so the knob points at the dial's 0 and the
-/// wedge from its tip round to the index is the time left. As a fast runs, the
-/// dial turns back toward 0, the way a wind-up timer runs down.
+/// The fasting timer, after the owner's kitchen timer: a cream face printed 0–24
+/// hours in green, which never moves; a raised disc in its middle; and on the
+/// disc a long fin of a knob whose tip points at the time set. Only the disc and
+/// knob turn (owner, round 5). As a fast runs, the knob turns back toward 0, the
+/// way a wind-up timer runs down.
 nonisolated enum TimerGeometry {
     static let degreesPerHour = 15.0
-    /// The dial's turn with `hours` under the index (counterclockwise, so later
-    /// hours come round to the top).
+
+    /// The knob's turn, clockwise from 0 at the top, with `hours` set.
     static func rotation(hours: Double) -> Double {
-        -hours * degreesPerHour * .pi / 180
+        hours * degreesPerHour * .pi / 180
     }
+
+    // Proportions of the reference, as fractions of the face's radius.
+    static let discRadius: CGFloat = 0.63
+    static let tickInner: CGFloat = 0.645
+    static let numeralRadius: CGFloat = 0.85
 }
 
-/// The part that turns: printed dial and knob. Shared by the sheet, where it sits
-/// in the timer's body, and Fast home, where it's set into the housing.
-struct TimerDisc: View {
-    /// Hours under the index, continuous.
+/// The whole timer. Shared by the fast sheet, where it turns, and Fast home,
+/// where it reads only.
+struct TimerDial: View {
+    /// Hours the knob points at, continuous.
     let hours: Double
+    /// False while the turning part is away on its flight to Fast home.
+    var showsRotor = true
 
     var body: some View {
-        let rotation = TimerGeometry.rotation(hours: hours)
         ZStack {
-            // The lit plastic stays put; only the print turns, as a cached layer.
-            DiscBase()
-                .plasticGrain(0.022)
-                .shadow(color: .black.opacity(0.22), radius: 0.8, x: 0, y: 0.8)
-                .shadow(color: .black.opacity(0.16), radius: 5, x: 0, y: 4)
-            DiscPrint()
-                .rotationEffect(.radians(rotation))
-            Knob(rotation: rotation)
+            TimerFace()
+                .shadow(color: Palette.timerShade.opacity(0.22), radius: 1, x: 0, y: 1)
+                .shadow(color: Palette.timerShade.opacity(0.20), radius: 12, x: 0, y: 10)
+            TimerRotor(hours: hours)
+                .opacity(showsRotor ? 1 : 0)
         }
         .aspectRatio(1, contentMode: .fit)
         .accessibilityHidden(true)
     }
 }
 
-/// The dial's plastic: cream, lit from above, with a molded edge. Never turns.
-private struct DiscBase: View {
+/// The part that turns: the raised disc and the knob. Drawn on its own for the
+/// flight from the sheet to Fast home.
+struct TimerRotor: View {
+    let hours: Double
+
     var body: some View {
-        Canvas { context, size in
-            let r = min(size.width, size.height) / 2
-            let c = CGPoint(x: size.width / 2, y: size.height / 2)
-            let disc = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
-            // A touch brighter at the top, cooler at the bottom.
-            context.fill(disc, with: .linearGradient(
-                Gradient(colors: [Palette.timerCream.mix(with: .white, by: 0.25), Palette.timerCream, Palette.timerPlate]),
-                startPoint: CGPoint(x: c.x, y: c.y - r), endPoint: CGPoint(x: c.x, y: c.y + r)
-            ))
-            // The molded edge catches the light along the top and falls off below.
-            context.stroke(disc, with: .linearGradient(
-                Gradient(colors: [.white.opacity(0.9), .white.opacity(0), .black.opacity(0.10)]),
-                startPoint: CGPoint(x: c.x, y: c.y - r), endPoint: CGPoint(x: c.x, y: c.y + r)
-            ), lineWidth: 1)
+        ZStack {
+            CenterDisc()
+                .scaleEffect(TimerGeometry.discRadius)
+            Knob(rotation: TimerGeometry.rotation(hours: hours))
         }
+        .aspectRatio(1, contentMode: .fit)
     }
 }
 
-/// The print on the dial, drawn at rest (0 at the top); `TimerDisc` turns it.
-private struct DiscPrint: View {
+// MARK: - Face
+
+/// The fixed, printed face: cream plastic lit from above, a rim that catches the
+/// light, ticks every quarter hour on a ring just outside the disc, and upright
+/// numerals every two hours with "0 ▶" at the top.
+private struct TimerFace: View {
     var body: some View {
         Canvas { context, size in
             Self.draw(in: &context, size: size)
@@ -68,57 +69,119 @@ private struct DiscPrint: View {
 
     static func draw(in context: inout GraphicsContext, size: CGSize) {
         let r = min(size.width, size.height) / 2
-        var layer = context
-        layer.translateBy(x: size.width / 2, y: size.height / 2)
+        let c = CGPoint(x: size.width / 2, y: size.height / 2)
+        let face = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+        let cream = Palette.timerCream
+
+        // Glossy cream, brightest where the light lands (upper left), falling off below.
+        context.fill(face, with: .radialGradient(
+            Gradient(stops: [
+                .init(color: cream.mix(with: .white, by: 0.42), location: 0),
+                .init(color: cream.mix(with: .white, by: 0.12), location: 0.45),
+                .init(color: cream, location: 0.8),
+                .init(color: cream.mix(with: Palette.timerShade, by: 0.1), location: 1),
+            ]),
+            center: CGPoint(x: c.x - r * 0.25, y: c.y - r * 0.35), startRadius: 0, endRadius: r * 1.45
+        ))
+        // The rim rolls over: lit along the top left, shaded along the bottom right.
+        context.stroke(
+            Path(ellipseIn: CGRect(x: c.x - r + 0.8, y: c.y - r + 0.8, width: 2 * r - 1.6, height: 2 * r - 1.6)),
+            with: .linearGradient(
+                Gradient(colors: [.white.opacity(0.95), .white.opacity(0), Palette.timerShade.opacity(0.25)]),
+                startPoint: CGPoint(x: c.x - r * 0.7, y: c.y - r * 0.7),
+                endPoint: CGPoint(x: c.x + r * 0.7, y: c.y + r * 0.7)
+            ),
+            lineWidth: 1.6
+        )
+
         let s = r / 150
         func point(_ degrees: Double, _ radius: CGFloat) -> CGPoint {
             let a = degrees * .pi / 180
-            return CGPoint(x: sin(a) * radius, y: -cos(a) * radius)
+            return CGPoint(x: c.x + sin(a) * radius, y: c.y - cos(a) * radius)
         }
-
-        // Ticks on an inner ring, numerals outside them, as on the reference.
-        var quarters = Path(), hours = Path(), numeralTicks = Path()
+        var quarters = Path(), hours = Path(), majors = Path()
+        let inner = r * TimerGeometry.tickInner
         for quarter in 0..<96 {
             let degrees = Double(quarter) * TimerGeometry.degreesPerHour / 4
             if quarter.isMultiple(of: 8) {
-                numeralTicks.move(to: point(degrees, r * 0.565))
-                numeralTicks.addLine(to: point(degrees, r * 0.695))
+                majors.move(to: point(degrees, inner))
+                majors.addLine(to: point(degrees, r * 0.735))
             } else if quarter.isMultiple(of: 4) {
-                hours.move(to: point(degrees, r * 0.585))
-                hours.addLine(to: point(degrees, r * 0.675))
+                hours.move(to: point(degrees, inner))
+                hours.addLine(to: point(degrees, r * 0.71))
             } else if r > 90 {
                 // Quarter hours only where there's room to tell them apart.
-                quarters.move(to: point(degrees, r * 0.605))
-                quarters.addLine(to: point(degrees, r * 0.655))
+                quarters.move(to: point(degrees, inner))
+                quarters.addLine(to: point(degrees, r * 0.685))
             }
         }
         let ink = Palette.timerInk
-        layer.stroke(quarters, with: .color(ink.opacity(0.55)), lineWidth: 1.1 * s)
-        layer.stroke(hours, with: .color(ink.opacity(0.9)), lineWidth: max(1.8 * s, 0.9))
-        layer.stroke(numeralTicks, with: .color(ink), style: StrokeStyle(lineWidth: max(2.6 * s, 1.2), lineCap: .round))
+        context.stroke(quarters, with: .color(ink.opacity(0.85)), lineWidth: max(1.0 * s, 0.6))
+        context.stroke(hours, with: .color(ink), lineWidth: max(1.8 * s, 0.9))
+        context.stroke(majors, with: .color(ink), lineWidth: max(2.6 * s, 1.2))
 
         // Never smaller than legible print, even on Fast home's small timer.
-        let size = max(19 * s, 8.5)
-        let font = Font.system(size: size, weight: .semibold, design: .rounded)
+        let size = max(18 * s, 8.5)
+        let font = Font.system(size: size, weight: .medium, design: .rounded)
         for hour in stride(from: 0, to: 24, by: 2) {
-            let at = point(Double(hour) * TimerGeometry.degreesPerHour, r * 0.83)
-            layer.draw(layer.resolve(Text(verbatim: "\(hour)").font(font).foregroundStyle(ink)), at: at, anchor: .center)
+            let at = point(Double(hour) * TimerGeometry.degreesPerHour, r * TimerGeometry.numeralRadius)
+            context.draw(context.resolve(Text(verbatim: "\(hour)").font(font).foregroundStyle(ink)), at: at, anchor: .center)
         }
-        // "0 ▶": the way the dial runs.
-        let zero = point(0, r * 0.83)
+        // "0 ▶": the way the knob is turned to set it.
+        let zero = point(0, r * TimerGeometry.numeralRadius)
         var arrow = Path()
-        arrow.move(to: CGPoint(x: zero.x + size * 0.47, y: zero.y - size * 0.26))
-        arrow.addLine(to: CGPoint(x: zero.x + size * 0.89, y: zero.y))
-        arrow.addLine(to: CGPoint(x: zero.x + size * 0.47, y: zero.y + size * 0.26))
+        arrow.move(to: CGPoint(x: zero.x + size * 0.5, y: zero.y - size * 0.3))
+        arrow.addLine(to: CGPoint(x: zero.x + size * 0.95, y: zero.y))
+        arrow.addLine(to: CGPoint(x: zero.x + size * 0.5, y: zero.y + size * 0.3))
         arrow.closeSubpath()
-        layer.fill(arrow, with: .color(ink))
+        context.fill(arrow, with: .color(ink))
+    }
+}
+
+// MARK: - Disc
+
+/// The raised disc the knob sits on: a slightly lighter cream, lifted off the face
+/// by a short warm shadow, with a molded edge lit at the top left. It's round, so
+/// turning it changes nothing you can see; the knob shows the turn.
+private struct CenterDisc: View {
+    var body: some View {
+        Circle()
+            .fill(
+                LinearGradient(
+                    colors: [
+                        Palette.timerDisc.mix(with: .white, by: 0.35),
+                        Palette.timerDisc,
+                        Palette.timerDisc.mix(with: Palette.timerShade, by: 0.06),
+                    ],
+                    startPoint: .top, endPoint: .bottom
+                )
+            )
+            .overlay {
+                Circle()
+                    .inset(by: 0.75)
+                    .stroke(
+                        LinearGradient(
+                            stops: [
+                                .init(color: .white.opacity(0.95), location: 0),
+                                .init(color: .white.opacity(0), location: 0.45),
+                                .init(color: Palette.timerShade.opacity(0), location: 0.6),
+                                .init(color: Palette.timerShade.opacity(0.3), location: 1),
+                            ],
+                            startPoint: .topLeading, endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1.5
+                    )
+            }
+            .shadow(color: Palette.timerShade.opacity(0.32), radius: 3, x: 0, y: 3)
     }
 }
 
 // MARK: - Knob
 
-/// The raised teardrop knob. Its outline turns with the dial; its light doesn't:
-/// the sheen stays put while the fin's two faces trade light and shade as it turns.
+/// The fin: narrow at its tip, swelling down to a round end beyond the center.
+/// Its outline turns; its light doesn't. Along its upper length a raised spine
+/// splits it into two faces, one turned toward the light and one away, which trade
+/// places as it turns. The gloss and the shadow stay fixed to the light.
 private struct Knob: View {
     let rotation: Double
 
@@ -126,225 +189,175 @@ private struct Knob: View {
     private static let light = CGVector(dx: -0.34, dy: -0.94)
 
     var body: some View {
-        let shape = KnobShape(rotation: rotation, half: nil)
-        let left = KnobShape(rotation: rotation, half: .left)
-        let right = KnobShape(rotation: rotation, half: .right)
-
+        let outline = KnobShape(rotation: rotation, part: .outline)
         GeometryReader { proxy in
             let d = min(proxy.size.width, proxy.size.height)
             ZStack {
-                shape.fill(Palette.timerCream)
-                left.fill(shade(for: -1))
-                right.fill(shade(for: 1))
-                // Specular sheen: on the knob's middle, nudged toward the light, and
-                // fixed to the light as the knob turns under it.
-                shape.fill(
-                    RadialGradient(
-                        colors: [.white.opacity(0.75), .white.opacity(0)],
-                        center: sheenCenter, startRadius: 0, endRadius: d * 0.2
+                outline.fill(
+                    LinearGradient(
+                        colors: [
+                            Palette.timerKnob.mix(with: .white, by: 0.4),
+                            Palette.timerKnob,
+                            Palette.timerKnob.mix(with: Palette.timerShade, by: 0.14),
+                        ],
+                        startPoint: .top, endPoint: .bottom
                     )
                 )
-                // The ridge down the fin's spine.
-                RidgeShape(rotation: rotation)
-                    .stroke(.white.opacity(0.55), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
-                    .blur(radius: 0.4)
-                // A molded edge: lit along the top, rolling into shade underneath.
-                shape.stroke(
-                    LinearGradient(colors: [.white.opacity(0.8), .black.opacity(0.16)], startPoint: .top, endPoint: .bottom),
-                    lineWidth: 0.8
+                // The two faces either side of the spine, softly divided.
+                ZStack {
+                    KnobShape(rotation: rotation, part: .face(-1)).fill(faceTone(-1))
+                    KnobShape(rotation: rotation, part: .face(1)).fill(faceTone(1))
+                }
+                .blur(radius: d * 0.008)
+                .clipShape(outline)
+                // The spine: a lit edge on the side facing the light, a soft crease on the other.
+                ZStack {
+                    KnobShape(rotation: rotation, part: .spine(-1))
+                        .stroke(edgeTone(-1), style: StrokeStyle(lineWidth: max(d * 0.005, 1), lineCap: .round))
+                    KnobShape(rotation: rotation, part: .spine(1))
+                        .stroke(edgeTone(1), style: StrokeStyle(lineWidth: max(d * 0.005, 1), lineCap: .round))
+                }
+                .blur(radius: d * 0.0022)
+                .clipShape(outline)
+                // The gloss: a bright spot where the light hits the spine, fixed to the light.
+                outline.fill(
+                    RadialGradient(
+                        colors: [.white.opacity(0.85), .white.opacity(0)],
+                        center: sheenCenter, startRadius: 0, endRadius: d * 0.1
+                    )
+                )
+                // The molded edge: lit along the top, rolling into shade underneath.
+                outline.stroke(
+                    LinearGradient(
+                        colors: [.white.opacity(0.85), .white.opacity(0.1), Palette.timerShade.opacity(0.35)],
+                        startPoint: .top, endPoint: .bottom
+                    ),
+                    lineWidth: max(d * 0.0035, 0.8)
                 )
             }
         }
         .compositingGroup()
-        .plasticGrain(0.02)
-        .shadow(color: .black.opacity(0.22), radius: 1.2, x: 0, y: 1.5)
-        .shadow(color: .black.opacity(0.20), radius: 7, x: 0, y: 7)
+        // Cast down and to the right, away from the light, onto the disc.
+        .shadow(color: Palette.timerShade.opacity(0.30), radius: 1, x: 0.5, y: 1.5)
+        .shadow(color: Palette.timerShade.opacity(0.30), radius: 6, x: 4, y: 8)
     }
 
-    /// The knob's middle (a little above the dial's center, turned with it),
-    /// moved toward the light, as a unit point of the dial's square.
+    /// How a face of the fin, on `side` of the spine, is lit: its normal turned
+    /// with the knob, against the light (-1…1).
+    private func lit(_ side: Double) -> Double {
+        side * cos(rotation) * Self.light.dx + side * sin(rotation) * Self.light.dy
+    }
+
+    private func faceTone(_ side: Double) -> Color {
+        let l = lit(side)
+        return l >= 0 ? .white.opacity(0.30 * l) : Palette.timerShade.opacity(0.16 * -l)
+    }
+
+    private func edgeTone(_ side: Double) -> Color {
+        lit(side) >= 0 ? .white.opacity(0.9) : Palette.timerShade.opacity(0.24)
+    }
+
+    /// A third of the way down the spine, nudged toward the light; a unit point
+    /// of the dial's square.
     private var sheenCenter: UnitPoint {
-        let mx = -sin(rotation) * -0.12  // (0, -0.12) turned by `rotation`
-        let my = cos(rotation) * -0.12
-        return UnitPoint(x: 0.5 + (mx - 0.07) / 2, y: 0.5 + (my - 0.09) / 2)
-    }
-
-    /// How much one face of the fin is lit: its normal turned with the knob,
-    /// against the light. Lit faces brighten a little, faces turned away darken.
-    private func shade(for side: Double) -> Color {
-        let nx = side * cos(rotation)
-        let ny = side * sin(rotation)
-        let lit = nx * Self.light.dx + ny * Self.light.dy  // -1…1
-        return lit >= 0 ? Color.white.opacity(0.22 * lit) : Color.black.opacity(0.10 * -lit)
+        let along: CGFloat = -0.28  // (0, along) on the knob, turned with it
+        let x = -sin(rotation) * along
+        let y = cos(rotation) * along
+        return UnitPoint(x: 0.5 + (x - 0.05) / 2, y: 0.5 + (y - 0.05) / 2)
     }
 }
 
-/// The knob's outline in the dial's space (radius 1 = the dial's edge): a tip at
-/// the top running into a round bulb below the center, turned by `rotation`.
+/// The knob and its parts, in the face's space (radius 1 = the face's edge),
+/// turned by `rotation`. From the reference: the tip just inside the numerals,
+/// the round end as far below the center, the widest point well below it.
 private struct KnobShape: Shape {
-    enum Half { case left, right }
+    enum Part {
+        case outline
+        /// The face on one side of the spine, over the upper part of the fin.
+        case face(Double)
+        /// One edge of the spine.
+        case spine(Double)
+    }
 
     var rotation: Double
-    let half: Half?
+    let part: Part
 
     var animatableData: Double {
         get { rotation }
         set { rotation = newValue }
     }
 
-    static let tip = CGPoint(x: 0, y: -0.64)
-    static let bulb = CGPoint(x: 0, y: 0.15)
-    static let bulbRadius: CGFloat = 0.29
+    static let tip: CGFloat = -0.775
+    static let bulb: CGFloat = 0.505
+    static let bulbRadius: CGFloat = 0.25
+    /// The sides bow out past straight, like the molded fin.
+    static let swell: CGFloat = 0.11
+    /// The spine runs from the tip to here, widest about a third of the way down.
+    static let spineEnd: CGFloat = 0.2
+    static let spineWidth: CGFloat = 0.09
 
     func path(in rect: CGRect) -> Path {
         let r = min(rect.width, rect.height) / 2
-        let c = CGPoint(x: rect.midX, y: rect.midY)
-        let rb = Self.bulbRadius
-        let distance = Self.bulb.y - Self.tip.y
-        let theta = acos(rb / distance)
-        // Tangent points where the sides meet the bulb, as angles on the bulb.
-        let rightAngle = atan2(-cos(theta), sin(theta))
-        let leftAngle = atan2(-cos(theta), -sin(theta)) + 2 * .pi
-        let bottom = CGFloat.pi / 2
-
-        func bulbPoint(_ a: CGFloat) -> CGPoint {
-            CGPoint(x: Self.bulb.x + rb * cos(a), y: Self.bulb.y + rb * sin(a))
-        }
-
-        let swell: CGFloat = 0.035  // the sides bow out a little, like a molded fin
-        /// A point `t` of the way from the tip to `end` along the straight side,
-        /// pushed out by `bow`. At t = 0.67 with no bow it lies on the bulb's tangent,
-        /// so the side meets the bulb without a shoulder.
-        func side(_ end: CGPoint, _ t: CGFloat, _ bow: CGFloat) -> CGPoint {
-            CGPoint(x: end.x * t + bow, y: Self.tip.y + (end.y - Self.tip.y) * t)
-        }
-
         var p = Path()
-        switch half {
-        case nil:
-            p.move(to: Self.tip)
-            let rightStart = bulbPoint(rightAngle)
-            p.addCurve(to: rightStart, control1: side(rightStart, 0.33, swell), control2: side(rightStart, 0.67, 0))
-            for step in 1...32 {
-                p.addLine(to: bulbPoint(rightAngle + (leftAngle - rightAngle) * CGFloat(step) / 32))
-            }
-            let leftEnd = bulbPoint(leftAngle)
-            p.addCurve(to: Self.tip, control1: side(leftEnd, 0.67, 0), control2: side(leftEnd, 0.33, -swell))
-        case .right:
-            p.move(to: Self.tip)
-            let rightStart = bulbPoint(rightAngle)
-            p.addCurve(to: rightStart, control1: side(rightStart, 0.33, swell), control2: side(rightStart, 0.67, 0))
-            for step in 1...16 {
-                p.addLine(to: bulbPoint(rightAngle + (bottom - rightAngle) * CGFloat(step) / 16))
-            }
-        case .left:
-            p.move(to: Self.tip)
-            let leftEnd = bulbPoint(leftAngle)
-            p.addCurve(to: leftEnd, control1: side(leftEnd, 0.33, -swell), control2: side(leftEnd, 0.67, 0))
-            for step in 1...16 {
-                p.addLine(to: bulbPoint(leftAngle + (bottom - leftAngle) * CGFloat(step) / 16))
+        switch part {
+        case .outline:
+            p = Self.outline()
+        case let .face(side):
+            p.addRect(CGRect(x: side < 0 ? -0.5 : 0, y: Self.tip - 0.1, width: 0.5, height: Self.spineEnd + 0.15 - Self.tip))
+        case let .spine(side):
+            let steps = 20
+            p.move(to: CGPoint(x: 0, y: Self.tip + 0.01))
+            for i in 1...steps {
+                let t = CGFloat(i) / CGFloat(steps)
+                let y = Self.tip + (Self.spineEnd - Self.tip) * t
+                // Opens quickly from the tip, then closes back into the fin's surface.
+                let closing = max(t - 0.75, 0) / 0.25
+                let w = Self.spineWidth * sin(.pi * min(t * 0.62, 1)) * (1 - closing * closing)
+                p.addLine(to: CGPoint(x: CGFloat(side) * w, y: y))
             }
         }
-        p.closeSubpath()
-
-        let transform = CGAffineTransform(translationX: c.x, y: c.y)
+        let transform = CGAffineTransform(translationX: rect.midX, y: rect.midY)
             .rotated(by: rotation)
             .scaledBy(x: r, y: r)
         return p.applying(transform)
     }
-}
 
-/// The fin's spine, from the tip down to the bulb's crown.
-private struct RidgeShape: Shape {
-    var rotation: Double
+    private static func outline() -> Path {
+        let distance = bulb - tip
+        let theta = acos(bulbRadius / distance)
+        // Where the sides meet the round end, as angles on it (y down from +x).
+        let right = atan2(-cos(theta), sin(theta))
+        let left = atan2(-cos(theta), -sin(theta)) + 2 * .pi
+        func end(_ a: CGFloat) -> CGPoint {
+            CGPoint(x: bulbRadius * cos(a), y: bulb + bulbRadius * sin(a))
+        }
+        /// A point `t` of the way down a straight side to `to`, pushed out by `bow`.
+        /// At t = 0.67 with no bow it's on the round end's tangent: no shoulder.
+        func side(_ to: CGPoint, _ t: CGFloat, _ bow: CGFloat) -> CGPoint {
+            CGPoint(x: to.x * t + bow, y: tip + (to.y - tip) * t)
+        }
 
-    var animatableData: Double {
-        get { rotation }
-        set { rotation = newValue }
-    }
-
-    func path(in rect: CGRect) -> Path {
-        let r = min(rect.width, rect.height) / 2
+        let rightStart = end(right)
+        let leftEnd = end(left)
         var p = Path()
-        p.move(to: CGPoint(x: 0, y: KnobShape.tip.y + 0.06))
-        p.addLine(to: CGPoint(x: 0, y: KnobShape.bulb.y - 0.02))
-        return p.applying(
-            CGAffineTransform(translationX: rect.midX, y: rect.midY).rotated(by: rotation).scaledBy(x: r, y: r)
-        )
-    }
-}
-
-// MARK: - Housings
-
-/// The timer on the fast sheet: the dial in a cream plate with a teal rim, like
-/// the reference, with the index fixed at the top.
-struct TimerBody: View {
-    let hours: Double
-    /// False while the dial is away on its flight to Fast home.
-    var showsDisc = true
-
-    /// The dial's inset from the body's edge, as a fraction of its side.
-    static let discInset: CGFloat = 0.085
-
-    var body: some View {
-        GeometryReader { proxy in
-            let side = min(proxy.size.width, proxy.size.height)
-            let rim = RoundedRectangle(cornerRadius: side * 0.30, style: .continuous)
-            let plate = RoundedRectangle(cornerRadius: side * 0.27, style: .continuous)
-            ZStack {
-                rim
-                    .fill(Palette.teal.raised())
-                    .overlay {
-                        LinearGradient(colors: [.white.opacity(0.18), .clear, .black.opacity(0.12)],
-                                       startPoint: .top, endPoint: .bottom)
-                            .clipShape(rim)
-                    }
-                    .plasticGrain(0.03)
-                    .restingShadow()
-                plate
-                    .fill(Palette.timerPlate.recessed())
-                    .plasticGrain(0.03)
-                    .padding(side * 0.035)
-                TimerIndex()
-                    .frame(width: side * 0.05, height: side * 0.035)
-                    .position(x: side / 2, y: side * 0.058)
-                TimerDisc(hours: hours)
-                    .padding(side * Self.discInset)
-                    .opacity(showsDisc ? 1 : 0)
-            }
-            .frame(width: side, height: side)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // A tip rounded off, not a needle.
+        p.move(to: CGPoint(x: -0.02, y: tip + 0.022))
+        p.addQuadCurve(to: CGPoint(x: 0.02, y: tip + 0.022), control: CGPoint(x: 0, y: tip))
+        p.addCurve(to: rightStart, control1: side(rightStart, 0.33, swell), control2: side(rightStart, 0.67, 0))
+        for i in 1...40 {
+            p.addLine(to: end(right + (left - right) * CGFloat(i) / 40))
         }
-        .aspectRatio(1, contentMode: .fit)
-    }
-}
-
-/// The fixed pointer above the dial: a small teal wedge pointing down.
-struct TimerIndex: View {
-    var body: some View {
-        Triangle()
-            .fill(Palette.teal)
-            .shadow(color: .black.opacity(0.18), radius: 0.5, x: 0, y: 0.6)
-            .accessibilityHidden(true)
-    }
-
-    private struct Triangle: Shape {
-        func path(in rect: CGRect) -> Path {
-            var p = Path()
-            p.move(to: CGPoint(x: rect.minX, y: rect.minY))
-            p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-            p.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
-            p.closeSubpath()
-            return p
-        }
+        p.addCurve(to: CGPoint(x: -0.02, y: tip + 0.022), control1: side(leftEnd, 0.67, 0), control2: side(leftEnd, 0.33, -swell))
+        p.closeSubpath()
+        return p
     }
 }
 
 #Preview {
     VStack(spacing: 30) {
-        TimerBody(hours: 16).frame(width: 300)
-        TimerDisc(hours: 6.5).frame(width: 130)
+        TimerDial(hours: 16).frame(width: 340)
+        TimerDial(hours: 6.5).frame(width: 126)
     }
     .padding()
-    .background(LeatherSurface())
+    .background(PlasticSurface())
 }

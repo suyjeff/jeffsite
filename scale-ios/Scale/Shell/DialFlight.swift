@@ -12,7 +12,7 @@ import UIKit
 @MainActor
 @Observable
 final class DialFlight {
-    /// The sheet's timer (its whole body; the dial is inset in it).
+    /// The sheet's timer.
     @ObservationIgnored weak var sourceView: UIView?
     /// Fast home's dial.
     @ObservationIgnored weak var targetView: UIView?
@@ -34,12 +34,9 @@ final class DialFlight {
               let targetWindow = target.window, source.window != nil,
               let scene = targetWindow.windowScene
         else { return false }
-        let body = source.convert(source.bounds, to: nil)
+        let from = source.convert(source.bounds, to: nil)
         let to = target.convert(target.bounds, to: nil)
         guard to.width > 0, targetWindow.bounds.intersects(to) else { return false }
-        // The dial sits inset in the timer's body by `TimerBody.discInset`.
-        let inset = min(body.width, body.height) * TimerBody.discInset
-        let from = body.insetBy(dx: inset, dy: inset)
 
         self.hours = hours
         size = from.size
@@ -76,12 +73,12 @@ final class DialFlight {
     }
 }
 
-/// What the flight window draws: only the dial, at the flight's frame.
+/// What the flight window draws: only the disc and knob, at the flight's frame.
 private struct FlightLayer: View {
     let flight: DialFlight
 
     var body: some View {
-        TimerDisc(hours: flight.hours)
+        TimerRotor(hours: flight.hours)
             .frame(width: flight.size.width, height: flight.size.height)
             .scaleEffect(flight.frame.width / max(flight.size.width, 1))
             .position(x: flight.frame.midX, y: flight.frame.midY)

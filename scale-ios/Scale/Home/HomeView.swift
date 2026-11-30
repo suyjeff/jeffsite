@@ -41,7 +41,6 @@ struct HomeView: View {
                 .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0), value: recent)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .tucksTabBar(app)
             .onScrollPhaseChange { _, phase in
                 if phase == .interacting { putFocusAway() }
             }
@@ -68,6 +67,9 @@ struct HomeView: View {
                 BlackMat()
                     .onTapGesture { putFocusAway() }
             }
+            // Things sit on the plastic itself: no bar backgrounds, no edge effects.
+            .scrollEdgeEffectHidden(true, for: .top)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             // History slides up from the bottom like any sheet (owner, round 3).

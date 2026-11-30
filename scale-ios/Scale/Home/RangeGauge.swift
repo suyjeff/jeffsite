@@ -372,7 +372,6 @@ private struct Lip: View {
                     .stroke(LinearGradient(colors: [.white, .white.opacity(0)], startPoint: .top, endPoint: .center), lineWidth: 1.5)
                     .blur(radius: 0.6)
             }
-            .plasticGrain(Housing.grain)
             // The foot: shade below and to the sides, no outline.
             .shadow(color: .black.opacity(0.10), radius: 5, x: 0, y: 3)
             .shadow(color: .black.opacity(0.05), radius: 1, x: 0, y: 1)

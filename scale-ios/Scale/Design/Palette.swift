@@ -7,6 +7,10 @@ nonisolated enum Palette {
     // Plastics, from the Figma shell (8:1024–8:1026).
     /// The housing. Figma "Raised lip" 0.955.
     static let body = Color(white: 0.955)
+    /// Glossy molded white plastic: a hair grayer than `body`, so its highlights read.
+    static let plastic = Color(white: 0.925)
+    /// The fast sheet's surface: the same plastic, warmed a touch toward the timer.
+    static let plasticNeutral = Color(red: 0.925, green: 0.918, blue: 0.900)
     /// The page behind the housing; a hair darker so the housing reads as an object on it.
     static let surround = Color(white: 0.935)
     /// The underside of the lip that the light doesn't reach. Figma "Lip underside" 0.79.
@@ -65,14 +69,18 @@ nonisolated enum Palette {
     // Fasting (owner, round 4: "a greener teal here as the accent"). White on
     // `teal` is 4.9:1, so the confirm check and the fast's + read like Log does.
     static let teal = Color(red: 0.04, green: 0.50, blue: 0.43)
-    /// The kitchen timer's plastics: a warm cream dial and knob in a teal rim.
-    static let timerCream = Color(red: 0.955, green: 0.935, blue: 0.865)
-    static let timerPlate = Color(red: 0.925, green: 0.905, blue: 0.835)
-    /// Print on the cream dial: the rim's teal, deep enough to read (5.0:1).
-    static let timerInk = Color(red: 0.03, green: 0.42, blue: 0.36)
+    /// The kitchen timer's cream plastics, sampled from the owner's photo: the
+    /// printed face, the raised disc the knob sits on, and the knob.
+    static let timerCream = Color(red: 0.950, green: 0.895, blue: 0.755)
+    static let timerDisc = Color(red: 0.965, green: 0.915, blue: 0.785)
+    static let timerKnob = Color(red: 0.962, green: 0.912, blue: 0.778)
+    /// The cream's own shadow color: warm, never gray.
+    static let timerShade = Color(red: 0.36, green: 0.28, blue: 0.10)
+    /// Print on the cream: the reference's green, leaned toward the app's teal (5.6:1).
+    static let timerInk = Color(red: 0.17, green: 0.42, blue: 0.31)
     /// The wall clock's face, and the shades of a running fast on it: the part
     /// already done is a faint teal, the part still to go a step darker.
-    static let clockFace = Color(white: 0.975)
+    static let clockFace = Color(red: 0.984, green: 0.972, blue: 0.940)
     static let fastDone = teal.opacity(0.11)
     static let fastLeft = teal.opacity(0.24)
     static let clockHand = Color(white: 0.22)

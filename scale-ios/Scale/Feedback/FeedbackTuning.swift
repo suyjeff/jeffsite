@@ -7,10 +7,22 @@ nonisolated enum FeedbackTuning {
     /// in a tick, and it keeps the player count small (3 weights × 6 × 2 = 36).
     static let tickLevels = 6
 
-    /// How long a press on + takes to arm its menu, and how long its swell builds.
-    /// A little longer than the scale's hold (0.16 s), shorter than the system's
-    /// 0.5 s, so it never feels like waiting.
-    static let chargeDuration: TimeInterval = 0.34
+    /// A fast starting: a run of quick ticks, slowing as it goes, like a wind-up
+    /// timer let go. The clock's shading sweeps in over the same time.
+    static let windUpDuration: TimeInterval = 0.85
+    static let windUpTicks = 17
+
+    /// When each wind-up tick lands: 30 ms apart at first, easing out to 75 ms.
+    static func windUpTimes() -> [TimeInterval] {
+        var times: [TimeInterval] = []
+        var t = 0.0
+        for i in 0..<windUpTicks {
+            times.append(t)
+            let progress = Double(i) / Double(windUpTicks - 1)
+            t += 0.03 + 0.045 * progress * progress
+        }
+        return times
+    }
 
     /// Two pitch variants alternate so a run of identical ticks never sounds
     /// like a sample loop. ±0.03 is below conscious pitch perception for a

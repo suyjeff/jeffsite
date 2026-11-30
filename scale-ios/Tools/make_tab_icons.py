@@ -1,55 +1,71 @@
-import math
-SW=1.75
-def svg(body): return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">{body}</svg>'
+import math, sys
+G=28
+SW=2.1
+def svg(body): return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {G} {G}" width="{G}" height="{G}">{body}</svg>'
 def rr(x0,y0,x1,y1,r):
     return f'M{x0+r} {y0}H{x1-r}A{r} {r} 0 0 1 {x1} {y0+r}V{y1-r}A{r} {r} 0 0 1 {x1-r} {y1}H{x0+r}A{r} {r} 0 0 1 {x0} {y1-r}V{y0+r}A{r} {r} 0 0 1 {x0+r} {y0}Z'
-def knob(cx,tip,bulb,r,rot=0,oy=None):
-    L=bulb-tip; th=math.acos(r/L)
-    pts=[(cx,tip),(cx+r*math.sin(th),bulb-r*math.cos(th)),(cx-r*math.sin(th),bulb-r*math.cos(th))]
-    if rot:
-        a=math.radians(rot); c,s_=math.cos(a),math.sin(a)
-        pts=[(cx+(x-cx)*c-(y-oy)*s_, oy+(x-cx)*s_+(y-oy)*c) for x,y in pts]
-    (tx,ty),(rx,ry),(lx,ly)=pts
-    return f'M{tx:.3f} {ty:.3f}L{rx:.3f} {ry:.3f}A{r} {r} 0 1 1 {lx:.3f} {ly:.3f}Z'
+def circ(cx,cy,r):
+    return f'M{cx} {cy-r}A{r} {r} 0 1 1 {cx} {cy+r}A{r} {r} 0 1 1 {cx} {cy-r}Z'
+def fin(cx,cy,tip,bulb,br,rot,swell=0.0):
+    # fin pointing up from (cx,cy) frame; tip/bulb are offsets along axis; rotate by rot deg
+    L=bulb-tip; th=math.acos(br/L)
+    a=math.radians(rot); c,s=math.cos(a),math.sin(a)
+    def P(x,y): return (cx+x*c-y*s, cy+x*s+y*c)
+    T=P(0,tip); R=P(br*math.sin(th), bulb-br*math.cos(th)); Lp=P(-br*math.sin(th), bulb-br*math.cos(th))
+    # rounded tip
+    t1=P(-0.45,tip+0.7); t2=P(0.45,tip+0.7)
+    return f'M{t1[0]:.3f} {t1[1]:.3f}Q{T[0]:.3f} {T[1]:.3f} {t2[0]:.3f} {t2[1]:.3f}L{R[0]:.3f} {R[1]:.3f}A{br} {br} 0 1 1 {Lp[0]:.3f} {Lp[1]:.3f}Z'
+
 def scale(fill):
+    body=rr(3.5,3.5,24.5,24.5,7)
+    # window dome: center (14,13.2) r 6.2, flat bottom
     if fill:
-        sq=rr(3,3,21,21,5.5); dome='M6.9 11.6A5.1 5.1 0 0 1 17.1 11.6Z'
-        needle='M11.3 11.6V7.6A0.7 0.7 0 0 1 12.7 7.6V11.6Z'
-        return svg(f'<path fill="#000" fill-rule="evenodd" d="{sq} {dome} {needle}"/>')
+        dome='M7.6 13.4A6.4 6.4 0 0 1 20.4 13.4Q20.4 14.6 19.2 14.6H8.8Q7.6 14.6 7.6 13.4Z'
+        needle=f'M13.1 14.6V10.4A0.9 0.9 0 0 1 14.9 10.4V14.6Z'
+        feet=''
+        return svg(f'<path fill="#000" fill-rule="evenodd" d="{body} {dome} {needle}"/>')
     h=SW/2
-    return svg(f'<path fill="none" stroke="#000" stroke-width="{SW}" d="{rr(3+h,3+h,21-h,21-h,5.5-h)}"/>'
-               f'<path fill="none" stroke="#000" stroke-width="{SW}" stroke-linejoin="round" d="M7.4 11.6A4.6 4.6 0 0 1 16.6 11.6Z"/>'
-               f'<path stroke="#000" stroke-width="{SW}" stroke-linecap="round" d="M12 11.2V8.6"/>')
+    return svg(f'<path fill="none" stroke="#000" stroke-width="{SW}" d="{rr(3.5+h,3.5+h,24.5-h,24.5-h,7-h)}"/>'
+               f'<path fill="none" stroke="#000" stroke-width="{SW}" stroke-linejoin="round" d="M8.4 13.6A5.6 5.6 0 0 1 19.6 13.6Z"/>'
+               f'<path stroke="#000" stroke-width="{SW}" stroke-linecap="round" d="M14 13.2V10.6"/>')
 def fast(fill):
-    # A wind-up timer: round body, a winding nub on top, the knob turned to a setting.
-    cy=13.2; R=8.55; rot=38
-    nub=rr(10.2,1.6,13.8,3.3,0.85)
+    cy=15.2; R=9.6
+    crown=rr(11.6,2.2,16.4,4.6,1.2)
+    stem='M13.2 4.4H14.8V6H13.2Z'
     if fill:
-        circ=f'M12 {cy-R}A{R} {R} 0 1 1 12 {cy+R}A{R} {R} 0 1 1 12 {cy-R}Z'
-        k=knob(12,cy-6.0,cy+1.7,2.75,rot,cy)
-        return svg(f'<path fill="#000" d="{nub}"/><path fill="#000" fill-rule="evenodd" d="{circ} {k}"/>')
-    k=knob(12,cy-5.3,cy+1.5,2.35)
-    return svg(f'<path fill="#000" d="{nub}"/><circle cx="12" cy="{cy}" r="{R-SW/2}" fill="none" stroke="#000" stroke-width="{SW}"/>'
-               f'<path fill="none" stroke="#000" stroke-width="{SW}" stroke-linejoin="round" transform="rotate({rot} 12 {cy})" d="{k}"/>')
+        k=fin(14,cy,-6.4,1.9,2.9,40)
+        return svg(f'<path fill="#000" d="{crown}"/><path fill="#000" d="{stem}"/><path fill="#000" fill-rule="evenodd" d="{circ(14,cy,R)} {k}"/>')
+    k=fin(14,cy,-5.4,1.5,2.35,40)
+    return svg(f'<path fill="#000" d="{crown}"/><path fill="#000" d="{stem}"/><circle cx="14" cy="{cy}" r="{R-SW/2}" fill="none" stroke="#000" stroke-width="{SW}"/>'
+               f'<path fill="none" stroke="#000" stroke-width="{SW*0.95}" stroke-linejoin="round" d="{k}"/>')
 def log(fill):
+    page=rr(5,3,23,25,5)
+    ys=(9.6,14,18.4)
     if fill:
-        lines=''.join(f'M8.7 {y-0.8}H15.3A0.8 0.8 0 0 1 15.3 {y+0.8}H8.7A0.8 0.8 0 0 1 8.7 {y-0.8}Z' for y in (8,12,16))
-        return svg(f'<path fill="#000" fill-rule="evenodd" d="{rr(4.5,2.5,19.5,21.5,3.6)} {lines}"/>')
+        ko=''.join(circ(10.4,y,1.25)+' '+f'M13.5 {y-0.95}H18.6A0.95 0.95 0 0 1 18.6 {y+0.95}H13.5A0.95 0.95 0 0 1 13.5 {y-0.95}Z ' for y in ys)
+        return svg(f'<path fill="#000" fill-rule="evenodd" d="{page} {ko}"/>')
     h=SW/2
-    return svg(f'<path fill="none" stroke="#000" stroke-width="{SW}" d="{rr(4.5+h,2.5+h,19.5-h,21.5-h,3.6-h)}"/>'
-               + ''.join(f'<path stroke="#000" stroke-width="{SW}" stroke-linecap="round" d="M9 {y}H15"/>' for y in (8.25,12,15.75)))
+    lines=''.join(f'<circle cx="10.6" cy="{y}" r="1.3" fill="#000"/><path stroke="#000" stroke-width="{SW}" stroke-linecap="round" d="M13.9 {y}H18.4"/>' for y in ys)
+    return svg(f'<path fill="none" stroke="#000" stroke-width="{SW}" d="{rr(5+h,3+h,23-h,25-h,5-h)}"/>{lines}')
+def plus():
+    return svg('<path stroke="#D5422A" stroke-width="3.2" stroke-linecap="round" d="M14 6.5V21.5M6.5 14H21.5"/>')
 for n,f in [('scale',scale),('fast',fast),('log',log)]:
     open(f'{n}.svg','w').write(f(False)); open(f'{n}.fill.svg','w').write(f(True))
-html='<html><body style="margin:0;background:#e9e9ec;font-family:-apple-system"><div style="display:flex;gap:30px;padding:24px;align-items:center">'
+open('plus.svg','w').write(plus())
+def img(n,c,op,sz=28): return f'<img src="{n}.svg" style="width:{sz}px;height:{sz}px;filter:{c};opacity:{op}">'
+white='invert(1)'; orange='invert(33%) sepia(80%) saturate(2600%) hue-rotate(352deg) brightness(92%)'
+html='<html><body style="margin:0;background:#0d0d0d;font-family:-apple-system;color:#aaa">'
+html+='<div style="display:flex;gap:26px;padding:20px;background:#eee">'
 for n in ['scale','fast','log']:
     for v in ['','.fill']:
-        html+=f'<div style="text-align:center"><img src="{n}{v}.svg" style="width:26px;height:26px"><br><img src="{n}{v}.svg" style="width:110px;height:110px;margin-top:10px"></div>'
+        html+=f'<div>{img(n+v,"none",1,28)}<br>{img(n+v,"none",1,96)}</div>'
 html+='</div>'
 for sel in range(3):
-    html+='<div style="margin:10px 24px;display:inline-flex;gap:0;padding:6px;border-radius:40px;background:rgba(255,255,255,.85);box-shadow:0 6px 20px rgba(0,0,0,.12)">'
+    html+='<div style="display:flex;align-items:center;gap:10px;margin:14px 20px"><div style="display:inline-flex;padding:5px;border-radius:40px;background:rgba(60,60,64,.85);box-shadow:inset 0 0.5px 0 rgba(255,255,255,.25)">'
     for i,n in enumerate(['scale','fast','log']):
         on=i==sel
-        html+=f'<div style="width:96px;height:50px;border-radius:30px;display:flex;align-items:center;justify-content:center;background:{"rgba(0,0,0,.07)" if on else "none"}"><img src="{n}{".fill" if on else ""}.svg" style="width:26px;height:26px;opacity:{1 if on else .7}"></div>'
-    html+='</div>'
+        label=['Scale','Fast','Log'][i]
+        html+=f'<div style="width:84px;height:54px;border-radius:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:{"rgba(255,255,255,.12)" if on else "none"}">{img(n+(".fill" if on else ""), orange if on else white, 1 if on else .85)}<span style="font-size:10px;font-weight:600;color:{"#e0583e" if on else "#ddd"}">{label}</span></div>'
+    html+=f'</div><div style="width:64px;height:64px;border-radius:32px;background:rgba(60,60,64,.85);display:flex;align-items:center;justify-content:center">{img("plus","none",1)}</div></div>'
 html+='</body></html>'
-open('icons.html','w').write(html)
+open('icons2.html','w').write(html)

@@ -16,8 +16,6 @@ enum Housing {
     static let bandDepth: CGFloat = 26
     /// Concave fillet radius: the whole strip of mat beside the arm.
     static var fillet: CGFloat { windowInset - side }
-    /// White plastic is grained a little more strongly than the gauge face.
-    static let grain = 0.055
 }
 
 /// The collar, in the coordinate space of the padded gauge container: full width,
@@ -72,24 +70,15 @@ struct HousingCollar: View {
             let band = Housing.top + Housing.bandDepth
             let leftArm = Housing.windowInset - Housing.side
             let rightArm = proxy.size.width - leftArm
-            shape
-                .fill(Palette.body.raised())
+            GlossyPlastic(shape: shape, glare: UnitPoint(x: 0.3, y: 0.05))
                 .overlay {
-                    // The arms roll away from the light toward the bottom; the fillets
-                    // face up into it and each holds a soft highlight.
+                    // The fillets face up into the light and each holds a highlight.
                     ZStack {
-                        LinearGradient(stops: [.init(color: .clear, location: 0.5),
-                                               .init(color: .black.opacity(0.04), location: 1)],
-                                       startPoint: .top, endPoint: .bottom)
-                        // Centered on the plastic where each fillet turns into its arm.
                         sheen.position(x: leftArm, y: band)
                         sheen.position(x: rightArm, y: band)
                     }
                     .clipShape(shape)
                 }
-                // The edges roll off slightly, so the white sheen has something to read against.
-                .innerShadow(shape, color: .black.opacity(0.08), radius: 3)
-                .plasticGrain(Housing.grain)
                 .restingShadow()
         }
         .allowsHitTesting(false)
