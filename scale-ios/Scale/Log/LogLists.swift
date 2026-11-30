@@ -149,10 +149,10 @@ struct LogList: View {
             if isEmpty {
                 switch kind {
                 case .weights:
-                    ContentUnavailableView("No weights yet", image: "tab.scale",
+                    ContentUnavailableView("No weights yet", systemImage: "scalemass",
                                            description: Text("Tap + on Scale to log your first weight."))
                 case .fasts:
-                    ContentUnavailableView("No fasts yet", image: "tab.fast",
+                    ContentUnavailableView("No fasts yet", systemImage: "stopwatch",
                                            description: Text("Tap + on Fast to start your first fast."))
                 }
             }
