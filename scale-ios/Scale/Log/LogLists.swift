@@ -31,6 +31,8 @@ struct LogView: View {
     var body: some View {
         NavigationStack {
             LogList(kind: kind)
+                // Each log keeps its own list (and scroll position starts fresh).
+                .id(kind)
                 .tucksTabBar(app)
                 .navigationTitle("Log")
                 .navigationBarTitleDisplayMode(.large)

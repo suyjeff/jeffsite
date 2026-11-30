@@ -73,6 +73,7 @@ struct LatchKey: View {
             UnitKey(label: accessibilityLabel, inputLabels: [accessibilityLabel, legend], hint: "", isLatched: isOn, latchesOnly: false) {
                 isOn.toggle()
             }
+            .accessibilityAddTraits(.isToggle)
             .padding(KeyMetrics.trayInset)
             .background {
                 RoundedRectangle(cornerRadius: KeyMetrics.trayRadius, style: .continuous)

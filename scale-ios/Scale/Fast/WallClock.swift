@@ -17,7 +17,9 @@ struct WallClock: View {
             let trim = d * 0.04
             ZStack {
                 ChromeTrim(width: trim)
-                ClockFace(now: now, fast: fast, is24Hour: is24Hour)
+                // The face only changes by the minute; the hands move every second.
+                ClockFace(now: Calendar.current.dateInterval(of: .minute, for: now)?.start ?? now,
+                          fast: fast, is24Hour: is24Hour)
                     .padding(trim)
                 Hands(now: now, is24Hour: is24Hour, radius: d / 2 - trim)
             }
@@ -90,11 +92,21 @@ private struct ClockFace: View {
             context.fill(face, with: .color(Palette.clockFace))
 
             if let fast, fast.end == nil {
-                let cycle: TimeInterval = (is24Hour ? 24 : 12) * 3600
-                // A fast longer than one turn of the dial shows its last turn.
-                let start = max(fast.start, fast.plannedEnd.addingTimeInterval(-cycle + 60))
-                wedge(&context, c, r, from: start, to: min(now, fast.plannedEnd), Palette.fastDone)
-                wedge(&context, c, r, from: max(now, start), to: fast.plannedEnd, Palette.fastLeft)
+                // Both shades meet at the hour hand. Within one turn of the dial, the
+                // time still to go comes first; what's done fills whatever is left.
+                let span: TimeInterval = (is24Hour ? 24 : 12) * 3600 - 60
+                let edge = min(now, fast.plannedEnd)
+                let leftEnd = min(fast.plannedEnd, edge.addingTimeInterval(span))
+                let doneStart = max(fast.start, edge.addingTimeInterval(-(span - leftEnd.timeIntervalSince(edge))))
+                wedge(&context, c, r, from: doneStart, to: edge, Palette.fastDone)
+                wedge(&context, c, r, from: edge, to: leftEnd, Palette.fastLeft)
+                // A fine teal arc along the rim marks the fast's extent, so it reads
+                // even where the faint shades sit close to white.
+                if leftEnd > doneStart {
+                    var rim = Path()
+                    rim.addArc(center: c, radius: r - 1.5, startAngle: angle(of: doneStart), endAngle: angle(of: leftEnd), clockwise: false)
+                    context.stroke(rim, with: .color(Palette.teal.opacity(0.7)), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                }
             }
 
             // The trim's shadow on the face, and a cool falloff toward the edge.

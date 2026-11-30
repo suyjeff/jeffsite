@@ -23,10 +23,13 @@ struct TimerDisc: View {
     var body: some View {
         let rotation = TimerGeometry.rotation(hours: hours)
         ZStack {
-            DiscFace(rotation: rotation)
+            // The lit plastic stays put; only the print turns, as a cached layer.
+            DiscBase()
                 .plasticGrain(0.022)
                 .shadow(color: .black.opacity(0.22), radius: 0.8, x: 0, y: 0.8)
                 .shadow(color: .black.opacity(0.16), radius: 5, x: 0, y: 4)
+            DiscPrint()
+                .rotationEffect(.radians(rotation))
             Knob(rotation: rotation)
         }
         .aspectRatio(1, contentMode: .fit)
@@ -34,30 +37,39 @@ struct TimerDisc: View {
     }
 }
 
-/// The printed dial. Lighting is fixed to the room; the print turns.
-private struct DiscFace: View {
-    let rotation: Double
-
+/// The dial's plastic: cream, lit from above, with a molded edge. Never turns.
+private struct DiscBase: View {
     var body: some View {
         Canvas { context, size in
-            Self.draw(in: &context, size: size, rotation: rotation)
+            let r = min(size.width, size.height) / 2
+            let c = CGPoint(x: size.width / 2, y: size.height / 2)
+            let disc = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
+            // A touch brighter at the top, cooler at the bottom.
+            context.fill(disc, with: .linearGradient(
+                Gradient(colors: [Palette.timerCream.mix(with: .white, by: 0.25), Palette.timerCream, Palette.timerPlate]),
+                startPoint: CGPoint(x: c.x, y: c.y - r), endPoint: CGPoint(x: c.x, y: c.y + r)
+            ))
+            // The molded edge catches the light along the top and falls off below.
+            context.stroke(disc, with: .linearGradient(
+                Gradient(colors: [.white.opacity(0.9), .white.opacity(0), .black.opacity(0.10)]),
+                startPoint: CGPoint(x: c.x, y: c.y - r), endPoint: CGPoint(x: c.x, y: c.y + r)
+            ), lineWidth: 1)
+        }
+    }
+}
+
+/// The print on the dial, drawn at rest (0 at the top); `TimerDisc` turns it.
+private struct DiscPrint: View {
+    var body: some View {
+        Canvas { context, size in
+            Self.draw(in: &context, size: size)
         }
     }
 
-    static func draw(in context: inout GraphicsContext, size: CGSize, rotation: Double) {
+    static func draw(in context: inout GraphicsContext, size: CGSize) {
         let r = min(size.width, size.height) / 2
-        let c = CGPoint(x: size.width / 2, y: size.height / 2)
-        let disc = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
-
-        // Cream plastic, lit from above: a touch brighter at the top, cooler at the bottom.
-        context.fill(disc, with: .linearGradient(
-            Gradient(colors: [Palette.timerCream.mix(with: .white, by: 0.25), Palette.timerCream, Palette.timerPlate]),
-            startPoint: CGPoint(x: c.x, y: c.y - r), endPoint: CGPoint(x: c.x, y: c.y + r)
-        ))
-
         var layer = context
-        layer.translateBy(x: c.x, y: c.y)
-        layer.rotate(by: .radians(rotation))
+        layer.translateBy(x: size.width / 2, y: size.height / 2)
         let s = r / 150
         func point(_ degrees: Double, _ radius: CGFloat) -> CGPoint {
             let a = degrees * .pi / 180
@@ -82,8 +94,8 @@ private struct DiscFace: View {
         }
         let ink = Palette.timerInk
         layer.stroke(quarters, with: .color(ink.opacity(0.55)), lineWidth: 1.1 * s)
-        layer.stroke(hours, with: .color(ink.opacity(0.9)), lineWidth: 1.8 * s)
-        layer.stroke(numeralTicks, with: .color(ink), style: StrokeStyle(lineWidth: 2.6 * s, lineCap: .round))
+        layer.stroke(hours, with: .color(ink.opacity(0.9)), lineWidth: max(1.8 * s, 0.9))
+        layer.stroke(numeralTicks, with: .color(ink), style: StrokeStyle(lineWidth: max(2.6 * s, 1.2), lineCap: .round))
 
         // Never smaller than legible print, even on Fast home's small timer.
         let size = max(19 * s, 8.5)
@@ -100,12 +112,6 @@ private struct DiscFace: View {
         arrow.addLine(to: CGPoint(x: zero.x + size * 0.47, y: zero.y + size * 0.26))
         arrow.closeSubpath()
         layer.fill(arrow, with: .color(ink))
-
-        // The molded edge catches the light along the top and falls off below.
-        context.stroke(disc, with: .linearGradient(
-            Gradient(colors: [.white.opacity(0.9), .white.opacity(0), .black.opacity(0.10)]),
-            startPoint: CGPoint(x: c.x, y: c.y - r), endPoint: CGPoint(x: c.x, y: c.y + r)
-        ), lineWidth: 1)
     }
 }
 
@@ -205,29 +211,36 @@ private struct KnobShape: Shape {
             CGPoint(x: Self.bulb.x + rb * cos(a), y: Self.bulb.y + rb * sin(a))
         }
 
-        var p = Path()
         let swell: CGFloat = 0.035  // the sides bow out a little, like a molded fin
+        /// A point `t` of the way from the tip to `end` along the straight side,
+        /// pushed out by `bow`. At t = 0.67 with no bow it lies on the bulb's tangent,
+        /// so the side meets the bulb without a shoulder.
+        func side(_ end: CGPoint, _ t: CGFloat, _ bow: CGFloat) -> CGPoint {
+            CGPoint(x: end.x * t + bow, y: Self.tip.y + (end.y - Self.tip.y) * t)
+        }
+
+        var p = Path()
         switch half {
         case nil:
             p.move(to: Self.tip)
             let rightStart = bulbPoint(rightAngle)
-            p.addQuadCurve(to: rightStart, control: CGPoint(x: rightStart.x / 2 + swell, y: (Self.tip.y + rightStart.y) / 2))
+            p.addCurve(to: rightStart, control1: side(rightStart, 0.33, swell), control2: side(rightStart, 0.67, 0))
             for step in 1...32 {
                 p.addLine(to: bulbPoint(rightAngle + (leftAngle - rightAngle) * CGFloat(step) / 32))
             }
             let leftEnd = bulbPoint(leftAngle)
-            p.addQuadCurve(to: Self.tip, control: CGPoint(x: leftEnd.x / 2 - swell, y: (Self.tip.y + leftEnd.y) / 2))
+            p.addCurve(to: Self.tip, control1: side(leftEnd, 0.67, 0), control2: side(leftEnd, 0.33, -swell))
         case .right:
             p.move(to: Self.tip)
             let rightStart = bulbPoint(rightAngle)
-            p.addQuadCurve(to: rightStart, control: CGPoint(x: rightStart.x / 2 + swell, y: (Self.tip.y + rightStart.y) / 2))
+            p.addCurve(to: rightStart, control1: side(rightStart, 0.33, swell), control2: side(rightStart, 0.67, 0))
             for step in 1...16 {
                 p.addLine(to: bulbPoint(rightAngle + (bottom - rightAngle) * CGFloat(step) / 16))
             }
         case .left:
             p.move(to: Self.tip)
             let leftEnd = bulbPoint(leftAngle)
-            p.addQuadCurve(to: leftEnd, control: CGPoint(x: leftEnd.x / 2 - swell, y: (Self.tip.y + leftEnd.y) / 2))
+            p.addCurve(to: leftEnd, control1: side(leftEnd, 0.33, -swell), control2: side(leftEnd, 0.67, 0))
             for step in 1...16 {
                 p.addLine(to: bulbPoint(leftAngle + (bottom - leftAngle) * CGFloat(step) / 16))
             }

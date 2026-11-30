@@ -25,6 +25,9 @@ nonisolated enum Palette {
     /// Secondary print: labels, timestamps, unit marks.
     static let inkSecondary = Color(red: 0.40, green: 0.40, blue: 0.42)  // ≥ 4.5:1 even on the darkest grain and leather crease
 
+    /// Small print on the home gauge's face, under its frosted cover (5.3:1).
+    static let gaugePrint = Color(white: 0.32)
+
     /// The one accent: Braun's knob orange pulled toward red. Darkened (same hue and
     /// saturation, HSV value 0.89×) from 0.937/0.290/0.161 so the white label on Log
     /// reaches 4.54:1, the WCAG minimum for 17 pt text.

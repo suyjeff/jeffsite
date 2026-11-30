@@ -17,13 +17,13 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $app.tab) {
             Tab(AppTab.scale.title, image: AppTab.scale.icon(selected: false), value: AppTab.scale) {
-                HomeView().tabContent()
+                HomeView().tabContent(.scale)
             }
             Tab(AppTab.fast.title, image: AppTab.fast.icon(selected: false), value: AppTab.fast) {
-                FastHome().tabContent()
+                FastHome().tabContent(.fast)
             }
             Tab(AppTab.log.title, image: AppTab.log.icon(selected: false), value: AppTab.log) {
-                LogView().tabContent()
+                LogView().tabContent(.log)
             }
         }
         .overlay(alignment: .bottom) {
@@ -69,18 +69,20 @@ struct RootView: View {
 }
 
 private struct TabContent: ViewModifier {
+    let tab: AppTab
+
     func body(content: Content) -> some View {
         content
             // The system bar is replaced by `GlassTabBar`; content keeps clear of it.
             .toolbarVisibility(.hidden, for: .tabBar)
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                Color.clear.frame(height: TabBarMetrics.contentInset).allowsHitTesting(false)
+                Color.clear.frame(height: TabBarMetrics.contentInset(for: tab)).allowsHitTesting(false)
             }
     }
 }
 
 extension View {
-    fileprivate func tabContent() -> some View { modifier(TabContent()) }
+    fileprivate func tabContent(_ tab: AppTab) -> some View { modifier(TabContent(tab: tab)) }
 }
 
 extension EnvironmentValues {

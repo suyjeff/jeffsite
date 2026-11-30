@@ -176,7 +176,7 @@ struct FastHousing: View {
             self.width = width
             // The clock leaves a generous plastic margin at its widest, like the
             // reference, and shrinks on short screens so the log still shows.
-            clock = min(width - 96, max(height * 0.40, 220), 320)
+            clock = min(width - 96, max(height * 0.44, 220), 320)
             dial = (clock * 0.44).rounded()
             clockCenter = 14 + clock / 2
             dialCenter = clockCenter + clock / 2 + 22 + dial / 2

@@ -18,6 +18,9 @@ final class DialFlight {
     @ObservationIgnored weak var targetView: UIView?
 
     private(set) var frame: CGRect = .zero
+    /// The copy is laid out once, at the sheet's size, and only scaled in flight, so
+    /// its drawing, shadows and grain aren't recomputed every frame.
+    private(set) var size: CGSize = .zero
     private(set) var hours: Double = 0
     /// Fast home hides its dial while the copy is in the air.
     private(set) var isFlying = false
@@ -39,6 +42,7 @@ final class DialFlight {
         let from = body.insetBy(dx: inset, dy: inset)
 
         self.hours = hours
+        size = from.size
         frame = from
         isFlying = true
 
@@ -55,7 +59,8 @@ final class DialFlight {
         Task { @MainActor in
             // Let the copy draw once at the start before it moves.
             try? await Task.sleep(for: .milliseconds(16))
-            withAnimation(.spring(duration: 0.6, bounce: 0.14)) {
+            // `.removed`: hand back only once the spring has fully settled.
+            withAnimation(.spring(duration: 0.6, bounce: 0.14), completionCriteria: .removed) {
                 self.frame = to
             } completion: {
                 self.land()
@@ -77,7 +82,8 @@ private struct FlightLayer: View {
 
     var body: some View {
         TimerDisc(hours: flight.hours)
-            .frame(width: flight.frame.width, height: flight.frame.height)
+            .frame(width: flight.size.width, height: flight.size.height)
+            .scaleEffect(flight.frame.width / max(flight.size.width, 1))
             .position(x: flight.frame.midX, y: flight.frame.midY)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .ignoresSafeArea()

@@ -179,7 +179,7 @@ struct RangeGauge: View {
             Text("No weights in the \(range.title.lowercased())")
                 .font(.caption2.weight(.medium))
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                .foregroundStyle(Palette.inkSecondary)
+                .foregroundStyle(Palette.gaugePrint)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
         } else if let focus, let parts = readoutParts(focus) {
@@ -275,7 +275,7 @@ struct RangeGauge: View {
                 scrubTicks = nil
                 scrubbedPastEnd = false
                 // Home again, and the touch puts a tapped label away: one motion.
-                withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0.18)) {
+                withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0)) {
                     scrub = 0
                     focus = nil
                 }
@@ -340,13 +340,13 @@ private struct GaugeChip: View {
         Text(text)
             .font(.caption2.weight(emphasized ? .semibold : .medium).monospacedDigit())
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-            .foregroundStyle(emphasized ? Palette.ink : Palette.inkSecondary)
+            .foregroundStyle(emphasized ? Palette.ink : Palette.gaugePrint)
             .lineLimit(1)
             .padding(.horizontal, 6)
             .frame(minHeight: 20)
             .background {
                 switch style {
-                case .outlined: shape.strokeBorder(Palette.inkSecondary.opacity(0.7), lineWidth: 1)
+                case .outlined: shape.strokeBorder(Palette.gaugePrint.opacity(0.7), lineWidth: 1)
                 case .filled: shape.fill(Palette.ink.opacity(0.07))
                 }
             }
