@@ -353,29 +353,41 @@ private struct GaugeChip: View {
     }
 }
 
-/// The raised plastic lip around the window. It has no hard outer edge: it rises
-/// out of the housing (a soft shade at its foot below, light catching its crest
-/// above) and its grain is the housing's, so it reads as molded in one piece.
+/// The raised plastic lip around the window, built like the scale sheet's: a lit
+/// rim of the housing's plastic (highlight along its top edge, falloff below,
+/// form shading, grain) over its darker underside, which shows as a thin shadowed
+/// band at its foot where the rim stands off the housing.
 private struct Lip: View {
+    static let undersideWidth: CGFloat = 1.6
+    static let undersideDrop: CGFloat = 1.2
+
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: RangeGauge.outerRadius, style: .continuous)
-        shape
-            .fill(
-                LinearGradient(
-                    colors: [Palette.body.mix(with: .white, by: 0.6), Palette.body, Palette.body.mix(with: .black, by: 0.025)],
-                    startPoint: .top, endPoint: .bottom
-                )
-            )
-            .overlay {
-                // The crest: a soft highlight along the top that fades down the sides.
-                shape.inset(by: 0.75)
-                    .stroke(LinearGradient(colors: [.white, .white.opacity(0)], startPoint: .top, endPoint: .center), lineWidth: 1.5)
-                    .blur(radius: 0.6)
-            }
-            // The foot: shade below and to the sides, no outline.
-            .shadow(color: .black.opacity(0.10), radius: 5, x: 0, y: 3)
-            .shadow(color: .black.opacity(0.05), radius: 1, x: 0, y: 1)
-            .accessibilityHidden(true)
+        let lip = RoundedRectangle(cornerRadius: RangeGauge.outerRadius, style: .continuous)
+        let underside = RoundedRectangle(cornerRadius: RangeGauge.outerRadius + Self.undersideWidth, style: .continuous)
+        ZStack {
+            underside
+                .fill(Palette.underside)
+                .plasticGrain(0.025)
+                .padding(-Self.undersideWidth)
+                .offset(y: Self.undersideDrop)
+                .restingShadow()
+            lip
+                .fill(Palette.body.raised())
+                .overlay {
+                    // Form shading: the rim rolls away from the light toward the bottom.
+                    LinearGradient(
+                        stops: [
+                            .init(color: .white.opacity(0.02), location: 0),
+                            .init(color: .clear, location: 0.5),
+                            .init(color: .black.opacity(0.035), location: 1),
+                        ],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                    .clipShape(lip)
+                }
+                .plasticGrain(0.03)
+        }
+        .accessibilityHidden(true)
     }
 }
 

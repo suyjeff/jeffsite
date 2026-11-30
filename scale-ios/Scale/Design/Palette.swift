@@ -73,7 +73,10 @@ nonisolated enum Palette {
     static let teal = Color(red: 0.04, green: 0.50, blue: 0.43)
     /// The kitchen timer's cream plastics, sampled from the owner's photo: the
     /// printed face, the raised disc the knob sits on, and the knob.
-    static let timerCream = Color(red: 0.950, green: 0.895, blue: 0.755)
+    static let timerCream = Color(red: 0.957, green: 0.902, blue: 0.761)
+    /// Where the light lands on the cream, and where it rolls away at an edge.
+    static let timerFaceLight = Color(red: 0.984, green: 0.945, blue: 0.839)
+    static let timerFaceEdge = Color(red: 0.918, green: 0.851, blue: 0.690)
     static let timerDisc = Color(red: 0.965, green: 0.915, blue: 0.785)
     static let timerKnob = Color(red: 0.962, green: 0.912, blue: 0.778)
     /// The cream's own shadow color: warm, never gray.

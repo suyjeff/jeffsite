@@ -1,18 +1,15 @@
 import SwiftUI
 
-/// The app: three sections in the system's Liquid Glass tab bar, with + at its
-/// trailing end in the app's red-orange. On Scale and Fast, + opens that
-/// section's sheet; on Log it asks which. Scrolling down tucks the bar into the
-/// current tab at the left, with + at the right (the system's minimize).
+/// The app: three sections in the system's Liquid Glass tab bar (icons only, dark
+/// glass over the black mat), with the floating + over it: red-orange on Scale,
+/// teal on Fast, not on Log. Scrolling down tucks the bar into the current tab at
+/// the left and + drops into its row at the right (the owner's video).
 struct RootView: View {
     @Environment(WeightStore.self) private var weights
     @Environment(FastStore.self) private var fasts
     @AppStorage("unit") private var unit: WeightUnit = .pounds
 
     @State private var app = AppModel()
-    /// What the tab bar shows as selected. + is snapped back off at once, so the
-    /// bar never rests on it.
-    @State private var selected: AppTab = .scale
     @State private var flight = DialFlight()
     @Namespace private var zoom
     /// The weight confirmed on the scale, added once the sheet has gone so the new
@@ -22,47 +19,30 @@ struct RootView: View {
     @State private var startedFast = false
 
     var body: some View {
-        TabView(selection: $selected) {
-            ForEach(AppTab.sections) { section in
+        TabView(selection: $app.tab) {
+            ForEach(AppTab.allCases) { section in
                 Tab(value: section) {
                     content(for: section)
                         // The bar sits over the black mat on every screen: dark glass.
                         .toolbarColorScheme(.dark, for: .tabBar)
                 } label: {
-                    Label(section.title, image: section.icon(selected: app.tab == section))
+                    // Icons only (owner); the title is still what VoiceOver says.
+                    Image(systemName: section.symbol(selected: app.tab == section))
+                        .accessibilityLabel(section.title)
                 }
-            }
-            Tab(value: AppTab.compose, role: .search) {
-                Color.clear
-            } label: {
-                Label(newEntryTitle, image: AppTab.compose.icon(selected: false))
             }
         }
         // The un-darkened red-orange: the darker one is for white text on it, and
-        // on dark glass this reads better (4.7:1 for the selected label).
+        // on dark glass this one reads better.
         .tint(Palette.signalOnDark)
-        .onChange(of: selected) { old, new in
-            guard new == .compose else { return app.tab = new }
-            selected = old
-            Feedback.shared.select()
-            switch old {
-            case .scale: open(.scale)
-            case .fast: open(.fast(.new))
-            case .log, .compose: app.choosesNewEntry = true
-            }
-        }
         .tabBarMinimizeBehavior(.onScrollDown)
         .sensoryFeedback(.selection, trigger: app.tab)
-        .confirmationDialog("New", isPresented: $app.choosesNewEntry, titleVisibility: .hidden) {
-            Button("Log a weight") { app.sheet = .scale }
-            Button(fasts.active == nil ? "Start a fast" : "Change fast") { open(.fast(.new)) }
+        .overlay {
+            FloatingPlusLayer(app: app, zoom: zoom)
         }
         .sheet(item: $app.sheet, onDismiss: sheetDismissed) { sheet in
-            if let source = sheet.zoomSource {
-                content(for: sheet).navigationTransition(.zoom(sourceID: source, in: zoom))
-            } else {
-                content(for: sheet)
-            }
+            content(for: sheet)
+                .navigationTransition(.zoom(sourceID: sheet.zoomSource, in: zoom))
         }
         // A fast was started: as its sheet goes, the timer sounds its run of ticks
         // (wherever + was pressed) and Fast home sweeps its shading in.
@@ -81,31 +61,12 @@ struct RootView: View {
         .environment(\.zoomNamespace, zoom)
     }
 
-    private var newEntryTitle: String {
-        switch app.tab {
-        case .scale: "Log a weight"
-        case .fast: fasts.active == nil ? "Start a fast" : "Change fast"
-        case .log, .compose: "New"
-        }
-    }
-
-    /// The timer opens on the running fast, if there is one, so + never quietly
-    /// replaces it.
-    private func open(_ sheet: AppSheet) {
-        guard app.sheet == nil else { return }
-        if case .fast(.new, let fromDial) = sheet, fasts.active != nil {
-            app.sheet = .fast(.edit, fromDial: fromDial)
-        } else {
-            app.sheet = sheet
-        }
-    }
-
     @ViewBuilder
     private func content(for section: AppTab) -> some View {
         switch section {
         case .scale: HomeView()
         case .fast: FastHome()
-        case .log, .compose: LogView()
+        case .log: LogView()
         }
     }
 

@@ -27,6 +27,8 @@ final class Feedback {
     /// `[TickWeight.rawValue][level][variant]`.
     private var tickPlayers: [[[(any CHHapticPatternPlayer)?]]] = []
     private var shotPlayers: [Shot: any CHHapticPatternPlayer] = [:]
+    /// The long press on +: a swell that builds under the finger until the menu blooms.
+    private var chargePlayer: (any CHHapticAdvancedPatternPlayer)?
     private var fallback: [Sound: AudioPool] = [:]
 
     private var tickGate = TickGate(minimumInterval: FeedbackTuning.tickMinimumInterval)
@@ -92,6 +94,26 @@ final class Feedback {
     func keyBottom() { playShot(.keyBottom) }
     func commit() { playShot(.commit) }
     func select() { playShot(.select) }
+
+    /// A long press is building: a soft swell rises under the finger for as long
+    /// as the press takes to arm (`FeedbackTuning.chargeDuration`).
+    func charge() {
+        guard prepareEngine(), let chargePlayer else { return }
+        try? chargePlayer.stop(atTime: CHHapticTimeImmediate)
+        try? chargePlayer.start(atTime: CHHapticTimeImmediate)
+    }
+
+    /// The press lifted early (a tap): the swell stops at once.
+    func cancelCharge() {
+        try? chargePlayer?.stop(atTime: CHHapticTimeImmediate)
+    }
+
+    /// The press armed and the menu bloomed: the swell snaps into a firm,
+    /// round pop with a crisp catch behind it.
+    func bloom() {
+        try? chargePlayer?.stop(atTime: CHHapticTimeImmediate)
+        playShot(.bloom)
+    }
 
     /// A fast has started: a run of quick ticks that slows as it goes.
     func windUp() { playShot(.windUp) }
@@ -237,6 +259,7 @@ final class Feedback {
                 shotPlayers[shot] = player
             }
         }
+        chargePlayer = makeChargePlayer(on: engine)
     }
 
     private func makePlayer(on engine: CHHapticEngine, events: [CHHapticEvent]) -> (any CHHapticPatternPlayer)? {
@@ -245,6 +268,37 @@ final class Feedback {
             return try engine.makePlayer(with: pattern)
         } catch {
             debugLog("pattern: \(error)")
+            return nil
+        }
+    }
+
+    /// A continuous rumble whose intensity ramps up over the hold, then stops: the
+    /// spring in a button being pressed toward its catch.
+    private func makeChargePlayer(on engine: CHHapticEngine) -> (any CHHapticAdvancedPatternPlayer)? {
+        let duration = FeedbackTuning.chargeDuration
+        let swell = CHHapticEvent(
+            eventType: .hapticContinuous,
+            parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: 1),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.18),
+            ],
+            relativeTime: 0,
+            duration: duration
+        )
+        let ramp = CHHapticParameterCurve(
+            parameterID: .hapticIntensityControl,
+            controlPoints: [
+                .init(relativeTime: 0, value: 0.04),
+                .init(relativeTime: duration * 0.6, value: 0.16),
+                .init(relativeTime: duration, value: 0.38),
+            ],
+            relativeTime: 0
+        )
+        do {
+            let pattern = try CHHapticPattern(events: [swell], parameterCurves: [ramp])
+            return try engine.makeAdvancedPlayer(with: pattern)
+        } catch {
+            debugLog("charge: \(error)")
             return nil
         }
     }
@@ -298,6 +352,10 @@ final class Feedback {
         case .boundary:
             events.append(transient(at: 0, intensity: 0.60, sharpness: 0.10))
             events.append(body(at: 0.002, intensity: 0.18, sharpness: 0.04, duration: 0.04))
+        case .bloom:
+            events.append(transient(at: 0, intensity: 0.95, sharpness: 0.34))
+            events.append(body(at: 0.003, intensity: 0.42, sharpness: 0.10, duration: 0.07))
+            events.append(transient(at: 0.032, intensity: 0.45, sharpness: 0.80))
         case .windUp:
             // Each tick its own light click and its own sound, fading as it slows.
             let times = FeedbackTuning.windUpTimes()
@@ -431,7 +489,7 @@ private extension Feedback {
 
     /// The non-tick moments.
     enum Shot: CaseIterable {
-        case engage, keyPress, keyLatch, keyBottom, commit, select, boundary, windUp
+        case engage, keyPress, keyLatch, keyBottom, commit, select, boundary, bloom, windUp
 
         var sound: Sound {
             switch self {
@@ -441,6 +499,7 @@ private extension Feedback {
             case .keyBottom, .boundary: .keyBottom
             case .commit: .commit
             case .select: .select
+            case .bloom: .engage
             case .windUp: .tickMinor
             }
         }
@@ -455,6 +514,7 @@ private extension Feedback {
             case .commit: 1.0
             case .select: 0.8
             case .boundary: 0.4
+            case .bloom: 0.7
             case .windUp: 0.6
             }
         }

@@ -3,14 +3,15 @@ import UIKit
 
 /// Fast home (owner's sketch, Figma 23:232): glossy white plastic comes down
 /// from the top and closes in a teardrop around a wall clock and, below it, the
-/// timer, like the Junghans kitchen clock in the reference. The housing stays put,
-/// so the bars always sit on plastic; the log of past fasts scrolls below it on
-/// the black mat, in the scale's log card.
+/// timer, like the Junghans kitchen clock in the reference, both as wide as the
+/// scale's gauge. The log of past fasts follows on the black mat, in the scale's
+/// log card; the page scrolls, and once it has, a cap of the housing's plastic
+/// keeps the bars on plastic.
 ///
 /// The clock shades the running fast and its seconds hand ticks. The timer is the
-/// sheet's own, read only here: its knob shows the time left, ticking down each
-/// second, and tapping it reopens the sheet to change the fast. When a fast starts
-/// the clock's shading sweeps in to a run of fast ticks.
+/// sheet's own, read only here: its pointer shows the time left, creeping slowly
+/// back toward 0, and tapping it reopens the sheet to change the fast. When a fast
+/// starts the clock's shading sweeps in to a run of fast ticks.
 struct FastHome: View {
     @Environment(FastStore.self) private var store
     @Environment(AppModel.self) private var app
@@ -26,14 +27,17 @@ struct FastHome: View {
     /// seconds from there, so it only ever moves forward.
     @State private var epoch = Calendar.current.dateInterval(of: .minute, for: .now)?.start ?? .now
 
+    /// The page has scrolled: a cap of the same plastic keeps the bars on plastic.
+    @State private var isScrolled = false
+
     var body: some View {
         NavigationStack {
             GeometryReader { proxy in
-                let metrics = FastHousing.Metrics(width: proxy.size.width, height: proxy.size.height)
-                VStack(spacing: 0) {
-                    housing(metrics)
-                        .zIndex(1)  // its shadow falls on the log below
-                    ScrollView {
+                let metrics = FastHousing.Metrics(width: proxy.size.width)
+                ScrollView {
+                    VStack(spacing: 0) {
+                        housing(metrics)
+                            .zIndex(1)  // its shadow falls on the log below
                         LogCard(
                             items: Array(store.finished.prefix(HomeView.recentCount)),
                             emptyText: "No fasts yet. Tap + to start your first.",
@@ -42,20 +46,31 @@ struct FastHome: View {
                             LogRow(fast: fast, primary: Palette.ledgerInk, secondary: Palette.ledgerInkSecondary)
                         }
                         .padding(.horizontal, Housing.windowInset - Housing.side)
-                        .padding(.top, 20)
+                        .padding(.top, 24)
                         .padding(.bottom, 24)
                         .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0), value: store.finished)
                     }
-                    .scrollBounceBehavior(.basedOnSize)
-                    // Rows fade as they scroll up past the tail, instead of being cut
-                    // along a line across the open mat.
-                    .mask {
-                        VStack(spacing: 0) {
-                            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
-                                .frame(height: 20)
-                            Color.black
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                // The housing reaches up behind the bars; don't clip it at the top.
+                .scrollClipDisabled()
+                .tucksTabBar(app)
+                .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 2 } action: { _, scrolled in
+                    isScrolled = scrolled
+                }
+                // Under the status bar and the buttons, once the housing has scrolled
+                // up: the housing's own top color, so the bars stay on plastic.
+                .overlay(alignment: .top) {
+                    // Zero height at the scroll view's top edge, reaching up behind the bars.
+                    Color.clear
+                        .frame(height: 0)
+                        .background(alignment: .bottom) {
+                            PlasticCap()
+                                .frame(height: 300)
+                                .opacity(isScrolled ? 1 : 0)
+                                .animation(.easeOut(duration: 0.15), value: isScrolled)
                         }
-                    }
+                        .allowsHitTesting(false)
                 }
             }
             .background { BlackMat() }
@@ -64,6 +79,8 @@ struct FastHome: View {
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
+            // Fast's own accent on its buttons (the scale keeps its red-orange).
+            .tint(Palette.teal)
             .sheet(isPresented: $showsHistory) {
                 HistorySheet(kind: .fasts)
             }
@@ -82,7 +99,8 @@ struct FastHome: View {
         // …and as the sheet goes, sweep it round from the hour hand to the ticks.
         .onChange(of: app.fastWindUps) { _, _ in
             guard reveal < 1 else { return }
-            withAnimation(.timingCurve(0.22, 0.8, 0.3, 1, duration: FeedbackTuning.windUpDuration)) {
+            // Linear in time: `ClockFace` steps the sweep with the ticks themselves.
+            withAnimation(.linear(duration: FeedbackTuning.windUpDuration)) {
                 reveal = 1
             }
         }
@@ -105,27 +123,29 @@ struct FastHome: View {
                         .frame(width: m.clock, height: m.clock)
                         .position(x: m.width / 2, y: m.clockCenter)
 
-                    timer(hours: active?.remainingHours(at: now) ?? 0, second: active == nil ? 0 : second, metrics: m)
-                        .position(x: m.width / 2, y: m.dialCenter)
                 }
+            }
+
+            // The timer moves as a wind-up timer does: a slow, steady creep back
+            // toward 0 (a quarter degree a minute), not a tick every second. It's
+            // retargeted once a minute and glides there over that minute.
+            TimelineView(.everyMinute) { timeline in
+                let minute = timeline.date
+                timer(hours: store.active?.remainingHours(at: minute.addingTimeInterval(60)) ?? 0, metrics: m)
+                    .animation(reduceMotion ? nil : .linear(duration: 60), value: minute)
+                    .position(x: m.width / 2, y: m.dialCenter)
             }
         }
         .frame(width: m.width, height: m.height)
     }
 
-    private func timer(hours: Double, second: Int, metrics m: FastHousing.Metrics) -> some View {
+    private func timer(hours: Double, metrics m: FastHousing.Metrics) -> some View {
         Button {
             app.sheet = .fast(store.active == nil ? .new : .edit, fromDial: true)
         } label: {
             ZStack {
-                // While a fast runs, the knob ticks back each second, like an escapement.
-                KeyframeAnimator(initialValue: 0.0, trigger: reduceMotion ? 0 : second) { kick in
-                    TimerDial(hours: hours + kick, showsRotor: !flight.isFlying)
-                } keyframes: { _ in
-                    CubicKeyframe(-0.2, duration: 0.04)  // 3°: about 2 pt at the tip
-                    SpringKeyframe(0, duration: 0.22, spring: .init(duration: 0.22, bounce: 0.15))
-                }
-                .frame(width: m.dial, height: m.dial)
+                TimerDial(hours: hours, showsRotor: !flight.isFlying)
+                    .frame(width: m.dial, height: m.dial)
                 .background(ZoneProbe { flight.targetView = $0 }.allowsHitTesting(false))
             }
             .contentShape(.circle)
@@ -160,6 +180,16 @@ struct FastHome: View {
                 Label("Options", systemImage: "ellipsis")
             }
         }
+    }
+}
+
+/// The housing's own top color, flat, for behind the bars once the page scrolls,
+/// with a soft shadow along its bottom edge onto whatever passes under it.
+private struct PlasticCap: View {
+    var body: some View {
+        Rectangle()
+            .fill(Palette.plastic.mix(with: .white, by: 0.45))
+            .shadow(color: .black.opacity(0.18), radius: 6, x: 0, y: 3)
     }
 }
 
@@ -223,15 +253,15 @@ struct FastHousing: View {
         let tail: CGFloat
         let height: CGFloat
 
-        init(width: CGFloat, height: CGFloat) {
+        init(width: CGFloat) {
             self.width = width
-            // The clock leaves a generous plastic margin at its widest, like the
-            // reference, and shrinks on short screens so a few log rows still show.
-            clock = min(width - 96, max(height * 0.40, 200), 300)
-            dial = (clock * 0.46).rounded()
-            clockCenter = 10 + clock / 2
-            dialCenter = clockCenter + clock / 2 + 22 + dial / 2
-            tail = dial / 2 + 24
+            // As wide as the scale's gauge (owner: "fill similarly to the scale
+            // gauge"), with the timer half its size below it.
+            clock = width - Housing.windowInset * 2
+            dial = (clock * 0.5).rounded()
+            clockCenter = 14 + clock / 2
+            dialCenter = clockCenter + clock / 2 + 24 + dial / 2
+            tail = dial / 2 + 26
             self.height = dialCenter + tail
         }
     }

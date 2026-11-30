@@ -23,7 +23,6 @@ struct FastSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(DialFlight.self) private var flight
-    @AppStorage("timerSessions") private var timerSessions = 0
 
     @State private var dial: TimerDialModel
     @State private var notifies: Bool
@@ -39,7 +38,8 @@ struct FastSheet: View {
         self.onCommit = onCommit
         _dial = State(initialValue: TimerDialModel(hours: hours))
         _notifies = State(initialValue: notifies)
-        _showsHint = State(initialValue: UserDefaults.standard.integer(forKey: "timerSessions") < 3)
+        // Shown every time, until the dial is turned (owner, round 6).
+        _showsHint = State(initialValue: true)
     }
 
     var body: some View {
@@ -59,7 +59,7 @@ struct FastSheet: View {
                             .background(ZoneProbe { flight.sourceView = $0 }.allowsHitTesting(false))
                             // As large as the width allows, but never so tall that the
                             // reading has no room (a 667 pt phone).
-                            .frame(width: min(proxy.size.width - 44, proxy.size.height * 0.5))
+                            .frame(width: min(proxy.size.width - 24, proxy.size.height * 0.56))
                             .padding(.top, 12)
                             .allowsHitTesting(false)
                             .accessibilityElement()
@@ -116,7 +116,6 @@ struct FastSheet: View {
         .onDisappear { pendingCommit?.cancel() }
         .onChange(of: dial.completedScrubs) { old, new in
             guard old == 0, new > 0 else { return }
-            timerSessions += 1
             withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.35, bounce: 0)) {
                 showsHint = false
             }

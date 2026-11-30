@@ -22,7 +22,8 @@ struct WallClock: View {
     var body: some View {
         GeometryReader { proxy in
             let d = min(proxy.size.width, proxy.size.height)
-            let bezel = d * 0.07
+            // A slim chrome ring, as on the reference (owner, round 6).
+            let bezel = d * 0.042
             let face = d - bezel * 2
             ZStack {
                 ChromeBezel(width: bezel)
@@ -89,14 +90,15 @@ private struct TickingSecondsHand: View {
 private struct ChromeBezel: View {
     let width: CGFloat
 
-    /// What the chrome reflects, top to bottom: bright ceiling, a dark horizon, floor.
+    /// What the chrome reflects, top to bottom: a bright, white room with one thin,
+    /// soft horizon. Mostly light, so it reads polished, not dark or brushed.
     private static let room = Gradient(stops: [
-        .init(color: Color(white: 0.99), location: 0),
-        .init(color: Color(white: 0.88), location: 0.30),
-        .init(color: Color(white: 0.18), location: 0.46),
-        .init(color: Color(white: 0.42), location: 0.54),
-        .init(color: Color(white: 0.80), location: 0.80),
-        .init(color: Color(white: 0.96), location: 1),
+        .init(color: Color(white: 1.00), location: 0),
+        .init(color: Color(white: 0.95), location: 0.36),
+        .init(color: Color(white: 0.62), location: 0.48),
+        .init(color: Color(white: 0.82), location: 0.53),
+        .init(color: Color(white: 0.97), location: 0.78),
+        .init(color: Color(white: 0.90), location: 1),
     ])
 
     var body: some View {
@@ -116,31 +118,37 @@ private struct ChromeBezel: View {
                         Circle().fill(
                             RadialGradient(
                                 stops: [
-                                    .init(color: .black.opacity(0.4), location: inner),
-                                    .init(color: .black.opacity(0), location: inner + (1 - inner) * 0.4),
-                                    .init(color: .black.opacity(0), location: inner + (1 - inner) * 0.65),
-                                    .init(color: .black.opacity(0.45), location: 1),
+                                    .init(color: .black.opacity(0.16), location: inner),
+                                    .init(color: .black.opacity(0), location: inner + (1 - inner) * 0.35),
+                                    .init(color: .black.opacity(0), location: inner + (1 - inner) * 0.7),
+                                    .init(color: .black.opacity(0.2), location: 1),
                                 ],
                                 center: .center, startRadius: 0, endRadius: r
                             )
                         )
                     }
                 }
-            // The crown's specular line, and the two fine edges.
+            // The crown's specular line, brightest where it faces the light.
             Circle()
                 .inset(by: width * 0.5)
                 .stroke(
-                    AngularGradient(colors: [.white, .white.opacity(0.2), .white, .white.opacity(0.15), .white],
+                    AngularGradient(colors: [.white, .white.opacity(0.3), .white, .white.opacity(0.25), .white],
                                     center: .center, angle: .degrees(-40)),
-                    lineWidth: 1.1
+                    lineWidth: max(width * 0.12, 1)
                 )
-            Circle().strokeBorder(.white.opacity(0.75), lineWidth: 0.8)
-            Circle().inset(by: width - 0.5).stroke(.black.opacity(0.45), lineWidth: 1)
+            // A glint: the key light caught on the upper left of the ring.
+            Circle()
+                .inset(by: width * 0.5)
+                .trim(from: 0.56, to: 0.70)
+                .stroke(.white, style: StrokeStyle(lineWidth: width * 0.5, lineCap: .round))
+                .blur(radius: width * 0.25)
+            Circle().strokeBorder(.white.opacity(0.85), lineWidth: 0.8)
+            Circle().inset(by: width - 0.5).stroke(.black.opacity(0.28), lineWidth: 0.8)
         }
         .compositingGroup()
         // Cast away from the light, down and a little to the right, like the hands'.
-        .shadow(color: .black.opacity(0.3), radius: 1, x: 0.36, y: 1)
-        .shadow(color: .black.opacity(0.28), radius: 9, x: 2.5, y: 7)
+        .shadow(color: .black.opacity(0.22), radius: 1, x: 0.36, y: 1)
+        .shadow(color: .black.opacity(0.18), radius: 9, x: 2.5, y: 7)
     }
 }
 
