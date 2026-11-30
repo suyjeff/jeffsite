@@ -54,7 +54,7 @@ struct FastHome: View {
                 .scrollBounceBehavior(.basedOnSize)
                 // The housing reaches up behind the bars; don't clip it at the top.
                 .scrollClipDisabled()
-                .tucksTabBar(app)
+                .tucksTabBar(app, tab: .fast)
                 .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 2 } action: { _, scrolled in
                     isScrolled = scrolled
                 }
@@ -126,13 +126,11 @@ struct FastHome: View {
                 }
             }
 
-            // The timer moves as a wind-up timer does: a slow, steady creep back
-            // toward 0 (a quarter degree a minute), not a tick every second. It's
-            // retargeted once a minute and glides there over that minute.
+            // The timer moves as a wind-up timer does: a slow creep back toward 0, a
+            // quarter degree a minute, under a pixel at the tip. So it's simply set
+            // once a minute: no ticking, and nothing redrawing in between.
             TimelineView(.everyMinute) { timeline in
-                let minute = timeline.date
-                timer(hours: store.active?.remainingHours(at: minute.addingTimeInterval(60)) ?? 0, metrics: m)
-                    .animation(reduceMotion ? nil : .linear(duration: 60), value: minute)
+                timer(hours: store.active?.remainingHours(at: timeline.date) ?? 0, metrics: m)
                     .position(x: m.width / 2, y: m.dialCenter)
             }
         }

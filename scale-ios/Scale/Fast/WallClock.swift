@@ -132,8 +132,9 @@ private struct ChromeBezel: View {
             Circle()
                 .inset(by: width * 0.5)
                 .stroke(
+                    // Bright at the upper left (with the glint) and lower right.
                     AngularGradient(colors: [.white, .white.opacity(0.3), .white, .white.opacity(0.25), .white],
-                                    center: .center, angle: .degrees(-40)),
+                                    center: .center, angle: .degrees(50)),
                     lineWidth: max(width * 0.12, 1)
                 )
             // A glint: the key light caught on the upper left of the ring.

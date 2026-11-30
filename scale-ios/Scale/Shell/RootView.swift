@@ -25,10 +25,17 @@ struct RootView: View {
                     content(for: section)
                         // The bar sits over the black mat on every screen: dark glass.
                         .toolbarColorScheme(.dark, for: .tabBar)
+                        // Whether the system has tucked the bar, where it can be seen.
+                        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { inset in
+                            app.barInsetChanged(inset)
+                        }
                 } label: {
-                    // Icons only (owner); the title is still what VoiceOver says.
-                    Image(systemName: section.symbol(selected: app.tab == section))
-                        .accessibilityLabel(section.title)
+                    // Icons only (owner); the title stays for VoiceOver and the Large
+                    // Content Viewer. The bar fills every symbol by default; this keeps
+                    // the outline until the name itself says .fill.
+                    Label(section.title, systemImage: section.symbol(selected: app.tab == section))
+                        .labelStyle(.iconOnly)
+                        .environment(\.symbolVariants, .none)
                 }
             }
         }

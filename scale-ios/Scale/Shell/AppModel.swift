@@ -94,10 +94,29 @@ final class AppModel {
     @ObservationIgnored private var direction: CGFloat = 0
     /// Set when the tab changes: the next offset comes from a different scroll view.
     @ObservationIgnored private var needsSync = true
+    /// The tab content's bottom inset with the bar open; and whether the inset has
+    /// ever been seen to change as the bar tucks. If it has, it's the truth: it
+    /// also catches the bar opening from a tap, which no scroll reports.
+    @ObservationIgnored private var openInset: CGFloat = 0
+    @ObservationIgnored private var insetTracksBar = false
 
-    /// Fed by every tab's scroll view (`.tucksTabBar`). A direction has to hold for
-    /// `travel` points before the bar changes, so a jittery stop doesn't flap it.
-    func scrolled(to offset: CGFloat, travel: CGFloat = 24) {
+    func barInsetChanged(_ inset: CGFloat) {
+        if inset > openInset {
+            openInset = inset
+            setMinimized(false)
+        } else if inset < openInset - 10 {
+            insetTracksBar = true
+            setMinimized(true)
+        } else if insetTracksBar {
+            setMinimized(false)
+        }
+    }
+
+    /// Fed by the current tab's scroll view (`.tucksTabBar`). Tucks late (`down`
+    /// points of travel) and opens early (`up`), so + never sits in the row while
+    /// the bar is open.
+    func scrolled(to offset: CGFloat, in source: AppTab, down: CGFloat = 32, up: CGFloat = 6) {
+        guard source == tab, !insetTracksBar else { return }
         defer { last = offset }
         if needsSync {
             needsSync = false
@@ -118,7 +137,7 @@ final class AppModel {
             anchor = last
         }
         let travelled = offset - anchor
-        if travelled > travel { setMinimized(true) } else if travelled < -travel { setMinimized(false) }
+        if travelled > down { setMinimized(true) } else if travelled < -up { setMinimized(false) }
     }
 
     func setMinimized(_ value: Bool) {
@@ -129,11 +148,13 @@ final class AppModel {
 extension View {
     /// Reports this scroll view's offset so + can move with the tab bar as it tucks
     /// away while reading and comes back on the way up.
-    func tucksTabBar(_ app: AppModel) -> some View {
-        onScrollGeometryChange(for: CGFloat.self) { geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top
+    func tucksTabBar(_ app: AppModel, tab: AppTab) -> some View {
+        onScrollGeometryChange(for: CGFloat.self) { g in
+            let top = g.contentOffset.y + g.contentInsets.top
+            let end = max(g.contentSize.height + g.contentInsets.top + g.contentInsets.bottom - g.containerSize.height, 0)
+            return min(top, end)  // the bounce back from past the bottom isn't scrolling up
         } action: { _, offset in
-            app.scrolled(to: offset)
+            app.scrolled(to: offset, in: tab)
         }
     }
 }

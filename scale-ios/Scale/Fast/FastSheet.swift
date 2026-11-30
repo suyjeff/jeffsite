@@ -81,6 +81,8 @@ struct FastSheet: View {
                                 .padding(.horizontal, 24)
                                 .allowsHitTesting(false)
                                 .background(ZoneProbe { zones.readout = $0 }.allowsHitTesting(false))
+                                // Centered below the hint's slot, so the two never overlap.
+                                .padding(.top, 54)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                             ZStack {

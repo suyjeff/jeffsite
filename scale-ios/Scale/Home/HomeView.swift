@@ -41,7 +41,7 @@ struct HomeView: View {
                 .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0), value: recent)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .tucksTabBar(app)
+            .tucksTabBar(app, tab: .scale)
             .onScrollPhaseChange { _, phase in
                 if phase == .interacting { putFocusAway() }
             }

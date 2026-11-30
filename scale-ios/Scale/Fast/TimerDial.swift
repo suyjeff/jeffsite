@@ -211,15 +211,19 @@ private struct Pointer: View {
                     .innerShadow(shape, color: Palette.timerShade.opacity(0.24), radius: 3 * k, x: -1.5 * k, y: -3 * k)
                 // The sheen: long and soft, lying along the pointer, fixed to the light.
                 Ellipse()
-                    .fill(RadialGradient(colors: [.white.opacity(0.95), .white.opacity(0.35), .white.opacity(0)],
-                                         center: .center, startRadius: 0, endRadius: d * 0.18))
-                    .frame(width: d * 0.07, height: d * 0.36)
+                    .fill(EllipticalGradient(colors: [.white.opacity(0.8), .white.opacity(0.28), .white.opacity(0)],
+                                             center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5))
+                    .frame(width: d * 0.11, height: d * 0.40)
                     .rotationEffect(.radians(rotation))
                     .position(sheenCenter(in: proxy.size, d: d))
-                    .blur(radius: 3 * k)
+                    .blur(radius: 6 * k)
                     .clipShape(shape)
-                // A fine bright rim where the molded edge meets the light.
-                shape.stroke(.white.opacity(0.6), lineWidth: max(k, 0.6))
+                // The molded edge catches the light only on the side facing it, inside the outline.
+                shape
+                    .stroke(LinearGradient(colors: [.white.opacity(0.7), .white.opacity(0)],
+                                           startPoint: .topLeading, endPoint: UnitPoint(x: 0.6, y: 0.6)),
+                            lineWidth: 2 * max(k, 0.6))
+                    .clipShape(shape)
             }
             .drawingGroup()
             .shadow(color: Palette.timerShade.opacity(0.25), radius: 1.2 * k, x: 0.6 * k, y: 1.5 * k)

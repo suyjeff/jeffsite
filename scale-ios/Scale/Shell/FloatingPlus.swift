@@ -95,7 +95,7 @@ struct PlusButton: View {
                 }
                 if let compose = app.tab.compose {
                     button(tint: compose.tint)
-                        .transition(.scale(scale: 0.4).combined(with: .opacity))
+                        .transition(reduceMotion ? .opacity : .scale(scale: 0.4).combined(with: .opacity))
                 }
             }
         }

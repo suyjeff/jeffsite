@@ -33,7 +33,7 @@ struct LogView: View {
             LogList(kind: kind)
                 // Each log keeps its own list (and scroll position starts fresh).
                 .id(kind)
-                .tucksTabBar(app)
+                .tucksTabBar(app, tab: .log)
                 .navigationTitle("Log")
                 .navigationBarTitleDisplayMode(.large)
                 .safeAreaBar(edge: .top) {
