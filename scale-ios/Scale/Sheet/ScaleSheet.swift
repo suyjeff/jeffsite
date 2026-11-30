@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The scale sheet (Figma 10:1037): spawned by Log on the home screen.
+/// The scale sheet (Figma 10:1037), opened by + in the tab bar.
 ///
 /// Top to bottom: Liquid Glass close and confirm; the scale; the swipe hint;
 /// the plain reading; the clock display and the unit keys side by side.

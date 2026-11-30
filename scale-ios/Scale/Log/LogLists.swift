@@ -171,7 +171,7 @@ struct LogList: View {
         _ items: [Item], byMonth: Bool, date: KeyPath<Item, Date>, @ViewBuilder row: @escaping (Item) -> Row
     ) -> some View {
         if byMonth {
-            ForEach(Self.months(items, date: date), id: \.month) { section in
+            ForEach(Self.months(items, date: date)) { section in
                 Section {
                     ForEach(section.items) { item in
                         row(item).listRowBackground(Color.clear)
@@ -187,17 +187,23 @@ struct LogList: View {
         }
     }
 
+    private struct MonthSection<Item>: Identifiable {
+        let month: Date
+        var items: [Item]
+        var id: Date { month }
+    }
+
     /// Consecutive runs of the same calendar month, keeping the sorted order.
-    private static func months<Item>(_ items: [Item], date: KeyPath<Item, Date>) -> [(month: Date, items: [Item])] {
+    private static func months<Item>(_ items: [Item], date: KeyPath<Item, Date>) -> [MonthSection<Item>] {
         let calendar = Calendar.current
-        var sections: [(month: Date, items: [Item])] = []
+        var sections: [MonthSection<Item>] = []
         for item in items {
             let day = item[keyPath: date]
             let month = calendar.dateInterval(of: .month, for: day)?.start ?? day
             if sections.last?.month == month {
                 sections[sections.count - 1].items.append(item)
             } else {
-                sections.append((month, [item]))
+                sections.append(MonthSection(month: month, items: [item]))
             }
         }
         return sections

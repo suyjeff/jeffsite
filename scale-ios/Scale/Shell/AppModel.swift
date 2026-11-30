@@ -38,31 +38,30 @@ enum AppTab: Hashable, CaseIterable, Identifiable {
 /// The sheets the app presents, each zooming out of the control that opened it.
 enum AppSheet: Identifiable, Hashable {
     case scale
-    case fast(FastSheet.Mode)
-    /// A new fast, opened by tapping Fast home's resting timer.
-    case fastFromDial
+    /// The timer: a new fast, or the running one to change. `fromDial` when opened
+    /// by tapping Fast home's timer, which it then zooms out of instead of +.
+    case fast(FastSheet.Mode, fromDial: Bool = false)
 
     var id: String {
         switch self {
         case .scale: "scale"
-        case .fast(.new): "fast"
-        case .fast(.edit): "fast-edit"
-        case .fastFromDial: "fast-dial"
+        case .fast(.new, _): "fast"
+        case .fast(.edit, _): "fast-edit"
         }
     }
 
     var tint: Color {
         switch self {
         case .scale: Palette.signal
-        case .fast, .fastFromDial: Palette.teal
+        case .fast: Palette.teal
         }
     }
 
     /// The `matchedTransitionSource` the sheet zooms out of and back into.
     var zoomSource: String {
         switch self {
-        case .scale, .fast(.new): "plus"
-        case .fast(.edit), .fastFromDial: "fastDial"
+        case .scale: "plus"
+        case let .fast(_, fromDial): fromDial ? "fastDial" : "plus"
         }
     }
 }
@@ -73,7 +72,11 @@ enum AppSheet: Identifiable, Hashable {
 @Observable
 final class AppModel {
     var tab: AppTab = .scale {
-        didSet { if tab != oldValue { isMinimized = false } }
+        didSet {
+            guard tab != oldValue else { return }
+            isMinimized = false
+            needsSync = true
+        }
     }
     var sheet: AppSheet?
     /// Scrolling down tucks the bar into the current tab's circle; scrolling up,
@@ -81,6 +84,8 @@ final class AppModel {
     var isMinimized = false
 
     @ObservationIgnored private var anchor: CGFloat = 0
+    /// Set when the tab changes: the next offset comes from a different scroll view.
+    @ObservationIgnored private var needsSync = true
     @ObservationIgnored private var last: CGFloat = 0
     @ObservationIgnored private var direction: CGFloat = 0
 
@@ -88,6 +93,12 @@ final class AppModel {
     /// for `travel` points before the bar changes, so a jittery stop doesn't flap it.
     func scrolled(to offset: CGFloat, travel: CGFloat = 28) {
         defer { last = offset }
+        if needsSync {
+            needsSync = false
+            anchor = offset
+            direction = 0
+            return
+        }
         if offset < 12 {
             setMinimized(false)
             anchor = offset

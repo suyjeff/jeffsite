@@ -50,6 +50,15 @@ struct FastTests {
         #expect(store.suggestedHours == 18.5)
     }
 
+    @Test("Opening the timer on a running fast and confirming untouched keeps its exact end")
+    func untouchedTimerKeepsExactHours() {
+        let dial = TimerDialModel(hours: 9.73)
+        #expect(dial.reading == 9.75)
+        #expect(dial.hours == 9.73)
+        dial.adjust(byQuarters: 1)
+        #expect(dial.hours == 10)
+    }
+
     @Test("Durations read as a clock")
     func durations() {
         #expect(DurationFormat.clock(16 * 3600) == "16:00")
@@ -103,6 +112,16 @@ struct TabBarTests {
         #expect(app.isMinimized)
         for offset in [196.0, 199, 194, 198] { app.scrolled(to: offset) }
         #expect(app.isMinimized)
+    }
+
+    @Test("After a tab change, offsets are measured from the new tab's scroll view")
+    func resyncsOnTabChange() {
+        let app = AppModel()
+        for offset in stride(from: 0.0, through: 40, by: 4) { app.scrolled(to: offset) }
+        app.tab = .log
+        app.scrolled(to: 400)  // the Log list was left scrolled down
+        app.scrolled(to: 402)
+        #expect(!app.isMinimized)
     }
 
     @Test("Changing tabs opens the bar")

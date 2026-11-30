@@ -45,12 +45,12 @@ struct RootView: View {
             ScaleSheet(latest: weights.latest, unit: unit) { kilograms, date in
                 pendingWeight = (kilograms, date)
             }
-        case .fast(.new), .fastFromDial:
+        case .fast(.new, _):
             FastSheet(mode: .new, hours: fasts.suggestedHours, notifies: true) { hours, notifies in
                 guard hours > 0 else { return }
                 fasts.start(hours: hours, notifies: notifies)
             }
-        case .fast(.edit):
+        case .fast(.edit, _):
             FastSheet(
                 mode: .edit,
                 hours: fasts.active?.remainingHours(at: .now) ?? 0,

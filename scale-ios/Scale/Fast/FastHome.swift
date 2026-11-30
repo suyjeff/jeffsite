@@ -82,7 +82,7 @@ struct FastHome: View {
 
     private func timer(hours: Double, metrics m: FastHousing.Metrics) -> some View {
         Button {
-            app.sheet = store.active == nil ? .fastFromDial : .fast(.edit)
+            app.sheet = .fast(store.active == nil ? .new : .edit, fromDial: true)
         } label: {
             ZStack {
                 // The recess the timer sits in, and its fixed index.

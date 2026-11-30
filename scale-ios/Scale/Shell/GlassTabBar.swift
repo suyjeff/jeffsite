@@ -225,6 +225,7 @@ private struct PlusButton: View {
     @Bindable var app: AppModel
     let zoom: Namespace.ID
 
+    @Environment(FastStore.self) private var fasts
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isPressing = false
     @State private var isMenuOpen = false
@@ -233,7 +234,13 @@ private struct PlusButton: View {
     @State private var slidOff = false
     @State private var armTask: Task<Void, Never>?
 
-    private static let choices: [(title: String, sheet: AppSheet)] = [("Scale", .scale), ("Fast", .fast(.new))]
+    private struct Choice: Identifiable {
+        let title: String
+        let sheet: AppSheet
+        var id: String { title }
+    }
+
+    private static let choices = [Choice(title: "Scale", sheet: .scale), Choice(title: "Fast", sheet: .fast(.new))]
     private static let menuWidth: CGFloat = 168
     private static let rowHeight: CGFloat = 50
     private static let menuGap: CGFloat = 10
@@ -279,7 +286,7 @@ private struct PlusButton: View {
             .animation(.spring(duration: 0.25, bounce: 0.3), value: isPressing)
             .matchedTransitionSource(id: "plus", in: zoom)
             .gesture(pressGesture)
-            .accessibilityLabel(app.tab == .fast ? "Start a fast" : "Log a weight")
+            .accessibilityLabel(app.tab == .fast ? (fasts.active == nil ? "Start a fast" : "Change this fast") : "Log a weight")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { open(app.tab.compose) }
             .accessibilityAction(named: "Log a weight") { open(.scale) }
@@ -288,7 +295,7 @@ private struct PlusButton: View {
 
     private var menu: some View {
         VStack(spacing: 0) {
-            ForEach(Self.choices, id: \.title) { choice in
+            ForEach(Self.choices) { choice in
                 Text(choice.title)
                     .font(.body.weight(.medium))
                     .foregroundStyle(.primary)
@@ -319,7 +326,12 @@ private struct PlusButton: View {
                 if !isPressing {
                     isPressing = true
                     slidOff = false
-                    if isMenuOpen { return }
+                    if isMenuOpen {
+                        // Pressing + again puts the menu away.
+                        slidOff = true
+                        close()
+                        return
+                    }
                     Feedback.shared.charge()
                     armTask = Task { @MainActor in
                         try? await Task.sleep(for: .seconds(FeedbackTuning.chargeDuration))
@@ -380,9 +392,12 @@ private struct PlusButton: View {
         }
     }
 
+    /// Opens a sheet. The timer opens on the running fast, if there is one, so +
+    /// never quietly replaces it.
     private func open(_ sheet: AppSheet?) {
         if isMenuOpen { close() }
-        guard let sheet, app.sheet == nil else { return }
+        guard var sheet, app.sheet == nil else { return }
+        if case .fast(.new, _) = sheet, fasts.active != nil { sheet = .fast(.edit) }
         app.sheet = sheet
     }
 }

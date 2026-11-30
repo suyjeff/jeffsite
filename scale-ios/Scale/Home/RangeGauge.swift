@@ -243,7 +243,8 @@ struct RangeGauge: View {
     private var scrubGesture: some Gesture {
         DragGesture(minimumDistance: 6)
             .onChanged { value in
-                let target = Target(stats: stats, unit: unit, resting: restingWeight)
+                // From wherever the ruler is turned now (a tapped bead included).
+                let target = Target(stats: stats, unit: unit, resting: restingWeight, focus: focus)
                 let ppu = RulerFace.pointsPerUnit(width: wellWidth, logSpread: log(target.spread))
                 let raw = -Double(value.translation.width) / ppu
                 let limit = scrubLimit
@@ -251,8 +252,6 @@ struct RangeGauge: View {
                     ? raw
                     : (raw > 0 ? 1 : -1) * (limit + rubberBand(abs(raw) - limit, reach: limit * 0.25))
                 if scrubTicks == nil {
-                    // A new touch puts a tapped label away; the ruler returns to the average.
-                    if focus != nil { focus = nil }
                     scrubTicks = TickCrossings(position: target.center, perUnit: 10) { tenth in
                         if tenth.isMultiple(of: 10) { return .major }
                         if tenth.isMultiple(of: 5) { return .mid }
@@ -275,8 +274,10 @@ struct RangeGauge: View {
             .onEnded { _ in
                 scrubTicks = nil
                 scrubbedPastEnd = false
+                // Home again, and the touch puts a tapped label away: one motion.
                 withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0.18)) {
                     scrub = 0
+                    focus = nil
                 }
             }
     }

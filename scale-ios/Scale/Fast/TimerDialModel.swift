@@ -27,6 +27,9 @@ final class TimerDialModel: TurnableDial {
     @ObservationIgnored private var ticksSinceGrab = 0
     @ObservationIgnored private var isCaught = false
     @ObservationIgnored private var wasOutOfBounds = false
+    /// The exact time it opened at (a running fast's time left), kept until the dial
+    /// moves, so confirming untouched doesn't round the fast's end to a quarter hour.
+    @ObservationIgnored private var exactHours: Double?
     /// A reading set ahead of the dial (VoiceOver, taps), held until it arrives.
     @ObservationIgnored private var pinnedReading: Double?
     @ObservationIgnored private let driver = FrameDriver()
@@ -49,6 +52,7 @@ final class TimerDialModel: TurnableDial {
             return .minor
         }
         self.feedback = feedback
+        self.exactHours = Self.range.contains(hours) ? hours : nil
         driver.onFrame = { [weak self] dt in
             self?.advance(dt) ?? false
         }
@@ -58,7 +62,8 @@ final class TimerDialModel: TurnableDial {
 
     /// What to set the timer to: where the dial is, or, mid-spin, where it will stop.
     var hours: Double {
-        physics.isMoving || isHeld ? physics.restingValue : reading
+        if physics.isMoving || isHeld { return physics.restingValue }
+        return exactHours ?? reading
     }
 
     // MARK: TurnableDial
@@ -120,6 +125,7 @@ final class TimerDialModel: TurnableDial {
         let target = physics.snap(Self.range.clamp(reading + Double(steps) * Self.resolution))
         guard target != reading else { return }
         reading = target
+        exactHours = nil
         pinnedReading = target
         physics.animate(to: target)
         startDriverIfNeeded()
@@ -153,7 +159,10 @@ final class TimerDialModel: TurnableDial {
         } else {
             pinnedReading = nil
             let snapped = physics.snap(Self.range.clamp(Double(detents.index) * Self.resolution))
-            if snapped != reading { reading = snapped }
+            if snapped != reading {
+                reading = snapped
+                exactHours = nil  // the dial moved: what's shown is what's set
+            }
         }
         let outOfBounds = !Self.range.contains(position)
         if outOfBounds, !wasOutOfBounds { feedback.boundary() }
