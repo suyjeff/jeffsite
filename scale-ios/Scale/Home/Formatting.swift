@@ -49,3 +49,22 @@ nonisolated enum TimestampFormat {
         date.formatted(.dateTime.month(.wide).year())
     }
 }
+
+/// Fast lengths, as the timer shows them: hours and minutes on a clock ("16:00").
+nonisolated enum DurationFormat {
+    /// "16:00", "9:45", "0:15".
+    static func clock(_ seconds: TimeInterval) -> String {
+        let minutes = Int((max(seconds, 0) / 60).rounded())
+        return String(format: "%d:%02d", minutes / 60, minutes % 60)
+    }
+
+    static func clock(hours: Double) -> String {
+        clock(hours * 3600)
+    }
+
+    /// What VoiceOver reads: "16 hours, 30 minutes".
+    static func spoken(_ seconds: TimeInterval) -> String {
+        Duration.seconds((max(seconds, 0) / 60).rounded() * 60)
+            .formatted(.units(allowed: [.hours, .minutes], width: .wide))
+    }
+}

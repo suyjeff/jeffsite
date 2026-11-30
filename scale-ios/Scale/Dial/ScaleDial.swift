@@ -10,9 +10,10 @@ nonisolated enum DialGeometry {
     static let rimTop: CGFloat = 23
     static let degreesPerNumeral = 21.0
 
-    /// Finger travel per unit. The swipe is geared: it sets tenths at a comfortable
-    /// 9 pt each while the printed dial creeps, the way a real scale's dial does.
-    static let fingerPointsPerUnit: Double = 90
+    /// Finger travel per unit. The swipe is geared: it sets tenths at 6 pt each while
+    /// the printed dial creeps, the way a real scale's dial does (owner, round 4:
+    /// 9 pt was too slow, the old 1:1 rim too fast).
+    static let fingerPointsPerUnit: Double = 60
 
     static let longLength: CGFloat = 36
     static let shortLength: CGFloat = 22

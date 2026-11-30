@@ -5,7 +5,7 @@ import Observation
 /// Views read `position` (continuous, for drawing) and `reading` (the detent, for the readout).
 @MainActor
 @Observable
-final class DialModel {
+final class DialModel: TurnableDial {
     /// Continuous position in the current unit. The dial draws from this.
     private(set) var position: Double
     /// The detent under the index line, to a tenth. The readout shows this.
@@ -128,6 +128,8 @@ final class DialModel {
         guard scale > 0 else { return }
         physics.configuration.pointsPerUnit = DialGeometry.fingerPointsPerUnit * scale
     }
+
+    func nudge(_ side: Int) { adjust(byTenths: side) }
 
     // MARK: Programmatic
 

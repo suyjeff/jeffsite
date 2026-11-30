@@ -1,29 +1,23 @@
 import Foundation
 import Observation
 
-/// The log. A small JSON file in Application Support: a weight log is a few
-/// thousand rows at most, and a plain file keeps every write atomic and inspectable.
+/// The weight log, saved by `LogFile`.
 @MainActor
 @Observable
 final class WeightStore {
     /// Newest first. The canonical order; views re-sort a copy for display.
     private(set) var entries: [WeightEntry] = []
 
-    @ObservationIgnored private let fileURL: URL?
-    @ObservationIgnored private var pendingWrite: Task<Void, Never>?
-    /// False when a log file exists but couldn't be read (locked device during a
-    /// prewarmed launch, or corruption). Writing then would replace the real log
-    /// with whatever is in memory, so writes wait until a load succeeds.
-    @ObservationIgnored private var canWrite = true
+    @ObservationIgnored private let file: LogFile<WeightEntry>
 
     init(fileURL: URL? = WeightStore.defaultFileURL) {
-        self.fileURL = fileURL
+        self.file = LogFile(url: fileURL)
         load()
     }
 
     /// An in-memory store for previews and tests.
     init(previewEntries: [WeightEntry]) {
-        self.fileURL = nil
+        self.file = LogFile(url: nil)
         self.entries = previewEntries.sorted { $0.date > $1.date }
     }
 
@@ -51,70 +45,27 @@ final class WeightStore {
 
     // MARK: Persistence
 
-    nonisolated static var defaultFileURL: URL? {
-        guard let directory = try? FileManager.default.url(
-            for: .applicationSupportDirectory, in: .userDomainMask,
-            appropriateFor: nil, create: true
-        ) else { return nil }
-        return directory.appendingPathComponent("weights.json", isDirectory: false)
-    }
+    nonisolated static var defaultFileURL: URL? { LogFile<WeightEntry>.defaultURL(named: "weights") }
 
     private func load() {
-        guard let fileURL else { return }
-        guard FileManager.default.fileExists(atPath: fileURL.path) else {
-            canWrite = true  // first run: nothing to protect
-            return
+        if let saved = file.read() {
+            let unsaved = entries
+            entries = (saved + unsaved).sorted { $0.date > $1.date }
+            if !unsaved.isEmpty { persist() }
+        } else if file.canWrite, !entries.isEmpty {
+            persist()
         }
-        // Dates use the default (seconds since 2001 as a Double) so they survive
-        // a round-trip exactly; ISO 8601 would drop fractional seconds.
-        guard let data = try? Data(contentsOf: fileURL) else {
-            // Exists but can't be read yet (data protection before first unlock):
-            // don't write over it; `reloadIfNeeded` tries again on the next activation.
-            canWrite = false
-            return
-        }
-        guard let decoded = try? JSONDecoder().decode([WeightEntry].self, from: data) else {
-            // Readable but not a log (corruption, a partial write). Keep it for
-            // recovery under another name and carry on, so new weights are saved.
-            let stamp = Int(Date.now.timeIntervalSince1970)
-            let aside = fileURL.deletingLastPathComponent()
-                .appendingPathComponent("weights.corrupt-\(stamp).json", isDirectory: false)
-            // Only once the bad file is safely aside may anything be written over its name.
-            guard (try? FileManager.default.moveItem(at: fileURL, to: aside)) != nil else {
-                canWrite = false
-                return
-            }
-            canWrite = true
-            if !entries.isEmpty { persist() }
-            return
-        }
-        let unsaved = entries
-        entries = (decoded + unsaved).sorted { $0.date > $1.date }
-        canWrite = true
-        if !unsaved.isEmpty { persist() }
     }
 
     /// Retries a load that failed earlier (call when the app becomes active).
     func reloadIfNeeded() {
-        if !canWrite { load() }
+        if !file.canWrite { load() }
     }
 
-    /// Encodes on the main actor (cheap at this size) and writes off it, atomically.
-    /// Writes are serialized so a quick log-then-delete can't land out of order.
     private func persist() {
-        guard let fileURL else { return }
-        guard canWrite else {
-            // Try the read again; if it succeeds, `load` merges what's in memory and saves.
-            load()
-            return
-        }
-        let encoder = JSONEncoder()
-        guard let data = try? encoder.encode(entries) else { return }
-        let previous = pendingWrite
-        pendingWrite = Task.detached(priority: .utility) {
-            await previous?.value
-            try? data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        }
+        // A file we couldn't read yet: try again; a successful load merges and saves.
+        guard file.canWrite else { return load() }
+        file.write(entries)
     }
 }
 

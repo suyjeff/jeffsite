@@ -30,18 +30,21 @@ nonisolated enum TickWeight: Int, Sendable, Comparable {
 nonisolated struct DetentCounter: Sendable {
     private(set) var index: Int
     let hysteresis: Double
+    /// Detents per unit: 10 for the scale's tenths, 4 for the timer's quarter hours.
+    let perUnit: Double
 
-    init(position: Double, hysteresis: Double = 0.06) {
-        self.index = WeightUnit.tenths(position)
+    init(position: Double, perUnit: Double = 10, hysteresis: Double = 0.06) {
+        self.perUnit = perUnit
+        self.index = Int((position * perUnit).rounded())
         self.hysteresis = hysteresis
     }
 
     mutating func reset(to position: Double) {
-        index = WeightUnit.tenths(position)
+        index = Int((position * perUnit).rounded())
     }
 
     mutating func follow(position: Double) {
-        let p = position / WeightUnit.resolution
+        let p = position * perUnit
         guard abs(p - Double(index)) > 0.5 + hysteresis else { return }
         index = Int(p.rounded())
     }
@@ -95,18 +98,26 @@ nonisolated enum TickVoice {
 /// `DetentCounter` decides the reading (the nearest detent). The click is timed
 /// separately, to the detent itself, so a dial seating into a notch lands with its
 /// click. The detent just clicked won't click again until the dial has moved `rearm`
-/// tenths away from it (about 3.6 pt of finger; a seat overshoots at most ~0.3), so a
+/// tenths away from it (about 2.4 pt of finger; a seat overshoots at most ~0.3), so a
 /// seat's overshoot-and-return and a resting finger's tremor click once.
 nonisolated struct TickCrossings: Sendable {
     private var previous: Double
     private var lastClicked: Int?
     private var armed = false
     let rearm: Double
-    let unit: WeightUnit
+    /// Detents per unit (10 tenths a pound; 4 quarter hours an hour).
+    let perUnit: Double
+    /// How heavy the detent with this index lands.
+    let weigh: @Sendable (Int) -> TickWeight
 
     init(position: Double, unit: WeightUnit = .pounds, rearm: Double = 0.4) {
-        self.unit = unit
-        let p = Self.tenths(position)
+        self.init(position: position, perUnit: 10, rearm: rearm) { TickWeight(tenths: $0, unit: unit) }
+    }
+
+    init(position: Double, perUnit: Double, rearm: Double = 0.4, weigh: @escaping @Sendable (Int) -> TickWeight) {
+        self.perUnit = perUnit
+        self.weigh = weigh
+        let p = Self.detents(position, perUnit: perUnit)
         self.previous = p
         self.rearm = rearm
         // Resting exactly on a tick counts as having clicked it.
@@ -115,13 +126,13 @@ nonisolated struct TickCrossings: Sendable {
     }
 
     mutating func reset(to position: Double) {
-        self = TickCrossings(position: position, unit: unit, rearm: rearm)
+        self = TickCrossings(position: position, perUnit: perUnit, rearm: rearm, weigh: weigh)
     }
 
     /// Feeds a new position. Returns how many ticks were crossed and the heaviest
     /// of them. No allocation: this runs on every frame of a spin.
     mutating func update(position: Double) -> (count: Int, heaviest: TickWeight?) {
-        let p = Self.tenths(position)
+        let p = Self.detents(position, perUnit: perUnit)
         defer { previous = p }
         if let lastClicked, abs(p - Double(lastClicked)) >= rearm { armed = true }
         guard p != previous else { return (0, nil) }
@@ -143,7 +154,7 @@ nonisolated struct TickCrossings: Sendable {
         for tick in first...last {
             if tick == lastClicked, !armed { continue }
             count += 1
-            let weight = TickWeight(tenths: tick, unit: unit)
+            let weight = weigh(tick)
             if heaviest == nil || weight > heaviest! { heaviest = weight }
         }
         if count > 0 {
@@ -153,10 +164,10 @@ nonisolated struct TickCrossings: Sendable {
         return (count, heaviest)
     }
 
-    /// Position in tenths, with values within a hair of a tick snapped onto it, so
+    /// Position in detents, with values within a hair of one snapped onto it, so
     /// a dial seated at 160.3 (1602.9999… in binary) counts as on tick 1603.
-    private static func tenths(_ position: Double) -> Double {
-        let raw = position * 10
+    private static func detents(_ position: Double, perUnit: Double) -> Double {
+        let raw = position * perUnit
         let nearest = raw.rounded()
         return abs(raw - nearest) < 1e-6 ? nearest : raw
     }

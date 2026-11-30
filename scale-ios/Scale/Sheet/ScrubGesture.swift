@@ -205,16 +205,30 @@ final class ScrubRecognizer: UIGestureRecognizer {
     }
 }
 
-/// SwiftUI bridge for `ScrubRecognizer`, driving a `DialModel`.
-struct ScrubGesture: UIGestureRecognizerRepresentable {
-    let dial: DialModel
+/// Anything the scrub gesture can turn: the scale's dial and the fasting timer.
+@MainActor
+protocol TurnableDial: AnyObject {
+    /// A finger touched the dial itself; returns whether it caught a spin.
+    func touchDown() -> Bool
+    func touchUp()
+    func grab()
+    func drag(translation: Double, velocity: Double)
+    func release(velocity: Double)
+    func cancel()
+    /// One detent toward the tapped side (-1 left, +1 right).
+    func nudge(_ side: Int)
+}
+
+/// SwiftUI bridge for `ScrubRecognizer`, driving a dial.
+struct ScrubGesture<Dial: TurnableDial>: UIGestureRecognizerRepresentable {
+    let dial: Dial
     let zones: TouchZones
 
     func makeUIGestureRecognizer(context: Context) -> ScrubRecognizer {
         let recognizer = ScrubRecognizer()
         let dial = dial
         recognizer.onDialTouchDown = { dial.touchDown() }
-        recognizer.onDialTap = { side in dial.adjust(byTenths: side) }
+        recognizer.onDialTap = { side in dial.nudge(side) }
         recognizer.onTouchEndedWithoutSwipe = { dial.touchUp() }
         return recognizer
     }

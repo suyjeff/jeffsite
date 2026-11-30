@@ -9,8 +9,21 @@ struct WeightReadout: View {
     let unit: WeightUnit
 
     var body: some View {
+        DialReadout(text: WeightFormat.number(value), value: value, unit: unit.symbol)
+    }
+}
+
+/// The reading under a dial: a big number in the numeral face and its unit in a
+/// small outlined box. The scale shows "160.3 [lb]", the timer "16:00 [hr]".
+struct DialReadout: View {
+    let text: String
+    /// Drives the digit roll.
+    let value: Double
+    let unit: String
+
+    var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(WeightFormat.number(value))
+            Text(text)
                 .font(Numerals.font(size: 104, weight: .heavy))
                 .monospacedDigit()
                 .tracking(-0.5)
@@ -19,7 +32,7 @@ struct WeightReadout: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
 
-            Text(unit.symbol)
+            Text(unit)
                 .font(Numerals.font(size: 26, weight: .bold))
                 .foregroundStyle(Palette.ink.opacity(0.8))
                 .padding(.horizontal, 7)

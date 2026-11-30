@@ -1,27 +1,25 @@
-import Combine
 import SwiftUI
 import UIKit
 
-/// The main view (Figma 10:1121, 20:38): a white plastic housing around the range
-/// gauge, the black mat below it carrying low · avg · high and the recent log, and
-/// three Liquid Glass controls — History, the range / units menu, and Log (the only
-/// red-orange control on the screen).
+/// The scale's home (Figma 10:1121, 20:38): a white plastic housing around the
+/// range gauge, the black mat below it carrying low · avg · high and the recent
+/// log, History at the top left and the range / units menu at the top right.
+/// Weights are logged with + in the tab bar.
 struct HomeView: View {
     @Environment(WeightStore.self) private var store
+    @Environment(AppModel.self) private var app
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @AppStorage("unit") private var unit: WeightUnit = .pounds
     @AppStorage("range") private var range: StatsRange = .month
 
-    @State private var isLogging = false
     @State private var showsHistory = false
-    /// "Now" for the range window. Refreshed when the app comes forward, at midnight
-    /// and when a weight is logged, so a week-old reading leaves the 1W range on time.
+    /// "Now" for the range window. Refreshed when the app comes forward, at
+    /// midnight and when a weight is logged, so a week-old reading leaves 1W on time.
     @State private var now = Date.now
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// The weight confirmed on the scale, added once the sheet has morphed away.
-    @State private var pending: (kilograms: Double, date: Date)?
-    @Namespace private var logTransition
+    /// The reading the gauge is turned to and labeling, until the next touch.
+    @State private var focus: RangeGauge.Readout?
 
     /// How many readings the home log shows; History has the rest.
     static let recentCount = 8
@@ -33,7 +31,7 @@ struct HomeView: View {
 
         NavigationStack {
             ScrollView {
-                Ledger(stats: stats, unit: unit, entries: recent, now: now) { entry in
+                Ledger(stats: stats, unit: unit, entries: recent, now: now, focus: focus, onFocus: turn(to:)) { entry in
                     store.delete(entry)
                 }
                 .padding(.horizontal, Housing.windowInset - Housing.side)  // flush with the collar's arms
@@ -43,6 +41,10 @@ struct HomeView: View {
                 .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0), value: recent)
             }
             .scrollBounceBehavior(.basedOnSize)
+            .tucksTabBar(app)
+            .onScrollPhaseChange { _, phase in
+                if phase == .interacting { putFocusAway() }
+            }
             // The housing stays put and the ledger slides under it, so the status bar
             // and toolbar always sit on white plastic, never on the dark mat.
             .safeAreaInset(edge: .top, spacing: 0) {
@@ -50,26 +52,27 @@ struct HomeView: View {
                     stats: stats,
                     unit: unit,
                     range: range,
-                    restingWeight: store.latest?.value(in: unit) ?? unit.firstRunWeight
+                    restingWeight: store.latest?.value(in: unit) ?? unit.firstRunWeight,
+                    focus: $focus
                 )
                 .padding(.horizontal, Housing.windowInset)
                 .padding(.top, Housing.top)
                 .padding(.bottom, Housing.bottom)
-                .background { HousingCollar(windowRadius: RangeGauge.wellRadius) }
+                .background {
+                    HousingCollar(windowRadius: RangeGauge.outerRadius)
+                        .contentShape(Rectangle())
+                        .onTapGesture { putFocusAway() }
+                }
             }
-            .background { BlackMat() }
+            .background {
+                BlackMat()
+                    .onTapGesture { putFocusAway() }
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
-            // History slides up from the bottom like any sheet (owner, round 3);
-            // only Log morphs out of its button.
+            // History slides up from the bottom like any sheet (owner, round 3).
             .sheet(isPresented: $showsHistory) {
-                HistorySheet()
-            }
-            .sheet(isPresented: $isLogging, onDismiss: commitPending) {
-                ScaleSheet(latest: store.latest, unit: unit) { kilograms, date in
-                    pending = (kilograms, date)
-                }
-                .navigationTransition(.zoom(sourceID: "log", in: logTransition))
+                HistorySheet(kind: .weights)
             }
         }
         .onChange(of: scenePhase) { _, phase in
@@ -78,20 +81,34 @@ struct HomeView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             now = .now
         }
+        .onChange(of: store.entries.count) { _, _ in
+            // A weight was logged or deleted: the window moves to now, and a label
+            // describing the old numbers goes away.
+            now = .now
+            putFocusAway()
+        }
+        .onChange(of: app.sheet) { _, sheet in if sheet != nil { putFocusAway() } }
+        .onChange(of: app.tab) { _, _ in putFocusAway() }
+        .onChange(of: range) { _, _ in putFocusAway() }
+        .onChange(of: unit) { _, _ in putFocusAway() }
         .sensoryFeedback(.selection, trigger: range)
         // The scale sheet's keys make their own latch click; don't double it.
-        .sensoryFeedback(.selection, trigger: unit) { _, _ in !isLogging }
+        .sensoryFeedback(.selection, trigger: unit) { _, _ in app.sheet == nil }
     }
 
-    /// Adds the logged weight in view: the row drops into the log, the stats roll
-    /// and the red line glides to the new average, after the sheet has landed back
-    /// in the Log button (`onDismiss` runs once the morph has finished).
-    private func commitPending() {
-        guard let pending else { return }
-        self.pending = nil
-        // The ledger and gauge animate it with their own scoped, Reduce Motion aware springs.
-        now = .now
-        store.add(kilograms: pending.kilograms, date: pending.date)
+    /// A value in the ledger was tapped: turn the gauge to it, or let go of it.
+    private func turn(to readout: RangeGauge.Readout) {
+        Feedback.shared.select()
+        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.3, bounce: 0)) {
+            focus = focus == readout ? nil : readout
+        }
+    }
+
+    private func putFocusAway() {
+        guard focus != nil else { return }
+        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.3, bounce: 0)) {
+            focus = nil
+        }
     }
 
     // MARK: Pieces
@@ -100,9 +117,10 @@ struct HomeView: View {
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             Button {
+                putFocusAway()
                 showsHistory = true
             } label: {
-                Label("History", systemImage: "clock.arrow.circlepath")
+                Label("Weight log", systemImage: "clock.arrow.circlepath")
             }
             .accessibilityHint("Shows every weight you've logged.")
         }
@@ -132,33 +150,17 @@ struct HomeView: View {
                 Label("Options", systemImage: "ellipsis")
             }
         }
-
-        // Log lives in the bottom toolbar so the scale sheet morphs out of, and back
-        // into, the glass button natively (a custom bar clipped it mid-zoom).
-        ToolbarSpacer(.flexible, placement: .bottomBar)
-        ToolbarItem(placement: .bottomBar) {
-            Button {
-                pending = nil  // never carry a weight over from an earlier sheet
-                isLogging = true
-            } label: {
-                Label("Log", systemImage: "plus")
-                    .labelStyle(.titleAndIcon)
-                    .fontWeight(.semibold)
-            }
-            .buttonStyle(.glassProminent)
-            .tint(Palette.signal)
-            .accessibilityHint("Opens the scale to log a weight.")
-        }
-        .matchedTransitionSource(id: "log", in: logTransition)
     }
 }
 
 #Preview {
     HomeView()
         .environment(WeightStore.preview)
+        .environment(AppModel())
 }
 
 #Preview("Empty") {
     HomeView()
         .environment(WeightStore(previewEntries: []))
+        .environment(AppModel())
 }

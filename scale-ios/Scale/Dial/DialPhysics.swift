@@ -22,9 +22,9 @@ nonisolated struct DialPhysics: Sendable {
         /// Per-millisecond velocity retention while coasting (UIScrollView `.normal` is 0.998).
         /// A dial has more friction than a scroll view; 0.9965 stops a hard flick after ~25 lb.
         var decelerationRate: Double = 0.9965
-        /// A release slower than this (units/s; about 270 pt/s of finger at 90 pt per unit) is a placement,
+        /// A release slower than this (units/s; about 270 pt/s of finger at 60 pt per unit) is a placement,
         /// not a throw: no coasting, the dial seats where it visibly is.
-        var flickSpeed: Double = 3.0
+        var flickSpeed: Double = 4.5
         /// Below this speed (units/s) coasting hands over to the detent spring.
         var settleSpeed: Double = 0.8
         /// Detent spring, in Apple's response/damping terms.
@@ -65,7 +65,7 @@ nonisolated struct DialPhysics: Sendable {
 
     /// The detent nearest the current position: the reading.
     var value: Double {
-        configuration.bounds.clamp(WeightUnit.snap(position))
+        configuration.bounds.clamp(snap(position))
     }
 
     // MARK: Gesture
@@ -110,14 +110,14 @@ nonisolated struct DialPhysics: Sendable {
 
     /// Cancels any motion and seats the dial on `value` without animation.
     mutating func jump(to value: Double) {
-        position = configuration.bounds.clamp(WeightUnit.snap(value))
+        position = configuration.bounds.clamp(snap(value))
         velocity = 0
         phase = .idle
     }
 
     /// Moves to `value` with the detent spring (used by VoiceOver adjustments).
     mutating func animate(to value: Double) {
-        settle(to: configuration.bounds.clamp(WeightUnit.snap(value)), boundary: false)
+        settle(to: configuration.bounds.clamp(snap(value)), boundary: false)
     }
 
     // MARK: Simulation
@@ -213,7 +213,15 @@ nonisolated struct DialPhysics: Sendable {
     /// behind the motion; what you see when you lift is what you get.
     func detent(after position: Double, velocity: Double) -> Double {
         let omega = 2 * Double.pi / configuration.springResponse
-        return configuration.bounds.clamp(WeightUnit.snap(position + velocity / omega))
+        return configuration.bounds.clamp(snap(position + velocity / omega))
+    }
+
+    /// Rounds to the detent spacing. Multiplying by the whole number of detents per
+    /// unit (10 for tenths, 4 for quarter hours) returns the double nearest the
+    /// decimal, where dividing by 0.1 would not (160.29999…).
+    func snap(_ value: Double) -> Double {
+        let perUnit = (1 / configuration.resolution).rounded()
+        return (value * perUnit).rounded() / perUnit
     }
 
     private func rubberBanded(_ raw: Double) -> Double {

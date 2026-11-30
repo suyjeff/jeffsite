@@ -13,7 +13,13 @@ struct UnitKeys: View {
         VStack(spacing: 7) {
             HStack(spacing: KeyMetrics.gap) {
                 ForEach(WeightUnit.allCases) { unit in
-                    UnitKey(unit: unit, isLatched: unit == selection) {
+                    UnitKey(
+                        label: unit.spokenName.capitalized,
+                        // Voice Control: "Tap lb" should work, since "lb" is what's printed.
+                        inputLabels: [unit.spokenName.capitalized, unit.symbol],
+                        hint: "Shows weights in \(unit.spokenName)",
+                        isLatched: unit == selection
+                    ) {
                         guard unit != selection else { return }
                         onSelect(unit)
                     }
@@ -55,6 +61,31 @@ enum KeyMetrics {
     static var faceHeight: CGFloat { size.height + skirt }
 }
 
+/// A single push-on, push-off key in its own tray, with its legend below: the
+/// fast sheet's "notify" switch. Starts latched when `isOn` is true.
+struct LatchKey: View {
+    @Binding var isOn: Bool
+    let legend: String
+    let accessibilityLabel: String
+
+    var body: some View {
+        VStack(spacing: 7) {
+            UnitKey(label: accessibilityLabel, inputLabels: [accessibilityLabel, legend], hint: "", isLatched: isOn, latchesOnly: false) {
+                isOn.toggle()
+            }
+            .padding(KeyMetrics.trayInset)
+            .background {
+                RoundedRectangle(cornerRadius: KeyMetrics.trayRadius, style: .continuous)
+                    .fill(Palette.underside.opacity(0.55).recessed())
+            }
+            Text(legend)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Palette.inkSecondary)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
 /// One key and its touch handling.
 ///
 /// A latching key catches at the *bottom of the press*, while the finger is still
@@ -62,8 +93,12 @@ enum KeyMetrics {
 /// it latches (the clack, and the other key springs up). A tap shorter than that
 /// latches as it lifts. Sliding well off the key before it latches cancels.
 private struct UnitKey: View {
-    let unit: WeightUnit
+    let label: String
+    let inputLabels: [String]
+    let hint: String
     let isLatched: Bool
+    /// Radio keys only latch; a push-on, push-off key also releases when pressed.
+    var latchesOnly = true
     let onLatch: () -> Void
 
     @State private var isPressed = false
@@ -85,16 +120,18 @@ private struct UnitKey: View {
                         }
                         guard !isPressed else { return }
                         isPressed = true
-                        guard !isLatched else { return }
+                        guard !isLatched || !latchesOnly else { return }
                         latchTask = Task { @MainActor in
                             try? await Task.sleep(for: Self.latchDelay)
                             guard !Task.isCancelled, isPressed else { return }
+                            latchTask = nil
                             onLatch()
                         }
                     }
                     .onEnded { _ in
-                        if isPressed, !isLatched {
-                            latchTask?.cancel()
+                        // A tap shorter than the latch delay acts as it lifts.
+                        if isPressed, let latchTask {
+                            latchTask.cancel()
                             onLatch()
                         }
                         latchTask = nil
@@ -103,13 +140,12 @@ private struct UnitKey: View {
             )
             .accessibilityElement()
             .accessibilityAddTraits(isLatched ? AccessibilityTraits([.isButton, .isSelected]) : AccessibilityTraits.isButton)
-            .accessibilityLabel(unit.spokenName.capitalized)
-            // Voice Control: "Tap lb" should work, since "lb" is what's printed.
-            .accessibilityInputLabels([unit.spokenName.capitalized, unit.symbol])
-            .accessibilityHint(isLatched ? "" : "Shows weights in \(unit.spokenName)")
+            .accessibilityLabel(label)
+            .accessibilityInputLabels(inputLabels)
+            .accessibilityHint(isLatched && latchesOnly ? "" : hint)
             .accessibilityAction { onLatch() }
             .accessibilityShowsLargeContentViewer {
-                Text(unit.symbol)
+                Text(inputLabels.last ?? label)
             }
     }
 

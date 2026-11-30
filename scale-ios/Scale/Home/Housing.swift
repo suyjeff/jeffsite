@@ -5,12 +5,13 @@ import SwiftUI
 /// scale's body wraps its display. Where the arms leave the band, concave fillets
 /// curve away from the light and catch a sheen. Outside the collar is the black mat.
 enum Housing {
-    /// Screen edge to the gauge window.
-    static let windowInset: CGFloat = 34
-    /// Plastic beside, above and below the window.
-    static let side: CGFloat = 14
-    static let top: CGFloat = 14
-    static let bottom: CGFloat = 20
+    /// Screen edge to the gauge's lip.
+    static let windowInset: CGFloat = 30
+    /// Plastic beside, above and below the gauge: the same all the way round
+    /// (owner, round 4: "even margin around the entire gauge").
+    static let side: CGFloat = 16
+    static let top: CGFloat = 16
+    static let bottom: CGFloat = 16
     /// The band meets the arms this far below the window's top edge.
     static let bandDepth: CGFloat = 26
     /// Concave fillet radius: the whole strip of mat beside the arm.
@@ -20,7 +21,7 @@ enum Housing {
 }
 
 /// The collar, in the coordinate space of the padded gauge container: full width,
-/// window inset by `Housing` on every side. The band reaches far above the top,
+/// window inset by `Housing` on every side. The band reaches well above the top,
 /// behind the status bar and toolbar, so they always sit on white plastic.
 struct HousingCollarShape: Shape {
     var windowRadius: CGFloat
@@ -40,8 +41,8 @@ struct HousingCollarShape: Shape {
         let r = windowRadius + Housing.side
 
         var p = Path()
-        p.move(to: CGPoint(x: rect.minX, y: rect.minY - 2000))
-        p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY - 2000))
+        p.move(to: CGPoint(x: rect.minX, y: rect.minY - 400))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY - 400))
         p.addLine(to: CGPoint(x: rect.maxX, y: band))
         p.addArc(center: CGPoint(x: right + f, y: band + f), radius: f,
                  startAngle: .degrees(-90), endAngle: .degrees(180), clockwise: true)

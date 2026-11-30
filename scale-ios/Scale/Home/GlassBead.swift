@@ -71,22 +71,10 @@ struct GlassBead: View {
     }
 }
 
-/// A small glass dot, the same material as the beads on the gauge.
-struct ColorDot: View {
-    let color: Color
-    var diameter: CGFloat = 8
-
-    var body: some View {
-        GlassBead(color: color, diameter: diameter, showsContactShadow: false)
-            .accessibilityHidden(true)
-    }
-}
-
 #Preview {
     HStack(spacing: 24) {
         GlassBead(color: Palette.lowMarker)
         GlassBead(color: Palette.highMarker)
-        ColorDot(color: Palette.averageMarker)
     }
     .padding(40)
     .background(Palette.wellFace)

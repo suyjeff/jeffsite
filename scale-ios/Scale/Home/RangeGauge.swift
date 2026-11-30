@@ -3,79 +3,100 @@ import SwiftUI
 /// Home's instrument (Figma 10:1129): a window in the housing whose viewport (well,
 /// cover, red average line) never moves, over a ruler that slides and zooms so the
 /// average sits under the line and low and high both fit, leaning with tilt.
+///
+/// A raised plastic lip rings the window and rolls out into the housing. A short,
+/// tight swipe on the window turns the ruler a few units either way, clicking as
+/// it passes each tick, and springs back when let go. Tapping a bead (or a value
+/// in the ledger) turns the ruler to that reading and labels it until the next touch.
 struct RangeGauge: View {
     let stats: WeightStats?
     let unit: WeightUnit
     let range: StatsRange
     /// Where the ruler rests when there is nothing in range (in `unit`).
     let restingWeight: Double
+    /// The reading turned under the line and labeled, if any. Owned by Home, so a
+    /// tap anywhere else can put it away.
+    @Binding var focus: Readout?
 
-    @State private var readout: Readout?
-    @State private var dismissal: Task<Void, Never>?
+    @State private var scrub: Double = 0
+    @State private var scrubTicks: TickCrossings?
+    @State private var scrubbedPastEnd = false
+    /// The window's width, for the ruler's scale under the finger.
+    @State private var wellWidth: CGFloat = 300
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    static let height: CGFloat = 206
+    static let wellHeight: CGFloat = 196
     static let wellRadius: CGFloat = 23
+    /// The raised lip around the well.
+    static let lip: CGFloat = 7
+    static var outerRadius: CGFloat { wellRadius + lip }
+    static var height: CGFloat { wellHeight + lip * 2 }
     /// Numerals above the ruler line, ticks and markers below.
     static let lineFraction: CGFloat = 0.50
 
     var body: some View {
         let well = RoundedRectangle(cornerRadius: Self.wellRadius, style: .continuous)
-        let target = Target(stats: stats, unit: unit, resting: restingWeight)
+        let target = Target(stats: stats, unit: unit, resting: restingWeight, focus: focus)
 
         ZStack {
-            // The printed face; the lip above shades its top.
-            well.fill(Palette.wellFace)
-                .overlay {
-                    LinearGradient(colors: [.black.opacity(0.12), .clear],
-                                   startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.4))
-                        .clipShape(well)
+            Lip()
+
+            ZStack {
+                // The printed face; the lip above shades its top.
+                well.fill(Palette.wellFace)
+                    .overlay {
+                        LinearGradient(colors: [.black.opacity(0.12), .clear],
+                                       startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.4))
+                            .clipShape(well)
+                    }
+                    .plasticGrain(0.03)
+
+                // The only moving layer. No bounce on re-framing (nothing pushed it);
+                // a unit change swaps it in place instead of whipping ~90 units across.
+                TiltShift(distance: 5) {
+                    RulerFace(
+                        center: target.center + scrub,
+                        logSpread: log(target.spread),
+                        low: target.low,
+                        high: target.high,
+                        showsMarkers: target.showsMarkers,
+                        selected: focus,
+                        unit: unit,
+                        markerLabel: markerAccessibilityLabel,
+                        onSelect: select
+                    )
+                    .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0), value: target)
+                    .id(unit)
+                    .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace))
                 }
-                .plasticGrain(0.03)
+                .animation(.easeOut(duration: reduceMotion ? 0.2 : 0.3), value: unit)
 
-            // The only moving layer. No bounce: it is re-framing, not pushed. A unit
-            // change swaps it in place instead of whipping ~90 units across.
-            TiltShift(distance: 5) {
-                RulerFace(
-                    center: target.center,
-                    logSpread: log(target.spread),
-                    low: target.low,
-                    high: target.high,
-                    showsMarkers: target.showsMarkers,
-                    selected: readout,
-                    unit: unit,
-                    markerLabel: markerAccessibilityLabel,
-                    onSelect: select
-                )
-                .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0), value: target)
-                .id(unit)
-                .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace))
+                labels
+                cover(well)
+                averageLine
+
+                // The lip's shadow falls across everything, the red line included,
+                // seating it under the lip at both ends.
+                Color.clear
+                    .innerShadow(well, color: .black.opacity(Light.wellOpacity), radius: Light.wellRadius, y: Light.wellY)
+                    .innerShadow(well, color: .white.opacity(0.9), radius: 0.8, y: -1.2)
+
+                well.strokeBorder(Palette.faceEdge, lineWidth: 0.5).allowsHitTesting(false)
             }
-            .animation(.easeOut(duration: reduceMotion ? 0.2 : 0.3), value: unit)
-
-            labels
-            cover(well)
-            averageLine
-
-            // The housing's shadow falls across everything, the red line included,
-            // seating it under the lip at both ends.
-            Color.clear
-                .innerShadow(well, color: .black.opacity(Light.wellOpacity), radius: Light.wellRadius, y: Light.wellY)
-                .innerShadow(well, color: .white.opacity(0.9), radius: 0.8, y: -1.2)
-
-            well.strokeBorder(Palette.faceEdge, lineWidth: 0.5).allowsHitTesting(false)
+            .clipShape(well)
+            .contentShape(well)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { wellWidth = $0 }
+            // Touching the face anywhere but a bead puts a label away.
+            .onTapGesture {
+                guard focus != nil else { return }
+                withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.3, bounce: 0)) { focus = nil }
+            }
+            .gesture(scrubGesture)
+            .padding(Self.lip)
         }
-        .clipShape(well)
         .frame(height: Self.height)
         .onAppear { TiltSensor.shared.begin() }
-        .onDisappear {
-            TiltSensor.shared.end()
-            dismissal?.cancel()
-        }
-        .onChange(of: target) { _, _ in
-            // The thing a label described may have moved or vanished.
-            if readout != nil { show(nil) }
-        }
+        .onDisappear { TiltSensor.shared.end() }
     }
 
     // MARK: Layers
@@ -133,26 +154,27 @@ struct RangeGauge: View {
         .accessibilityHint("Shows the average in the gauge.")
     }
 
+    /// Print on the face that doesn't ride the ruler: the unit in an outlined box and
+    /// the range in a soft one at the left; a tapped reading at the right.
     private var labels: some View {
         VStack {
             Spacer(minLength: 0)
-            HStack(alignment: .lastTextBaseline) {
-                Text(verbatim: "\(unit.symbol) · \(range.shortTitle)")
-                    .font(.caption2.weight(.semibold))
-                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                    .tracking(0.6)
-                    .foregroundStyle(Palette.inkSecondary)
-                    .accessibilityLabel("\(unit.spokenName.capitalized), \(range.title.lowercased())")
-                Spacer(minLength: 12)
-                readoutChip
+            HStack(alignment: .center, spacing: 6) {
+                GaugeChip(text: unit.symbol, style: .outlined)
+                GaugeChip(text: range.shortTitle.lowercased(), style: .filled)
+                    .accessibilityHidden(true)
+                Spacer(minLength: 8)
+                readoutChips
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 12)
             .padding(.bottom, 11)
+            .accessibilityElement(children: .combine)
         }
+        .allowsHitTesting(false)
     }
 
     @ViewBuilder
-    private var readoutChip: some View {
+    private var readoutChips: some View {
         if stats == nil {
             Text("No weights in the \(range.title.lowercased())")
                 .font(.caption2.weight(.medium))
@@ -160,21 +182,15 @@ struct RangeGauge: View {
                 .foregroundStyle(Palette.inkSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
-        } else if let readout, let text = readoutText(readout) {
-            Text(text)
-                .font(.caption2.weight(.medium).monospacedDigit())
-                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                .foregroundStyle(Palette.ink)
-                .lineLimit(1)
-                .padding(.horizontal, 7)
-                .frame(height: 21)
-                .background {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(Palette.body.raised())
-                        .shadow(color: .black.opacity(0.12), radius: 0.6, x: 0, y: 0.8)
+        } else if let focus, let parts = readoutParts(focus) {
+            HStack(spacing: 4) {
+                GaugeChip(text: parts.value, style: .filled, emphasized: true)
+                if let date = parts.date {
+                    GaugeChip(text: date, style: .filled)
                 }
-                .id(readout)
-                .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace))
+            }
+            .id(focus)
+            .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace))
         }
     }
 
@@ -184,15 +200,15 @@ struct RangeGauge: View {
         case low, average, high
     }
 
-    private func readoutText(_ readout: Readout) -> String? {
+    private func readoutParts(_ readout: Readout) -> (value: String, date: String?)? {
         guard let stats else { return nil }
         switch readout {
         case .low:
-            return "Low \(WeightFormat.number(stats.low.value(in: unit))) · \(TimestampFormat.shortDay(stats.low.date))"
+            return ("Low \(WeightFormat.number(stats.low.value(in: unit)))", TimestampFormat.shortDay(stats.low.date))
         case .high:
-            return "High \(WeightFormat.number(stats.high.value(in: unit))) · \(TimestampFormat.shortDay(stats.high.date))"
+            return ("High \(WeightFormat.number(stats.high.value(in: unit)))", TimestampFormat.shortDay(stats.high.date))
         case .average:
-            return "Avg \(WeightFormat.number(stats.average(in: unit)))"
+            return ("Avg \(WeightFormat.number(stats.average(in: unit)))", nil)
         }
     }
 
@@ -208,25 +224,66 @@ struct RangeGauge: View {
         }
     }
 
-    /// Tap a marker to read it; tap it again to put the label away.
+    /// Tap a marker to turn the ruler to it and read it; tap it again to let go.
     private func select(_ kind: Readout) {
         Feedback.shared.select()
-        show(readout == kind ? nil : kind)
+        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.3, bounce: 0)) {
+            focus = focus == kind ? nil : kind
+        }
     }
 
-    private func show(_ kind: Readout?) {
-        dismissal?.cancel()
-        withAnimation(.spring(duration: 0.3, bounce: 0)) {
-            readout = kind
-        }
-        guard kind != nil else { return }
-        dismissal = Task {
-            try? await Task.sleep(for: .seconds(6))
-            guard !Task.isCancelled else { return }
-            withAnimation(.spring(duration: 0.3, bounce: 0)) {
-                readout = nil
+    // MARK: Scrub
+
+    /// How far a swipe can turn the ruler either way, in the current unit.
+    private var scrubLimit: Double { unit == .pounds ? 3 : 1.5 }
+
+    /// A tight, limited swipe: the ruler follows the finger at its printed scale,
+    /// clicks at every tenth (heavier on halves and whole units), rubber-bands past
+    /// the limit, and springs home when released.
+    private var scrubGesture: some Gesture {
+        DragGesture(minimumDistance: 6)
+            .onChanged { value in
+                let target = Target(stats: stats, unit: unit, resting: restingWeight)
+                let ppu = RulerFace.pointsPerUnit(width: wellWidth, logSpread: log(target.spread))
+                let raw = -Double(value.translation.width) / ppu
+                let limit = scrubLimit
+                let banded = abs(raw) <= limit
+                    ? raw
+                    : (raw > 0 ? 1 : -1) * (limit + rubberBand(abs(raw) - limit, reach: limit * 0.25))
+                if scrubTicks == nil {
+                    // A new touch puts a tapped label away; the ruler returns to the average.
+                    if focus != nil { focus = nil }
+                    scrubTicks = TickCrossings(position: target.center, perUnit: 10) { tenth in
+                        if tenth.isMultiple(of: 10) { return .major }
+                        if tenth.isMultiple(of: 5) { return .mid }
+                        return .minor
+                    }
+                    Feedback.shared.engage()
+                }
+                var transaction = Transaction(animation: nil)
+                transaction.disablesAnimations = true
+                withTransaction(transaction) { scrub = banded }
+                // Past the limit the ruler is rubber-banding: no more ticks.
+                let clamped = min(max(banded, -limit), limit)
+                if let crossing = scrubTicks?.update(position: target.center + clamped), let heaviest = crossing.heaviest {
+                    Feedback.shared.tick(heaviest, ticksPerSecond: abs(Double(value.velocity.width)) / ppu * 10)
+                }
+                let pastEnd = abs(raw) > limit
+                if pastEnd, !scrubbedPastEnd { Feedback.shared.boundary() }
+                scrubbedPastEnd = pastEnd
             }
-        }
+            .onEnded { _ in
+                scrubTicks = nil
+                scrubbedPastEnd = false
+                withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0.18)) {
+                    scrub = 0
+                }
+            }
+    }
+
+    private func rubberBand(_ overshoot: Double, reach: Double) -> Double {
+        let c = 0.55
+        return overshoot * reach * c / (reach + c * overshoot)
     }
 
     // MARK: Target
@@ -240,17 +297,22 @@ struct RangeGauge: View {
         var high: Double
         var showsMarkers: Bool
 
-        init(stats: WeightStats?, unit: WeightUnit, resting: Double) {
+        init(stats: WeightStats?, unit: WeightUnit, resting: Double, focus: Readout? = nil) {
             if let stats {
                 let average = unit.fromKilograms(stats.averageKilograms)
                 let low = stats.low.value(in: unit)
                 let high = stats.high.value(in: unit)
-                center = average
                 self.low = low
                 self.high = high
                 spread = max(average - low, high - average, 0.4)
                 // Compare whole tenths: 160.1 − 160.0 is 0.0999… in floating point.
                 showsMarkers = WeightUnit.tenths(high) - WeightUnit.tenths(low) >= 1
+                // A tapped bead turns the ruler until it sits under the line.
+                switch focus {
+                case .low: center = low
+                case .high: center = high
+                case .average, nil: center = average
+                }
             } else {
                 center = resting
                 low = resting
@@ -263,11 +325,65 @@ struct RangeGauge: View {
     }
 }
 
+/// A small label printed on the gauge face: the unit in an outlined box, the
+/// range and a tapped reading in soft, flat fills. All the same height.
+private struct GaugeChip: View {
+    enum Style { case outlined, filled }
+
+    let text: String
+    let style: Style
+    var emphasized = false
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
+        Text(text)
+            .font(.caption2.weight(emphasized ? .semibold : .medium).monospacedDigit())
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .foregroundStyle(emphasized ? Palette.ink : Palette.inkSecondary)
+            .lineLimit(1)
+            .padding(.horizontal, 6)
+            .frame(minHeight: 20)
+            .background {
+                switch style {
+                case .outlined: shape.strokeBorder(Palette.inkSecondary.opacity(0.7), lineWidth: 1)
+                case .filled: shape.fill(Palette.ink.opacity(0.07))
+                }
+            }
+    }
+}
+
+/// The raised plastic lip around the window. It has no hard outer edge: it rises
+/// out of the housing (a soft shade at its foot below, light catching its crest
+/// above) and its grain is the housing's, so it reads as molded in one piece.
+private struct Lip: View {
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: RangeGauge.outerRadius, style: .continuous)
+        shape
+            .fill(
+                LinearGradient(
+                    colors: [Palette.body.mix(with: .white, by: 0.6), Palette.body, Palette.body.mix(with: .black, by: 0.025)],
+                    startPoint: .top, endPoint: .bottom
+                )
+            )
+            .overlay {
+                // The crest: a soft highlight along the top that fades down the sides.
+                shape.inset(by: 0.75)
+                    .stroke(LinearGradient(colors: [.white, .white.opacity(0)], startPoint: .top, endPoint: .center), lineWidth: 1.5)
+                    .blur(radius: 0.6)
+            }
+            .plasticGrain(Housing.grain)
+            // The foot: shade below and to the sides, no outline.
+            .shadow(color: .black.opacity(0.10), radius: 5, x: 0, y: 3)
+            .shadow(color: .black.opacity(0.05), radius: 1, x: 0, y: 1)
+            .accessibilityHidden(true)
+    }
+}
+
 // MARK: - Ruler
 
 /// The moving layer. Animatable so center, zoom and markers glide together
 /// under one spring instead of three that could drift apart.
-private struct RulerFace: View, Animatable {
+struct RulerFace: View, Animatable {
     var center: Double
     /// log(spread), so zooming feels even in both directions.
     var logSpread: Double
@@ -318,9 +434,13 @@ private struct RulerFace: View, Animatable {
     }
 
     private func pointsPerUnit(width: CGFloat) -> Double {
-        let available = Double(width) / 2 - Self.margin
+        Self.pointsPerUnit(width: width, logSpread: logSpread)
+    }
+
+    static func pointsPerUnit(width: CGFloat, logSpread: Double) -> Double {
+        let available = Double(width) / 2 - margin
         let ppu = available / max(exp(logSpread), 0.0001)
-        return min(max(ppu, Self.zoomRange.lowerBound), Self.zoomRange.upperBound)
+        return min(max(ppu, zoomRange.lowerBound), zoomRange.upperBound)
     }
 
     private func x(for value: Double, width: CGFloat, ppu: Double) -> CGFloat {
@@ -460,9 +580,9 @@ private struct TopBand: Shape {
     VStack(spacing: 24) {
         RangeGauge(
             stats: WeightStats(entries: store.entries(in: .month)),
-            unit: .pounds, range: .month, restingWeight: 160
+            unit: .pounds, range: .month, restingWeight: 160, focus: .constant(.low)
         )
-        RangeGauge(stats: nil, unit: .pounds, range: .week, restingWeight: 160)
+        RangeGauge(stats: nil, unit: .pounds, range: .week, restingWeight: 160, focus: .constant(nil))
     }
     .padding(Housing.windowInset)
     .background(Palette.body)

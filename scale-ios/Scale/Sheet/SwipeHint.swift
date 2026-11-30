@@ -8,6 +8,7 @@ import SwiftUI
 /// the swipe. It leaves as soon as the dial has been turned, and stops appearing
 /// once someone has used the dial a few times.
 struct SwipeHint: View {
+    var text: LocalizedStringKey = "Swipe to select weight"
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isDemonstrating = true
 
@@ -16,7 +17,7 @@ struct SwipeHint: View {
             finger
                 .frame(width: 34, height: 20)
 
-            Text("Swipe to select weight")
+            Text(text)
                 .font(.footnote.weight(.medium))
                 // Never wraps into the reading below it, at any text size.
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
