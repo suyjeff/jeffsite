@@ -28,12 +28,18 @@ struct TimerDial: View {
     var showsRotor = true
 
     var body: some View {
-        ZStack {
-            TimerFace()
-                .shadow(color: Palette.timerShade.opacity(0.22), radius: 1, x: 0, y: 1)
-                .shadow(color: Palette.timerShade.opacity(0.20), radius: 12, x: 0, y: 10)
-            TimerRotor(hours: hours)
-                .opacity(showsRotor ? 1 : 0)
+        GeometryReader { proxy in
+            // Every shadow scales with the timer (340 pt is the reference), so the
+            // small timer on Fast home is lit like the big one and the flight lands
+            // without its shadows jumping.
+            let k = min(proxy.size.width, proxy.size.height) / 340
+            ZStack {
+                TimerFace()
+                    .shadow(color: Palette.timerShade.opacity(0.22), radius: k, x: 0.36 * k, y: k)
+                    .shadow(color: Palette.timerShade.opacity(0.20), radius: 12 * k, x: 3.6 * k, y: 10 * k)
+                TimerRotor(hours: hours)
+                    .opacity(showsRotor ? 1 : 0)
+            }
         }
         .aspectRatio(1, contentMode: .fit)
         .accessibilityHidden(true)
@@ -145,6 +151,14 @@ private struct TimerFace: View {
 /// turning it changes nothing you can see; the knob shows the turn.
 private struct CenterDisc: View {
     var body: some View {
+        GeometryReader { proxy in
+            let d = min(proxy.size.width, proxy.size.height) / TimerGeometry.discRadius
+            disc
+                .shadow(color: Palette.timerShade.opacity(0.32), radius: d * 0.009, x: d * 0.0032, y: d * 0.009)
+        }
+    }
+
+    private var disc: some View {
         Circle()
             .fill(
                 LinearGradient(
@@ -172,7 +186,6 @@ private struct CenterDisc: View {
                         lineWidth: 1.5
                     )
             }
-            .shadow(color: Palette.timerShade.opacity(0.32), radius: 3, x: 0, y: 3)
     }
 }
 
@@ -203,10 +216,11 @@ private struct Knob: View {
                         startPoint: .top, endPoint: .bottom
                     )
                 )
-                // The two faces either side of the spine, softly divided.
+                // The two faces either side of the spine, softly divided, fading out
+                // along the fin where the spine settles into it.
                 ZStack {
-                    KnobShape(rotation: rotation, part: .face(-1)).fill(faceTone(-1))
-                    KnobShape(rotation: rotation, part: .face(1)).fill(faceTone(1))
+                    KnobShape(rotation: rotation, part: .face(-1)).fill(faceFill(-1))
+                    KnobShape(rotation: rotation, part: .face(1)).fill(faceFill(1))
                 }
                 .blur(radius: d * 0.008)
                 .clipShape(outline)
@@ -235,11 +249,27 @@ private struct Knob: View {
                     lineWidth: max(d * 0.0035, 0.8)
                 )
             }
+            // Everything is inside the square; flattening it also caches the blurs.
+            .drawingGroup()
+            // Cast down and to the right, away from the light, onto the disc, in
+            // proportion to the timer's size.
+            .shadow(color: Palette.timerShade.opacity(0.30), radius: d * 0.003, x: d * 0.0015, y: d * 0.0045)
+            .shadow(color: Palette.timerShade.opacity(0.30), radius: d * 0.018, x: d * 0.012, y: d * 0.024)
         }
-        .compositingGroup()
-        // Cast down and to the right, away from the light, onto the disc.
-        .shadow(color: Palette.timerShade.opacity(0.30), radius: 1, x: 0.5, y: 1.5)
-        .shadow(color: Palette.timerShade.opacity(0.30), radius: 6, x: 4, y: 8)
+    }
+
+    /// A point `y` along the fin's axis (radius 1 = the face's edge), as a unit
+    /// point of the dial's square.
+    private func along(_ y: CGFloat) -> UnitPoint {
+        UnitPoint(x: 0.5 - sin(rotation) * y / 2, y: 0.5 + cos(rotation) * y / 2)
+    }
+
+    private func faceFill(_ side: Double) -> LinearGradient {
+        LinearGradient(
+            colors: [faceTone(side), faceTone(side).opacity(0)],
+            startPoint: along(KnobShape.spineEnd - 0.12),
+            endPoint: along(KnobShape.spineEnd + 0.05)
+        )
     }
 
     /// How a face of the fin, on `side` of the spine, is lit: its normal turned
@@ -310,9 +340,8 @@ private struct KnobShape: Shape {
             for i in 1...steps {
                 let t = CGFloat(i) / CGFloat(steps)
                 let y = Self.tip + (Self.spineEnd - Self.tip) * t
-                // Opens quickly from the tip, then closes back into the fin's surface.
-                let closing = max(t - 0.75, 0) / 0.25
-                let w = Self.spineWidth * sin(.pi * min(t * 0.62, 1)) * (1 - closing * closing)
+                // Widest a third of the way down, closing back into the fin at both ends.
+                let w = Self.spineWidth * sin(.pi * pow(t, 0.631))
                 p.addLine(to: CGPoint(x: CGFloat(side) * w, y: y))
             }
         }
@@ -342,7 +371,7 @@ private struct KnobShape: Shape {
         var p = Path()
         // A tip rounded off, not a needle.
         p.move(to: CGPoint(x: -0.02, y: tip + 0.022))
-        p.addQuadCurve(to: CGPoint(x: 0.02, y: tip + 0.022), control: CGPoint(x: 0, y: tip))
+        p.addQuadCurve(to: CGPoint(x: 0.02, y: tip + 0.022), control: CGPoint(x: 0, y: tip - 0.023))
         p.addCurve(to: rightStart, control1: side(rightStart, 0.33, swell), control2: side(rightStart, 0.67, 0))
         for i in 1...40 {
             p.addLine(to: end(right + (left - right) * CGFloat(i) / 40))

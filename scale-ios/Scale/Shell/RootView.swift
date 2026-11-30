@@ -10,6 +10,9 @@ struct RootView: View {
     @AppStorage("unit") private var unit: WeightUnit = .pounds
 
     @State private var app = AppModel()
+    /// What the tab bar shows as selected. + is snapped back off at once, so the
+    /// bar never rests on it.
+    @State private var selected: AppTab = .scale
     @State private var flight = DialFlight()
     @Namespace private var zoom
     /// The weight confirmed on the scale, added once the sheet has gone so the new
@@ -19,7 +22,7 @@ struct RootView: View {
     @State private var startedFast = false
 
     var body: some View {
-        TabView(selection: selection) {
+        TabView(selection: $selected) {
             ForEach(AppTab.sections) { section in
                 Tab(value: section) {
                     content(for: section)
@@ -35,7 +38,19 @@ struct RootView: View {
                 Label(newEntryTitle, image: AppTab.compose.icon(selected: false))
             }
         }
-        .tint(Palette.signal)
+        // The un-darkened red-orange: the darker one is for white text on it, and
+        // on dark glass this reads better (4.7:1 for the selected label).
+        .tint(Palette.signalOnDark)
+        .onChange(of: selected) { old, new in
+            guard new == .compose else { return app.tab = new }
+            selected = old
+            Feedback.shared.select()
+            switch old {
+            case .scale: open(.scale)
+            case .fast: open(.fast(.new))
+            case .log, .compose: app.choosesNewEntry = true
+            }
+        }
         .tabBarMinimizeBehavior(.onScrollDown)
         .sensoryFeedback(.selection, trigger: app.tab)
         .confirmationDialog("New", isPresented: $app.choosesNewEntry, titleVisibility: .hidden) {
@@ -54,27 +69,16 @@ struct RootView: View {
         .onChange(of: app.sheet) { _, sheet in
             guard sheet == nil, startedFast else { return }
             startedFast = false
-            Feedback.shared.windUp()
-            app.fastWindUps += 1
+            Task { @MainActor in
+                // After the confirm's thunk, as the clock is uncovered.
+                try? await Task.sleep(for: .milliseconds(110))
+                Feedback.shared.windUp()
+                app.fastWindUps += 1
+            }
         }
         .environment(app)
         .environment(flight)
         .environment(\.zoomNamespace, zoom)
-    }
-
-    /// Selecting + opens a sheet instead of a page; the selection stays put.
-    private var selection: Binding<AppTab> {
-        Binding {
-            app.tab
-        } set: { tab in
-            guard tab == .compose else { return app.tab = tab }
-            Feedback.shared.select()
-            switch app.tab {
-            case .scale: open(.scale)
-            case .fast: open(.fast(.new))
-            case .log, .compose: app.choosesNewEntry = true
-            }
-        }
     }
 
     private var newEntryTitle: String {

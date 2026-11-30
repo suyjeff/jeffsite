@@ -36,6 +36,8 @@ nonisolated enum Palette {
     /// saturation, HSV value 0.89×) from 0.937/0.290/0.161 so the white label on Log
     /// reaches 4.54:1, the WCAG minimum for 17 pt text.
     static let signal = Color(red: 0.835, green: 0.258, blue: 0.143)
+    /// The same red-orange before darkening, for marks on dark glass (the tab bar).
+    static let signalOnDark = Color(red: 0.937, green: 0.290, blue: 0.161)
     /// The index line is printed on the cover, so it is the same pigment, slightly deeper.
     static let index = Color(red: 0.902, green: 0.235, blue: 0.137)
 
@@ -82,7 +84,7 @@ nonisolated enum Palette {
     /// already done is a faint teal, the part still to go a step darker.
     static let clockFace = Color(red: 0.984, green: 0.972, blue: 0.940)
     static let fastDone = teal.opacity(0.11)
-    static let fastLeft = teal.opacity(0.24)
+    static let fastLeft = teal.opacity(0.20)
     static let clockHand = Color(white: 0.22)
 
     // The clock's display window.

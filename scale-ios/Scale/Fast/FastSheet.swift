@@ -44,61 +44,65 @@ struct FastSheet: View {
 
     var body: some View {
         NavigationStack {
-            ZStack(alignment: .top) {
-                // Behind everything: turning by angle on the dial, hold-and-swipe elsewhere.
-                Color.clear
-                    .contentShape(Rectangle())
-                    .gesture(ScrubGesture(dial: dial, zones: zones, excludesDial: true))
-                    .simultaneousGesture(RotaryGesture(dial: dial, zones: zones))
-                    .accessibilityHidden(true)
+            GeometryReader { proxy in
+                ZStack(alignment: .top) {
+                    // Behind everything: turning by angle on the dial, hold-and-swipe elsewhere.
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .gesture(ScrubGesture(dial: dial, zones: zones, excludesDial: true))
+                        .gesture(RotaryGesture(dial: dial, zones: zones))
+                        .accessibilityHidden(true)
 
-                VStack(spacing: 0) {
-                    LiveTimer(dial: dial, showsRotor: !handedOff)
-                        .background(ZoneProbe { zones.dial = $0 }.allowsHitTesting(false))
-                        .background(ZoneProbe { flight.sourceView = $0 }.allowsHitTesting(false))
-                        .padding(.horizontal, 22)
-                        .padding(.top, 12)
-                        .allowsHitTesting(false)
-                        .accessibilityElement()
-                        .accessibilityLabel("Timer")
-                        .modifier(TimerValue(dial: dial))
-                        .accessibilityHint("Swipe up or down to change it by a quarter hour.")
-                        .accessibilityAdjustableAction { direction in
-                            switch direction {
-                            case .increment: dial.adjust(byQuarters: 1)
-                            case .decrement: dial.adjust(byQuarters: -1)
-                            @unknown default: break
-                            }
-                        }
-                        .accessibilityAction(named: "Up 1 hour") { dial.adjust(byQuarters: 4) }
-                        .accessibilityAction(named: "Down 1 hour") { dial.adjust(byQuarters: -4) }
-
-                    ZStack(alignment: .top) {
-                        LiveTimerReadout(dial: dial)
-                            .padding(.horizontal, 24)
+                    VStack(spacing: 0) {
+                        LiveTimer(dial: dial, showsRotor: !handedOff)
+                            .background(ZoneProbe { zones.dial = $0 }.allowsHitTesting(false))
+                            .background(ZoneProbe { flight.sourceView = $0 }.allowsHitTesting(false))
+                            // As large as the width allows, but never so tall that the
+                            // reading has no room (a 667 pt phone).
+                            .frame(width: min(proxy.size.width - 44, proxy.size.height * 0.5))
+                            .padding(.top, 12)
                             .allowsHitTesting(false)
-                            .background(ZoneProbe { zones.readout = $0 }.allowsHitTesting(false))
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                        ZStack {
-                            if showsHint {
-                                SwipeHint(text: "Turn the dial to set the timer")
-                                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
+                            .accessibilityElement()
+                            .accessibilityLabel("Timer")
+                            .modifier(TimerValue(dial: dial))
+                            .accessibilityHint("Swipe up or down to change it by a quarter hour.")
+                            .accessibilityAdjustableAction { direction in
+                                switch direction {
+                                case .increment: dial.adjust(byQuarters: 1)
+                                case .decrement: dial.adjust(byQuarters: -1)
+                                @unknown default: break
+                                }
                             }
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .padding(.top, 10)
-                        .allowsHitTesting(false)
-                        .background(ZoneProbe { zones.hint = $0 }.allowsHitTesting(false))
-                    }
-                    .frame(maxHeight: .infinity)
+                            .accessibilityAction(named: "Up 1 hour") { dial.adjust(byQuarters: 4) }
+                            .accessibilityAction(named: "Down 1 hour") { dial.adjust(byQuarters: -4) }
 
-                    HStack {
-                        Spacer()
-                        LatchKey(isOn: $notifies, legend: "notify", accessibilityLabel: "Notify when done")
+                        ZStack(alignment: .top) {
+                            LiveTimerReadout(dial: dial)
+                                .padding(.horizontal, 24)
+                                .allowsHitTesting(false)
+                                .background(ZoneProbe { zones.readout = $0 }.allowsHitTesting(false))
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                            ZStack {
+                                if showsHint {
+                                    SwipeHint(text: "Turn the dial to set the timer")
+                                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
+                                }
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .padding(.top, 10)
+                            .allowsHitTesting(false)
+                            .background(ZoneProbe { zones.hint = $0 }.allowsHitTesting(false))
+                        }
+                        .frame(maxHeight: .infinity)
+
+                        HStack {
+                            Spacer()
+                            LatchKey(isOn: $notifies, legend: "notify", accessibilityLabel: "Notify when done")
+                        }
+                        .padding(.horizontal, 24)
+                        .padding(.bottom, 28)
                     }
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 28)
                 }
             }
             .containerBackground(.clear, for: .navigation)

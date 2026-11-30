@@ -56,8 +56,7 @@ final class DialFlight {
         Task { @MainActor in
             // Let the copy draw once at the start before it moves.
             try? await Task.sleep(for: .milliseconds(16))
-            // `.removed`: hand back only once the spring has fully settled.
-            withAnimation(.spring(duration: 0.6, bounce: 0.14), completionCriteria: .removed) {
+            withAnimation(.spring(duration: 0.6, bounce: 0.14), completionCriteria: .logicallyComplete) {
                 self.frame = to
             } completion: {
                 self.land()
@@ -66,10 +65,15 @@ final class DialFlight {
         return true
     }
 
+    /// Fast home shows its own rotor first; the copy goes a frame later, so
+    /// there's never a frame with neither.
     private func land() {
         isFlying = false
-        window?.isHidden = true
-        window = nil
+        Task { @MainActor in
+            await Task.yield()
+            window?.isHidden = true
+            window = nil
+        }
     }
 }
 

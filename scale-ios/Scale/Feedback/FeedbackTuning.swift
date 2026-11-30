@@ -9,8 +9,21 @@ nonisolated enum FeedbackTuning {
 
     /// A fast starting: a run of quick ticks, slowing as it goes, like a wind-up
     /// timer let go. The clock's shading sweeps in over the same time.
-    static let windUpDuration: TimeInterval = 0.85
     static let windUpTicks = 17
+    /// The run's length: the clock's sweep takes exactly as long.
+    static var windUpDuration: TimeInterval { windUpTimes().last ?? 0.7 }
+
+    /// The sweep's progress at `fraction` of the run's time, stepping with the
+    /// ticks: each tick lands on one sixteenth more of the sweep.
+    static func windUpProgress(at fraction: Double) -> Double {
+        let times = windUpTimes()
+        guard let total = times.last, fraction > 0 else { return 0 }
+        guard fraction < 1 else { return 1 }
+        let t = fraction * total
+        guard let i = times.firstIndex(where: { $0 >= t }), i > 0 else { return 0 }
+        let local = (t - times[i - 1]) / (times[i] - times[i - 1])
+        return (Double(i - 1) + local) / Double(times.count - 1)
+    }
 
     /// When each wind-up tick lands: 30 ms apart at first, easing out to 75 ms.
     static func windUpTimes() -> [TimeInterval] {

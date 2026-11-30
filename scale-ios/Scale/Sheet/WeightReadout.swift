@@ -48,7 +48,7 @@ struct TimeReadout: View {
             number(minutes / 60, value: Double(minutes / 60))
             UnitBox(text: "hr")
             number(minutes % 60, value: Double(minutes % 60), pad: true)
-                .padding(.leading, 6)
+                .padding(.leading, 10)  // the gap between groups, twice the gap within one
             UnitBox(text: "min")
         }
         .lineLimit(1)

@@ -19,8 +19,6 @@ struct WallClock: View {
     /// counts up, so the seconds hand never spins back at the top of the minute.
     var secondsTick: Int
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     var body: some View {
         GeometryReader { proxy in
             let d = min(proxy.size.width, proxy.size.height)
@@ -37,10 +35,7 @@ struct WallClock: View {
                 // The face sits down inside the lip, which shades its edge.
                 .innerShadow(Circle(), color: .black.opacity(0.35), radius: d * 0.012, y: d * 0.008)
                 Hands(now: now, is24Hour: is24Hour, radius: face / 2)
-                SecondsHand(radius: face / 2)
-                    .rotationEffect(.degrees(Double(secondsTick) * 6))
-                    // A quartz tick: a quick step that lands with a tiny overshoot.
-                    .animation(reduceMotion ? nil : .spring(duration: 0.2, bounce: 0.45), value: secondsTick)
+                TickingSecondsHand(tick: secondsTick, radius: face / 2)
                 CenterCap(radius: face / 2)
             }
             .frame(width: d, height: d)
@@ -61,42 +56,60 @@ struct WallClock: View {
     }
 }
 
+/// The red-orange hand, stepping once a second with a quartz tick. Only a real
+/// one-second step animates: after the clock has been out of sight (another tab,
+/// the background) it jumps to the time instead of spinning round to catch up.
+private struct TickingSecondsHand: View {
+    let tick: Int
+    let radius: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown: Int?
+
+    var body: some View {
+        SecondsHand(radius: radius)
+            .rotationEffect(.degrees(Double(shown ?? tick) * 6))
+            .onChange(of: tick, initial: true) { old, new in
+                if !reduceMotion, shown != nil, (1...2).contains(new - old) {
+                    // A quick step that lands with a tiny overshoot.
+                    withAnimation(.spring(duration: 0.2, bounce: 0.45)) { shown = new }
+                } else {
+                    shown = new
+                }
+            }
+    }
+}
+
 // MARK: - Bezel
 
-/// Polished chrome, not brushed aluminum: a mirror throws back the room, so the
-/// ring is sharp bands of near-white and near-black rather than soft grays. Its
-/// profile is rounded, a raised lip: darker at both edges, brightest along its
-/// crown, with a specular line where the crown meets the light.
+/// Polished chrome, not brushed aluminum. A mirror-polished ring reflects the
+/// room by the direction its surface faces: its outer slope shows the bright
+/// room above, its inner slope shows it upside down, and a sharp dark horizon
+/// band runs between them. Its profile is rounded, a raised lip, darker at both
+/// edges with a specular line along the crown.
 private struct ChromeBezel: View {
     let width: CGFloat
 
+    /// What the chrome reflects, top to bottom: bright ceiling, a dark horizon, floor.
+    private static let room = Gradient(stops: [
+        .init(color: Color(white: 0.99), location: 0),
+        .init(color: Color(white: 0.88), location: 0.30),
+        .init(color: Color(white: 0.18), location: 0.46),
+        .init(color: Color(white: 0.42), location: 0.54),
+        .init(color: Color(white: 0.80), location: 0.80),
+        .init(color: Color(white: 0.96), location: 1),
+    ])
+
     var body: some View {
         ZStack {
-            Circle()
-                .fill(
-                    AngularGradient(
-                        stops: [
-                            .init(color: Color(white: 1.00), location: 0.00),
-                            .init(color: Color(white: 0.80), location: 0.05),
-                            .init(color: Color(white: 0.30), location: 0.11),
-                            .init(color: Color(white: 0.92), location: 0.17),
-                            .init(color: Color(white: 1.00), location: 0.22),
-                            .init(color: Color(white: 0.50), location: 0.32),
-                            .init(color: Color(white: 0.18), location: 0.39),
-                            .init(color: Color(white: 0.78), location: 0.46),
-                            .init(color: Color(white: 1.00), location: 0.53),
-                            .init(color: Color(white: 0.60), location: 0.61),
-                            .init(color: Color(white: 0.24), location: 0.69),
-                            .init(color: Color(white: 0.85), location: 0.78),
-                            .init(color: Color(white: 1.00), location: 0.84),
-                            .init(color: Color(white: 0.55), location: 0.92),
-                            .init(color: Color(white: 1.00), location: 1.00),
-                        ],
-                        center: .center, angle: .degrees(-30)
-                    )
-                )
-                .overlay {
-                    // The rounded profile: falling off toward the inner and outer edges.
+            ZStack {
+                Circle().fill(LinearGradient(gradient: Self.room, startPoint: .top, endPoint: .bottom))
+                // The inner slope faces back toward the center: the room, upside down.
+                Circle()
+                    .inset(by: width * 0.5)
+                    .fill(LinearGradient(gradient: Self.room, startPoint: .bottom, endPoint: .top))
+            }
+            .overlay {
+                // The rounded profile: falling off toward the inner and outer edges.
                     GeometryReader { proxy in
                         let r = min(proxy.size.width, proxy.size.height) / 2
                         let inner = (r - width) / r
@@ -115,7 +128,7 @@ private struct ChromeBezel: View {
                 }
             // The crown's specular line, and the two fine edges.
             Circle()
-                .inset(by: width * 0.42)
+                .inset(by: width * 0.5)
                 .stroke(
                     AngularGradient(colors: [.white, .white.opacity(0.2), .white, .white.opacity(0.15), .white],
                                     center: .center, angle: .degrees(-40)),
@@ -125,8 +138,9 @@ private struct ChromeBezel: View {
             Circle().inset(by: width - 0.5).stroke(.black.opacity(0.45), lineWidth: 1)
         }
         .compositingGroup()
-        .shadow(color: .black.opacity(0.3), radius: 1, x: 0, y: 1)
-        .shadow(color: .black.opacity(0.28), radius: 9, x: 0, y: 7)
+        // Cast away from the light, down and a little to the right, like the hands'.
+        .shadow(color: .black.opacity(0.3), radius: 1, x: 0.36, y: 1)
+        .shadow(color: .black.opacity(0.28), radius: 9, x: 2.5, y: 7)
     }
 }
 
@@ -161,9 +175,10 @@ private struct ClockFace: View, Animatable {
                 let edge = min(minute, fast.plannedEnd)
                 let leftEnd = min(fast.plannedEnd, edge.addingTimeInterval(span))
                 let doneStart = max(fast.start, edge.addingTimeInterval(-(span - leftEnd.timeIntervalSince(edge))))
-                // Sweeping in, both shades grow out from the hand.
-                let shownLeftEnd = edge.addingTimeInterval(leftEnd.timeIntervalSince(edge) * reveal)
-                let shownDoneStart = edge.addingTimeInterval(-edge.timeIntervalSince(doneStart) * reveal)
+                // Sweeping in, both shades grow out from the hand, a step per wind-up tick.
+                let p = FeedbackTuning.windUpProgress(at: reveal)
+                let shownLeftEnd = edge.addingTimeInterval(leftEnd.timeIntervalSince(edge) * p)
+                let shownDoneStart = edge.addingTimeInterval(-edge.timeIntervalSince(doneStart) * p)
                 wedge(&context, c, r, from: shownDoneStart, to: edge, Palette.fastDone)
                 wedge(&context, c, r, from: edge, to: shownLeftEnd, Palette.fastLeft)
                 // A fine teal arc along the rim marks the fast's extent, so it reads
@@ -271,8 +286,9 @@ private struct SecondsHand: View {
         ZStack {
             Capsule()
                 .fill(Palette.signal)
-                .frame(width: max(radius * 0.014, 1.4), height: radius * 1.06)
-                .offset(y: -radius * 0.37)
+                .frame(width: max(radius * 0.014, 1.4), height: radius * 1.10)
+                // The tip reaches into the minute track.
+                .offset(y: -radius * 0.385)
             Circle()
                 .fill(Palette.signal)
                 .frame(width: radius * 0.085, height: radius * 0.085)

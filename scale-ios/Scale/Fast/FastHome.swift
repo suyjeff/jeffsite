@@ -47,6 +47,15 @@ struct FastHome: View {
                         .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0), value: store.finished)
                     }
                     .scrollBounceBehavior(.basedOnSize)
+                    // Rows fade as they scroll up past the tail, instead of being cut
+                    // along a line across the open mat.
+                    .mask {
+                        VStack(spacing: 0) {
+                            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                                .frame(height: 20)
+                            Color.black
+                        }
+                    }
                 }
             }
             .background { BlackMat() }
@@ -83,6 +92,8 @@ struct FastHome: View {
         ZStack(alignment: .top) {
             // Static: only the clock and the timer redraw as time passes.
             FastHousing(metrics: m)
+            TimerWell(diameter: m.dial + 14)
+                .position(x: m.width / 2, y: m.dialCenter)
 
             // On the whole second, so the red hand ticks with the real clock.
             TimelineView(.periodic(from: epoch, by: 1)) { timeline in
@@ -107,23 +118,12 @@ struct FastHome: View {
             app.sheet = .fast(store.active == nil ? .new : .edit, fromDial: true)
         } label: {
             ZStack {
-                // The well the timer sits in: a recess molded into the housing.
-                Circle()
-                    .fill(Palette.plastic.mix(with: .black, by: 0.05))
-                    .innerShadow(Circle(), color: .black.opacity(0.3), radius: 4, y: 3)
-                    .overlay {
-                        Circle().strokeBorder(
-                            LinearGradient(colors: [.clear, .white.opacity(0.9)], startPoint: .top, endPoint: .bottom),
-                            lineWidth: 1.2
-                        )
-                    }
-                    .frame(width: m.dial + 14, height: m.dial + 14)
                 // While a fast runs, the knob ticks back each second, like an escapement.
                 KeyframeAnimator(initialValue: 0.0, trigger: reduceMotion ? 0 : second) { kick in
                     TimerDial(hours: hours + kick, showsRotor: !flight.isFlying)
                 } keyframes: { _ in
-                    CubicKeyframe(-0.05, duration: 0.05)  // about 0.75°
-                    SpringKeyframe(0, duration: 0.3, spring: .init(duration: 0.3, bounce: 0.5))
+                    CubicKeyframe(-0.2, duration: 0.04)  // 3°: about 2 pt at the tip
+                    SpringKeyframe(0, duration: 0.22, spring: .init(duration: 0.22, bounce: 0.15))
                 }
                 .frame(width: m.dial, height: m.dial)
                 .background(ZoneProbe { flight.targetView = $0 }.allowsHitTesting(false))
@@ -160,6 +160,27 @@ struct FastHome: View {
                 Label("Options", systemImage: "ellipsis")
             }
         }
+    }
+}
+
+/// The well the timer sits in: a recess molded into the housing, shaded along its
+/// top inside edge and catching the light along its bottom one.
+private struct TimerWell: View {
+    let diameter: CGFloat
+
+    var body: some View {
+        Circle()
+            .fill(Palette.plastic.mix(with: .black, by: 0.05))
+            .innerShadow(Circle(), color: .black.opacity(0.3), radius: 4, x: 1.4, y: 3)
+            .overlay {
+                Circle().strokeBorder(
+                    LinearGradient(colors: [.clear, .white.opacity(0.9)], startPoint: .top, endPoint: .bottom),
+                    lineWidth: 1.2
+                )
+            }
+            .frame(width: diameter, height: diameter)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
