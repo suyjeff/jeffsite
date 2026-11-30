@@ -38,6 +38,8 @@ struct GlassTabBar: View {
     @State private var pressed: AppTab?
 
     var body: some View {
+        // Full screen, down through the home indicator's area, so the bar can sit
+        // where the system's does; empty space passes touches through.
         GeometryReader { proxy in
             let width = proxy.size.width
             let barWidth = width - TabBarMetrics.margin * 2
@@ -58,12 +60,10 @@ struct GlassTabBar: View {
                             : -(TabBarMetrics.height + TabBarMetrics.plusLift)
                     )
             }
-            .frame(width: width, height: proxy.size.height, alignment: .bottomLeading)
             .padding(.bottom, TabBarMetrics.bottom(safeArea: proxy.safeAreaInsets.bottom))
-            .frame(maxHeight: .infinity, alignment: .bottom)
-            .ignoresSafeArea(edges: .bottom)
+            .frame(width: width, height: proxy.size.height, alignment: .bottomLeading)
         }
-        .frame(height: TabBarMetrics.height + TabBarMetrics.plusLift + TabBarMetrics.plus)
+        .ignoresSafeArea(.container, edges: .bottom)
         .animation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.42, bounce: 0.18), value: app.isMinimized)
         .animation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.38, bounce: 0.2), value: app.tab)
     }

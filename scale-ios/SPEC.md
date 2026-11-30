@@ -120,3 +120,30 @@ Legend for **Check**: `T` unit test · `L` lookdev render · `R` code review aga
 | R3-H6 | Range submenu without the calendar icon | `HomeView` menu |
 | R3-H7 | History slides up from the bottom instead of spawning from its button | `HomeView` (plain `.sheet`, no zoom) |
 | R3-H8 | Splash: the app icon on white, simple and fast | `Info.plist` `UILaunchScreen` + `LaunchIcon` image set |
+
+## Round 4 — scale changes, fasting, tab bar (owner, Figma 23:162, 23:232, 23:234, 23:236)
+
+| # | Request | Where |
+|---|---|---|
+| R4-S1 | Scale sheet: tick-to-tick a bit faster than round 3, slower than the original | `DialGeometry.fingerPointsPerUnit` 90 → 60 (6 pt a tenth); `flickSpeed` kept at ~270 pt/s |
+| R4-H1 | Bring back the plastic lip around the gauge, rising naturally out of the housing | `RangeGauge` `Lip` (no outline; shade at its foot, light on its crest, the housing's grain) |
+| R4-H2 | Swipe within the gauge to move ~3 lb either way, tight and limited, with good haptics | `RangeGauge.scrubGesture` (±3 lb / ±1.5 kg, ticks every tenth via `TickCrossings`, rubber band + boundary bump, springs home) |
+| R4-H3 | Unit in an outlined box, range (lower case) in a soft fill, same height; no dot separator | `GaugeChip` `.outlined` / `.filled` |
+| R4-H4 | A tapped bead's label stays until the next interaction, as two flat soft-fill containers | `HomeView.focus` (cleared on scroll, touch, sheet, tab, range, unit), `GaugeChip` |
+| R4-H5 | Even plastic margin around the whole gauge | `Housing.side` = `top` = `bottom` = 16 |
+| R4-H6 | No dots on low · avg · high; larger numbers | `Ledger` (48 pt, scaled) |
+| R4-H7 | Weights and log separate again, with a small gap showing the mat | `Ledger` (two `ledgerCard`s, 8 pt) |
+| R4-H8 | Tapping a bead, or a value under the gauge, turns the gauge to it | `RangeGauge.Target(focus:)`, `Ledger.onFocus` |
+| R4-H9 | History says "Weight log" | `LogKind.logTitle`, `HomeView` toolbar |
+| R4-F1 | Fast sheet: the scale sheet's anatomy around a kitchen timer (0–24 h, numerals at intervals, plastic texture, sheen on the knob, the scale's haptics); same swipe hint, same reading in hours; "notify" key latched by default; teal accent | `Fast/FastSheet.swift`, `Fast/TimerDial.swift` (`TimerBody`, `TimerDisc`, `Knob`), `Fast/TimerDialModel.swift` (`DialPhysics` at 0.25 h, `TickCrossings` 4/h), `LatchKey`, `DialReadout`, `Palette.teal` |
+| R4-F2 | Finishing condenses the sheet into its button while the dial itself moves to become Fast home's | `Shell/DialFlight.swift` (a copy flies in an overlay window between UIKit-measured frames) |
+| R4-F3 | Fast home: white plastic coming down from the top into a teardrop like the reference clock; a 12/24-hour clock (3-dot setting) with metal trim, shadows and textured hands; the fast shaded faint teal (done) and darker teal (left) | `Fast/FastHome.swift` (`FastHousing`, `TeardropShape`), `Fast/WallClock.swift` |
+| R4-F4 | Below the clock, the sheet's timer, read only; tapping it reopens the sheet to edit the running fast | `FastHome.timer`, `AppSheet.fast(.edit)` (zooms from the dial); turning it to 0 ends the fast |
+| R4-F5 | History and 3-dot work like the scale's; log of past fasts in the scale's log treatment; dark mat below | `HistorySheet(kind: .fasts)`, `LogCard`, `BlackMat` |
+| R4-T1 | Tab bar: Liquid Glass, three tabs (scale, fast, log), simple icons whose filled states hold up | `Shell/GlassTabBar.swift`; icons `Assets.xcassets/tab.*` from `Tools/make_tab_icons.py` |
+| R4-T2 | Dragging across the bar lifts a magnifying glass lens | `GlassTabBar` lens (glass sibling in one `GlassEffectContainer`, icon magnification, selection ticks) |
+| R4-T3 | +: red-orange on Scale, teal on Fast, absent on Log; tap opens the current tab's sheet | `PlusButton`, `AppTab.compose` |
+| R4-T4 | Scrolling: the bar tucks into the current tab at the left and + drops into the row at the right (the owner's video) | `AppModel.scrolled`, `.tucksTabBar` |
+| R4-T5 | Long press +: a great haptic, then a menu (Scale / Fast, no icons) | `PlusButton.pressGesture`, `Feedback.charge` / `bloom` |
+| R4-L1 | Log tab: both histories, a system segmented control, simple sorts | `Log/LogLists.swift` (`LogView`, `LogList`, `SortMenu`) |
+| R4-P1 | Speed and fluidity tune-up | Shorter housing band, static housing outside the clock's timeline, quarter ticks dropped at small sizes |
