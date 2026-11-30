@@ -147,3 +147,24 @@ Legend for **Check**: `T` unit test · `L` lookdev render · `R` code review aga
 | R4-T5 | Long press +: a great haptic, then a menu (Scale / Fast, no icons) | `PlusButton.pressGesture`, `Feedback.charge` / `bloom` |
 | R4-L1 | Log tab: both histories, a system segmented control, simple sorts | `Log/LogLists.swift` (`LogView`, `LogList`, `SortMenu`) |
 | R4-P1 | Speed and fluidity tune-up | Shorter housing band, static housing outside the clock's timeline, quarter ticks dropped at small sizes |
+
+## Round 5 — owner's review on device
+
+| # | Request | Where |
+|---|---|---|
+| R5-1 | No "Log" header on the home screens' logs; only the Log page has it | `LogCard` (no header) |
+| R5-2 | System tab bar, not custom; one color (red-orange); + either offers both options on Log or isn't there | `RootView` (`TabView`, `Tab(role: .search)` as +, `.tint(Palette.signal)`, `.tabBarMinimizeBehavior(.onScrollDown)`); on Log, + asks "Log a weight / Start a fast" |
+| R5-3 | Tab bar darker, as if always dark mode | `.toolbarColorScheme(.dark, for: .tabBar)` |
+| R5-4 | Icons: more playful, rounded, polished, a bit larger | `Assets.xcassets/tab.*` (28 pt grid) from `Tools/make_tab_icons.py`; `tab.plus` in red-orange |
+| R5-5 | Clock: a red-orange seconds hand that ticks (no haptics or sound) | `WallClock.SecondsHand` (spring step each second) |
+| R5-6 | Chrome, not aluminum: more sheen; a more pronounced lip | `ChromeBezel` (sharp mirror bands, rounded profile, crown highlight, face set in with an inner shadow) |
+| R5-7 | No gray bar at the top of either home: controls sit on the plastic | `InnerShadow` hole now covers the shape's own bounds; no grain shader on housings; `scrollEdgeEffectHidden`, hidden bar backgrounds; Fast home's housing pinned |
+| R5-8 | Plastic needs much more sheen and polish | `Design/Plastic.swift` (`GlossyPlastic`, `PlasticSurface`) on both housings and the fast sheet |
+| R5-9 | Clock print in the timer's color and style | `ClockFace` (timer green, rounded numerals) |
+| R5-10 | A fast starting: a fast ticking sound, the clock animates, the timer ticks down | `Feedback.windUp`, `WallClock.reveal` sweep, the home timer's per-second escapement kick |
+| R5-11 | Timer redone after the photo, without the teal border: face, center disc, knob with its split; only the disc and knob turn | `Fast/TimerDial.swift` (`TimerFace` fixed and upright, `CenterDisc`, `Knob` with spine and lit faces) |
+| R5-12 | Turning: by dragging on the dial, not stiff, doesn't close the sheet | `Fast/RotaryGesture.swift` (angle tracking, momentum, pull-down waits) |
+| R5-13 | Units: "16 [hr] 00 [min]" | `TimeReadout`, `UnitBox` |
+| R5-14 | Notify right-aligned; timer bigger; glossy neutral plastic behind | `FastSheet` |
+| R5-15 | Same timer on Fast home | `TimerDial` in the housing's well |
+| R5-16 | Logs: full-width dividers; a very slight inset shadow on the log and weight cards | `LogCard`, `ledgerCard()` |
