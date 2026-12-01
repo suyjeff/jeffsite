@@ -12,6 +12,11 @@ nonisolated enum Motion {
     /// What Reduce Motion gets instead of movement: a short fade-like settle.
     static let reduced = Animation.easeOut(duration: 0.2)
 
+    /// The strong ease-out, for things entering, leaving or swapping.
+    static func easeOut(_ duration: Double) -> Animation {
+        .timingCurve(0.23, 1, 0.32, 1, duration: duration)
+    }
+
     /// `settle` or nothing, under Reduce Motion (for implicit `.animation`).
     static func settling(_ reduceMotion: Bool) -> Animation? { reduceMotion ? nil : settle }
     /// `reveal`, or `reduced` under Reduce Motion (for `withAnimation`).

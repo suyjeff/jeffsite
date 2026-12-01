@@ -15,6 +15,12 @@ struct WallClock: View {
     let is24Hour: Bool
     /// 0…1: how far round the fast's shading has swept in.
     var reveal: Double = 1
+    /// The sweep steps with the wind-up's ticks; a fast ending retracts smoothly.
+    var revealSteps = true
+    /// The shading's opacity: Reduce Motion fades it out instead of retracting it.
+    var shading: Double = 1
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Seconds since the clock appeared, plus the second it appeared on: only ever
     /// counts up, so the seconds hand never spins back at the top of the minute.
     var secondsTick: Int
@@ -30,17 +36,23 @@ struct WallClock: View {
                 ClockFace(
                     // The face only changes by the minute; the hands move every second.
                     minute: Calendar.current.dateInterval(of: .minute, for: now)?.start ?? now,
-                    fast: fast, is24Hour: is24Hour, reveal: reveal
+                    fast: fast, is24Hour: is24Hour, reveal: reveal, steps: revealSteps, shading: shading
                 )
+                // Switching 12 / 24 hours crossfades the print instead of reprinting it.
+                .id(is24Hour)
+                .transition(.opacity)
                 .frame(width: face, height: face)
                 // The face sits down inside the lip, which shades its edge.
                 .innerShadow(Circle(), color: .black.opacity(0.35), radius: d * 0.012, y: d * 0.008)
                 Hands(now: now, is24Hour: is24Hour, radius: face / 2)
+                    // …and the hour hand turns to its place on the new dial.
+                    .animation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0), value: is24Hour)
                 TickingSecondsHand(tick: secondsTick, radius: face / 2)
                 CenterCap(radius: face / 2)
             }
             .frame(width: d, height: d)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .animation(Motion.easeOut(0.2), value: is24Hour)
         }
         .aspectRatio(1, contentMode: .fit)
         .accessibilityElement()
@@ -161,10 +173,15 @@ private struct ClockFace: View, Animatable {
     let fast: FastEntry?
     let is24Hour: Bool
     var reveal: Double
+    let steps: Bool
+    var shading: Double
 
-    nonisolated var animatableData: Double {
-        get { reveal }
-        set { reveal = newValue }
+    nonisolated var animatableData: AnimatablePair<Double, Double> {
+        get { AnimatablePair(reveal, shading) }
+        set {
+            reveal = newValue.first
+            shading = newValue.second
+        }
     }
 
     var body: some View {
@@ -185,17 +202,19 @@ private struct ClockFace: View, Animatable {
                 let leftEnd = min(fast.plannedEnd, edge.addingTimeInterval(span))
                 let doneStart = max(fast.start, edge.addingTimeInterval(-(span - leftEnd.timeIntervalSince(edge))))
                 // Sweeping in, both shades grow out from the hand, a step per wind-up tick.
-                let p = FeedbackTuning.windUpProgress(at: reveal)
+                let p = steps ? FeedbackTuning.windUpProgress(at: reveal) : reveal
                 let shownLeftEnd = edge.addingTimeInterval(leftEnd.timeIntervalSince(edge) * p)
                 let shownDoneStart = edge.addingTimeInterval(-edge.timeIntervalSince(doneStart) * p)
-                wedge(&context, c, r, from: shownDoneStart, to: edge, Palette.fastDone)
-                wedge(&context, c, r, from: edge, to: shownLeftEnd, Palette.fastLeft)
+                var shade = context
+                shade.opacity = shading
+                wedge(&shade, c, r, from: shownDoneStart, to: edge, Palette.fastDone)
+                wedge(&shade, c, r, from: edge, to: shownLeftEnd, Palette.fastLeft)
                 // A fine teal arc along the rim marks the fast's extent, so it reads
                 // even where the faint shades sit close to white.
                 if shownLeftEnd > shownDoneStart {
                     var rim = Path()
                     rim.addArc(center: c, radius: r - 1.5, startAngle: angle(of: shownDoneStart), endAngle: angle(of: shownLeftEnd), clockwise: false)
-                    context.stroke(rim, with: .color(Palette.teal.opacity(0.7)), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    shade.stroke(rim, with: .color(Palette.teal.opacity(0.7)), style: StrokeStyle(lineWidth: 2, lineCap: .round))
                 }
             }
 

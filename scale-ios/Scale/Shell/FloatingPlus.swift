@@ -137,22 +137,19 @@ struct PlusButton: View {
     private var menu: some View {
         VStack(spacing: 0) {
             ForEach(choices) { choice in
-                Text(choice.title)
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 18)
-                    .frame(height: Self.rowHeight)
-                    .background {
-                        Capsule()
-                            .fill(Color.primary.opacity(highlighted == choice.sheet ? 0.09 : 0))
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 3)
-                    }
-                    .contentShape(Rectangle())
-                    .onTapGesture { open(choice.sheet) }
-                    .accessibilityAddTraits(.isButton)
+                Button {
+                    open(choice.sheet)
+                } label: {
+                    Text(choice.title)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 18)
+                        .frame(height: Self.rowHeight)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(MenuRowStyle(isHighlighted: highlighted == choice.sheet))
             }
         }
         .padding(.vertical, 6)
@@ -160,6 +157,24 @@ struct PlusButton: View {
         // The rows are measured for slide-to-choose; the largest text sizes would clip.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .contain)
+    }
+
+    /// A row lights under the finger, whether pressed or slid onto: in at once,
+    /// out gently.
+    private struct MenuRowStyle: ButtonStyle {
+        let isHighlighted: Bool
+
+        func makeBody(configuration: Configuration) -> some View {
+            let lit = configuration.isPressed || isHighlighted
+            configuration.label
+                .background {
+                    Capsule()
+                        .fill(Color.primary.opacity(lit ? 0.09 : 0))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                }
+                .animation(.easeOut(duration: lit ? 0.08 : 0.16), value: lit)
+        }
     }
 
     /// One gesture for tap, hold and slide-to-choose.

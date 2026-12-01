@@ -23,6 +23,10 @@ struct FastHome: View {
     @State private var showsHistory = false
     /// The fast's shading, 0…1; sweeps in when a fast starts.
     @State private var reveal: Double = 1
+    @State private var revealSteps = true
+    @State private var shading: Double = 1
+    /// A fast that just ended, still drawn while its shading retracts into the hand.
+    @State private var ending: FastEntry?
     /// The start of the minute the clock appeared in: the seconds hand counts whole
     /// seconds from there, so it only ever moves forward.
     @State private var epoch = Calendar.current.dateInterval(of: .minute, for: .now)?.start ?? .now
@@ -96,9 +100,26 @@ struct FastHome: View {
         .onChange(of: app.fastStarts) { _, _ in
             if !reduceMotion { reveal = 0 }
         }
+        // A fast ending (its timer ran out, or it was turned to 0) retracts its
+        // shading into the hour hand instead of vanishing: the wind-up, reversed.
+        .onChange(of: store.active?.id) { old, new in
+            guard let old, new == nil, var ended = store.entries.first(where: { $0.id == old }) else { return }
+            ended.end = nil  // drawn as it was while running
+            ending = ended
+            revealSteps = false
+            withAnimation(reduceMotion ? Motion.reduced : Motion.easeOut(0.3)) {
+                if reduceMotion { shading = 0 } else { reveal = 0 }
+            } completion: {
+                ending = nil
+                reveal = 1
+                shading = 1
+                revealSteps = true
+            }
+        }
         // …and as the sheet goes, sweep it round from the hour hand to the ticks.
         .onChange(of: app.fastWindUps) { _, _ in
             guard reveal < 1 else { return }
+            revealSteps = true
             // Linear in time: `ClockFace` steps the sweep with the ticks themselves.
             withAnimation(.linear(duration: FeedbackTuning.windUpDuration)) {
                 reveal = 1
@@ -119,7 +140,8 @@ struct FastHome: View {
                 let active = store.active
                 let second = Int(now.timeIntervalSince(epoch).rounded(.down))
                 ZStack(alignment: .top) {
-                    WallClock(now: now, fast: active, is24Hour: is24Hour, reveal: reveal, secondsTick: second)
+                    WallClock(now: now, fast: ending ?? active, is24Hour: is24Hour, reveal: reveal,
+                              revealSteps: revealSteps, shading: shading, secondsTick: second)
                         .frame(width: m.clock, height: m.clock)
                         .position(x: m.width / 2, y: m.clockCenter)
 

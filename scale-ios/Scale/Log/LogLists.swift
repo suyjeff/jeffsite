@@ -159,6 +159,9 @@ struct LogList: View {
         }
         .animation(Motion.settling(reduceMotion), value: weights.entries)
         .animation(Motion.settling(reduceMotion), value: fasts.entries)
+        // A new sort moves the rows to their places instead of reprinting the list.
+        .animation(Motion.settling(reduceMotion), value: weightSort)
+        .animation(Motion.settling(reduceMotion), value: fastSort)
     }
 
     private var isEmpty: Bool {
