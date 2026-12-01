@@ -42,9 +42,9 @@ struct FloatingPlusLayer: View {
                 .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottomTrailing)
         }
         .ignoresSafeArea(.container, edges: .bottom)
-        // The bar tucks with a quick, slightly springy glide; + rides with it.
+        // The bar tucks with a quick, slightly springy glide; + rides with it. A tab
+        // switch doesn't animate: the system swaps the page at once, and so does +.
         .animation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.42, bounce: 0.18), value: app.isMinimized)
-        .animation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.35, bounce: 0.2), value: app.tab)
     }
 }
 
@@ -95,7 +95,6 @@ struct PlusButton: View {
                 }
                 if let compose = app.tab.compose {
                     button(tint: compose.tint)
-                        .transition(reduceMotion ? .opacity : .scale(scale: 0.4).combined(with: .opacity))
                 }
             }
         }

@@ -65,7 +65,7 @@ struct RangeGauge: View {
                         markerLabel: markerAccessibilityLabel,
                         onSelect: select
                     )
-                    .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0), value: target)
+                    .animation(reduceMotion ? nil : .spring(duration: 0.25, bounce: 0), value: target)
                     .id(unit)
                     .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace))
                 }

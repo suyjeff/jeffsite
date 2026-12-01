@@ -38,7 +38,7 @@ struct HomeView: View {
                 .padding(.top, 30)
                 .padding(.bottom, 24)
                 // Scoped here so a new row drops in without animating anything else.
-                .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0), value: recent)
+                .animation(reduceMotion ? nil : .spring(duration: 0.25, bounce: 0), value: recent)
             }
             .scrollBounceBehavior(.basedOnSize)
             .tucksTabBar(app, tab: .scale)
