@@ -120,7 +120,7 @@ struct ScaleSheet: View {
         .onChange(of: dial.completedScrubs) { old, new in
             guard old == 0, new > 0 else { return }
             scrubSessions += 1
-            withAnimation(Motion.reveal(reduceMotion)) {
+            withAnimation(Motion.revealing(reduceMotion)) {
                 showsHint = false
             }
         }

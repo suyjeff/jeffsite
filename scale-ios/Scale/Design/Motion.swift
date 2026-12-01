@@ -13,7 +13,7 @@ nonisolated enum Motion {
     static let reduced = Animation.easeOut(duration: 0.2)
 
     /// `settle` or nothing, under Reduce Motion (for implicit `.animation`).
-    static func settle(_ reduceMotion: Bool) -> Animation? { reduceMotion ? nil : settle }
+    static func settling(_ reduceMotion: Bool) -> Animation? { reduceMotion ? nil : settle }
     /// `reveal`, or `reduced` under Reduce Motion (for `withAnimation`).
-    static func reveal(_ reduceMotion: Bool) -> Animation { reduceMotion ? reduced : reveal }
+    static func revealing(_ reduceMotion: Bool) -> Animation { reduceMotion ? reduced : reveal }
 }

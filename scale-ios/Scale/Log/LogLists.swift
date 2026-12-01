@@ -157,8 +157,8 @@ struct LogList: View {
                 }
             }
         }
-        .animation(Motion.settle(reduceMotion), value: weights.entries)
-        .animation(Motion.settle(reduceMotion), value: fasts.entries)
+        .animation(Motion.settling(reduceMotion), value: weights.entries)
+        .animation(Motion.settling(reduceMotion), value: fasts.entries)
     }
 
     private var isEmpty: Bool {

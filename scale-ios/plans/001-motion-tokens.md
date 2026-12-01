@@ -58,17 +58,17 @@ nonisolated enum Motion {
 
 1. Create `Scale/Design/Motion.swift` with exactly the Target code.
 2. Replace these call sites. Keep the value or trigger each one animates; change only the curve expression:
-   - **`.animation(reduceMotion ? nil : .spring(duration: 0.25, bounce: 0), value: …)` → `.animation(Motion.settle(reduceMotion), value: …)`.** Sites:
+   - **`.animation(reduceMotion ? nil : .spring(duration: 0.25, bounce: 0), value: …)` → `.animation(Motion.settling(reduceMotion), value: …)`.** Sites:
      - `Scale/Home/RangeGauge.swift:68`
      - `Scale/Home/Ledger.swift:31` and `:32`
      - `Scale/Home/HomeView.swift:41`
      - `Scale/Fast/FastHome.swift:51`
      - `Scale/Log/LogLists.swift:160` and `:161`
-   - **`withAnimation(reduceMotion ? nil : .spring(duration: 0.25, bounce: 0))` → `withAnimation(Motion.settle(reduceMotion))`.** Site: `Scale/Fast/FastHome.swift:93`.
-   - **`withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.3, bounce: 0))` → `withAnimation(Motion.reveal(reduceMotion))`.** Sites:
+   - **`withAnimation(reduceMotion ? nil : .spring(duration: 0.25, bounce: 0))` → `withAnimation(Motion.settling(reduceMotion))`.** Site: `Scale/Fast/FastHome.swift:93`.
+   - **`withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.3, bounce: 0))` → `withAnimation(Motion.revealing(reduceMotion))`.** Sites:
      - `Scale/Home/HomeView.swift:105` and `:112`
      - `Scale/Home/RangeGauge.swift:92` and `:230`
-   - **`withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.35, bounce: 0))` → `withAnimation(Motion.reveal(reduceMotion))`.** These are the hint exits, 0.35 → 0.3, unified. Sites:
+   - **`withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.35, bounce: 0))` → `withAnimation(Motion.revealing(reduceMotion))`.** These are the hint exits, 0.35 → 0.3, unified. Sites:
      - `Scale/Sheet/ScaleSheet.swift:123`
      - `Scale/Fast/FastSheet.swift:121`
    - **`withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0))` → `withAnimation(reduceMotion ? Motion.reduced : Motion.release)`.** Site: `Scale/Home/RangeGauge.swift:278`.

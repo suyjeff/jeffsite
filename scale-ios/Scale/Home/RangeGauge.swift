@@ -65,7 +65,7 @@ struct RangeGauge: View {
                         markerLabel: markerAccessibilityLabel,
                         onSelect: select
                     )
-                    .animation(Motion.settle(reduceMotion), value: target)
+                    .animation(Motion.settling(reduceMotion), value: target)
                     .id(unit)
                     .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace))
                 }
@@ -89,7 +89,7 @@ struct RangeGauge: View {
             // Touching the face anywhere but a bead puts a label away.
             .onTapGesture {
                 guard focus != nil else { return }
-                withAnimation(Motion.reveal(reduceMotion)) { focus = nil }
+                withAnimation(Motion.revealing(reduceMotion)) { focus = nil }
             }
             .gesture(scrubGesture)
             .padding(Self.lip)
@@ -227,7 +227,7 @@ struct RangeGauge: View {
     /// Tap a marker to turn the ruler to it and read it; tap it again to let go.
     private func select(_ kind: Readout) {
         Feedback.shared.select()
-        withAnimation(Motion.reveal(reduceMotion)) {
+        withAnimation(Motion.revealing(reduceMotion)) {
             focus = focus == kind ? nil : kind
         }
     }
@@ -484,7 +484,7 @@ struct RulerFace: View, Animatable {
         }
         .buttonStyle(MarkerPressStyle())
         .position(x: x, y: lineY)
-        .animation(.spring(duration: 0.25, bounce: 0), value: isSelected)
+        .animation(Motion.settle, value: isSelected)
         .accessibilityLabel(accessibility.label)
         .accessibilityValue(accessibility.value)
     }

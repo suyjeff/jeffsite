@@ -48,7 +48,7 @@ struct FastHome: View {
                         .padding(.horizontal, Housing.windowInset - Housing.side)
                         .padding(.top, 24)
                         .padding(.bottom, 24)
-                        .animation(Motion.settle(reduceMotion), value: store.finished)
+                        .animation(Motion.settling(reduceMotion), value: store.finished)
                     }
                 }
                 .scrollBounceBehavior(.basedOnSize)
@@ -90,7 +90,7 @@ struct FastHome: View {
             guard let end = store.active?.plannedEnd else { return }
             try? await Task.sleep(for: .seconds(max(end.timeIntervalSinceNow, 0) + 0.5))
             guard !Task.isCancelled else { return }
-            withAnimation(Motion.settle(reduceMotion)) { store.settle() }
+            withAnimation(Motion.settling(reduceMotion)) { store.settle() }
         }
         // Confirmed: hide the new fast's shading while the sheet still covers it…
         .onChange(of: app.fastStarts) { _, _ in

@@ -118,7 +118,7 @@ struct FastSheet: View {
         .onDisappear { pendingCommit?.cancel() }
         .onChange(of: dial.completedScrubs) { old, new in
             guard old == 0, new > 0 else { return }
-            withAnimation(Motion.reveal(reduceMotion)) {
+            withAnimation(Motion.revealing(reduceMotion)) {
                 showsHint = false
             }
         }

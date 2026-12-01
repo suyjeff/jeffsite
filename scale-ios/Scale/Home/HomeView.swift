@@ -38,7 +38,7 @@ struct HomeView: View {
                 .padding(.top, 30)
                 .padding(.bottom, 24)
                 // Scoped here so a new row drops in without animating anything else.
-                .animation(Motion.settle(reduceMotion), value: recent)
+                .animation(Motion.settling(reduceMotion), value: recent)
             }
             .scrollBounceBehavior(.basedOnSize)
             .tucksTabBar(app, tab: .scale)
@@ -102,14 +102,14 @@ struct HomeView: View {
     /// A value in the ledger was tapped: turn the gauge to it, or let go of it.
     private func turn(to readout: RangeGauge.Readout) {
         Feedback.shared.select()
-        withAnimation(Motion.reveal(reduceMotion)) {
+        withAnimation(Motion.revealing(reduceMotion)) {
             focus = focus == readout ? nil : readout
         }
     }
 
     private func putFocusAway() {
         guard focus != nil else { return }
-        withAnimation(Motion.reveal(reduceMotion)) {
+        withAnimation(Motion.revealing(reduceMotion)) {
             focus = nil
         }
     }
