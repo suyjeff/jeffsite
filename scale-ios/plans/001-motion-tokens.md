@@ -1,6 +1,6 @@
 # 001 — Put the app's springs and eases into shared Motion tokens
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: df87376
 - **Severity**: MEDIUM
 - **Category**: Cohesion & tokens

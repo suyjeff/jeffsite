@@ -1,6 +1,6 @@
 # 004 — Calm the seconds hand's overshoot to a quartz tick
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: df87376
 - **Severity**: LOW
 - **Category**: Easing & duration (bounce)

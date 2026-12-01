@@ -72,7 +72,7 @@ private struct TickingSecondsHand: View {
             .onChange(of: tick, initial: true) { old, new in
                 if !reduceMotion, shown != nil, (1...2).contains(new - old) {
                     // A quick step that lands with a tiny overshoot.
-                    withAnimation(.spring(duration: 0.2, bounce: 0.45)) { shown = new }
+                    withAnimation(.spring(duration: 0.18, bounce: 0.3)) { shown = new }
                 } else {
                     shown = new
                 }

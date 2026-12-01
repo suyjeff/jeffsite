@@ -1,6 +1,6 @@
 # 003 — Let the gauge carry the finger's speed home when a swipe lets go
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: df87376
 - **Severity**: MEDIUM
 - **Category**: Interruptibility (gesture → spring handoff)

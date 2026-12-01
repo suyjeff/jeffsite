@@ -157,8 +157,8 @@ struct LogList: View {
                 }
             }
         }
-        .animation(reduceMotion ? nil : .spring(duration: 0.25, bounce: 0), value: weights.entries)
-        .animation(reduceMotion ? nil : .spring(duration: 0.25, bounce: 0), value: fasts.entries)
+        .animation(Motion.settle(reduceMotion), value: weights.entries)
+        .animation(Motion.settle(reduceMotion), value: fasts.entries)
     }
 
     private var isEmpty: Bool {

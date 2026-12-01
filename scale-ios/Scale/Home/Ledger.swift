@@ -28,8 +28,8 @@ struct Ledger: View {
                        primary: Palette.ledgerInk, secondary: Palette.ledgerInkSecondary)
             }
         }
-        .animation(reduceMotion ? nil : .spring(duration: 0.25, bounce: 0), value: stats)
-        .animation(reduceMotion ? nil : .spring(duration: 0.25, bounce: 0), value: unit)
+        .animation(Motion.settle(reduceMotion), value: stats)
+        .animation(Motion.settle(reduceMotion), value: unit)
     }
 
     // MARK: Stats

@@ -65,7 +65,7 @@ struct RangeGauge: View {
                         markerLabel: markerAccessibilityLabel,
                         onSelect: select
                     )
-                    .animation(reduceMotion ? nil : .spring(duration: 0.25, bounce: 0), value: target)
+                    .animation(Motion.settle(reduceMotion), value: target)
                     .id(unit)
                     .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace))
                 }
@@ -89,7 +89,7 @@ struct RangeGauge: View {
             // Touching the face anywhere but a bead puts a label away.
             .onTapGesture {
                 guard focus != nil else { return }
-                withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.3, bounce: 0)) { focus = nil }
+                withAnimation(Motion.reveal(reduceMotion)) { focus = nil }
             }
             .gesture(scrubGesture)
             .padding(Self.lip)
@@ -227,7 +227,7 @@ struct RangeGauge: View {
     /// Tap a marker to turn the ruler to it and read it; tap it again to let go.
     private func select(_ kind: Readout) {
         Feedback.shared.select()
-        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.3, bounce: 0)) {
+        withAnimation(Motion.reveal(reduceMotion)) {
             focus = focus == kind ? nil : kind
         }
     }
@@ -271,11 +271,18 @@ struct RangeGauge: View {
                 if pastEnd, !scrubbedPastEnd { Feedback.shared.boundary() }
                 scrubbedPastEnd = pastEnd
             }
-            .onEnded { _ in
+            .onEnded { value in
                 scrubTicks = nil
                 scrubbedPastEnd = false
-                // Home again, and the touch puts a tapped label away: one motion.
-                withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0)) {
+                let target = Target(stats: stats, unit: unit, resting: restingWeight, focus: focus)
+                let ppu = RulerFace.pointsPerUnit(width: wellWidth, logSpread: log(target.spread))
+                // Finger speed in units/s; dragging right lowers the reading, as in onChanged.
+                let unitsPerSecond = -Double(value.velocity.width) / ppu
+                // Relative to the distance home, so the spring starts at the finger's speed.
+                let relative = abs(scrub) > 0.01 ? -unitsPerSecond / scrub : 0
+                withAnimation(reduceMotion
+                              ? Motion.reduced
+                              : .interpolatingSpring(duration: 0.45, bounce: 0, initialVelocity: min(max(relative, -20), 20))) {
                     scrub = 0
                     focus = nil
                 }
@@ -559,7 +566,7 @@ private struct MarkerPressStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .brightness(configuration.isPressed ? -0.06 : 0)
-            .animation(.spring(duration: 0.15, bounce: 0), value: configuration.isPressed)
+            .animation(.easeOut(duration: configuration.isPressed ? 0.08 : 0.16), value: configuration.isPressed)
     }
 }
 

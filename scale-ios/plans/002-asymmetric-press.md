@@ -1,6 +1,6 @@
 # 002 — Press quickly, release gently, on the remaining symmetric press styles
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: df87376
 - **Severity**: LOW
 - **Category**: Interruptibility (asymmetric timing)

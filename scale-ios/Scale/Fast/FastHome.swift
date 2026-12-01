@@ -48,7 +48,7 @@ struct FastHome: View {
                         .padding(.horizontal, Housing.windowInset - Housing.side)
                         .padding(.top, 24)
                         .padding(.bottom, 24)
-                        .animation(reduceMotion ? nil : .spring(duration: 0.25, bounce: 0), value: store.finished)
+                        .animation(Motion.settle(reduceMotion), value: store.finished)
                     }
                 }
                 .scrollBounceBehavior(.basedOnSize)
@@ -90,7 +90,7 @@ struct FastHome: View {
             guard let end = store.active?.plannedEnd else { return }
             try? await Task.sleep(for: .seconds(max(end.timeIntervalSinceNow, 0) + 0.5))
             guard !Task.isCancelled else { return }
-            withAnimation(reduceMotion ? nil : .spring(duration: 0.25, bounce: 0)) { store.settle() }
+            withAnimation(Motion.settle(reduceMotion)) { store.settle() }
         }
         // Confirmed: hide the new fast's shading while the sheet still covers it…
         .onChange(of: app.fastStarts) { _, _ in
@@ -217,7 +217,7 @@ private struct DialPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.spring(duration: 0.2, bounce: 0), value: configuration.isPressed)
+            .animation(.easeOut(duration: configuration.isPressed ? 0.08 : 0.16), value: configuration.isPressed)
     }
 }
 
