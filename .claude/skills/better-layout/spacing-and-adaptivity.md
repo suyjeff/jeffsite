@@ -1,6 +1,6 @@
 # Spacing and adaptivity
 
-Recipes for control clearance, edge insets, disclosure cues, edge behavior, breakpoints and growth.
+Recipes for control clearance, edge insets, disclosure cues, edge behavior, breakpoints, shrinking and growth.
 
 ## Borderless controls need more clearance
 
@@ -10,7 +10,7 @@ Recipes for control clearance, edge insets, disclosure cues, edge behavior, brea
 | Visible glyphs of borderless controls, such as text and icon buttons | `24px` |
 | Unrelated control groups | `24px` or more |
 
-Nothing marks where one borderless target ends and the next begins, so the space is the boundary. Preserve an established, usable density rather than expanding controls to match these values.
+Nothing marks where one borderless target ends and the next begins, so the space is the boundary.
 
 ```html
 <!-- Good: bordered buttons at 12px -->
@@ -57,7 +57,7 @@ The button can still span the full content width inside the margins.
 - **Disclosure controls.** A collapsed section gets a chevron or a "Show more" control naming what is hidden: "Show 12 more results", not "More".
 - **Truncated values.** Pair the clamp with an expand control, a link to a detail view or a tooltip that also opens on keyboard focus. A hover-only `title` attribute does not count, because keyboard and touch users never see it.
 
-The item width sets the peek: width = `100%` + gap − peek, since `100%` is the container's content box. Scroll padding keeps snapped items on the content edge.
+The item width sets the peek: width = `100%` + padding − gap − peek, since `100%` is the container's content box. Scroll padding keeps snapped items on the content edge.
 
 ```css
 .scroller {
@@ -69,7 +69,7 @@ The item width sets the peek: width = `100%` + gap − peek, since `100%` is the
   scroll-snap-type: x mandatory;
 }
 .scroller > * {
-  flex: 0 0 calc(100% - 12px); /* content box + 12px gap - 24px peek */
+  flex: 0 0 calc(100% - 12px); /* content box + 24px padding - 12px gap - 24px peek */
   scroll-snap-align: start;
 }
 ```
@@ -88,7 +88,7 @@ The item width sets the peek: width = `100%` + gap − peek, since `100%` is the
 /* Good: full-bleed media inside a constrained article */
 .article {
   display: grid;
-  grid-template-columns: 1fr min(65ch, calc(100% - 48px)) 1fr;
+  grid-template-columns: 1fr min(55ch, calc(100% - 48px)) 1fr;
 }
 .article > * { grid-column: 2; }
 .article > .full-bleed { grid-column: 1 / -1; }
@@ -134,6 +134,32 @@ Break where the layout stops fitting, not at `768px` because a preset says so. T
 
 A query styles only descendants of the container, never the container itself. `container-type: inline-size` adds size containment, so the container no longer takes its width from its content. A shrink-to-fit container such as a flex item with no width, an inline-block or an absolutely positioned box collapses to zero.
 
+## Say which children shrink
+
+```html
+<!-- Good: the avatar keeps its size, and the name shrinks and truncates -->
+<div class="flex items-center gap-2">
+  <img class="size-8 shrink-0 rounded-full" src="…" alt="">
+  <span class="min-w-0 truncate">A very long display name</span>
+</div>
+
+<!-- Bad: the name refuses to shrink, so the row overflows or squashes the avatar into a capsule -->
+<div class="flex items-center gap-2">
+  <img class="size-8 rounded-full" src="…" alt="">
+  <span class="truncate">A very long display name</span>
+</div>
+```
+
+```css
+/* Good: the same row, and a track that can shrink below a long word or a wide table */
+.avatar { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; }
+.name { min-width: 0; }
+.grid { grid-template-columns: minmax(0, 1fr); }
+
+/* Bad: the track grows to its content and overflows the viewport */
+.grid { grid-template-columns: 1fr; }
+```
+
 ## Plan for growth and clipping
 
 ```css
@@ -144,8 +170,6 @@ A query styles only descendants of the container, never the container itself. `c
 /* Bad: German will overflow or truncate */
 .button { width: 96px; overflow: hidden; }
 ```
-
-A grid track or flex child refuses to shrink below its content's minimum width, so long words and wide tables push the layout past the viewport. Use `grid-template-columns: minmax(0, 1fr)` and `min-width: 0` on flex children.
 
 Fixed-height containers clip text at 200% zoom and in long locales. Use `min-height` where a floor is needed. Where a box must cap its height, pair `max-height` with `overflow-y: auto`.
 
