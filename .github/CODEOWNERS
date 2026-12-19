@@ -1,0 +1,21 @@
+# What decides whether a change passes, and the paths where a mistake ships or leaks. I work alone, so this documents
+# them rather than gating merges: code-owner review stays off in branch protection, since GitHub won't let me approve
+# my own PRs.
+
+# What passes
+/scripts/check.sh          @suyjeff
+/tests/acceptance/         @suyjeff
+/vitest.config.ts          @suyjeff
+/vitest.acceptance.config.ts @suyjeff
+/.claude/settings.json     @suyjeff
+/.claude/hooks/            @suyjeff
+/.github/                  @suyjeff
+/CLAUDE.md                 @suyjeff
+/REVIEW.md                 @suyjeff
+
+# What ships
+/next.config.mjs           @suyjeff
+/package.json              @suyjeff
+/package-lock.json         @suyjeff
+/CNAME                     @suyjeff
+/docs/CNAME                @suyjeff
