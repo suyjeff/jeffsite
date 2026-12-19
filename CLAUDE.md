@@ -6,7 +6,7 @@ My personal site, sujeff.com: Next.js (pages router) as a static export, Tailwin
 
 ## What the code doesn't tell you
 
-- Merging to `main` deploys. `deploy.yml` publishes `out/` to the `gh-pages` branch, which GitHub Pages serves, so anything on `main` is live within minutes. Work on a branch and open a PR. Don't push to `main` or `gh-pages`.
+- Merging to `main` deploys. `deploy.yml` runs `scripts/check.sh`, then publishes `out/` to the `gh-pages` branch, which GitHub Pages serves, so anything on `main` is live within minutes. Work on a branch. When I ask you to ship it, push and merge it yourself, but only once `check.sh` passes, because a failing deploy leaves the live site on the previous version. Never push to `gh-pages` or force-push, since that skips the checks or rewrites what's live.
 - Nothing runs on a server. `next.config.mjs` sets `output: 'export'` and Pages only serves files, so API routes, `getServerSideProps`, middleware and `next/image` optimization won't work. Content is read from files at build time in `getStaticProps`.
 - The pieces in `writing/*.md` are mine and in my voice. The lowercase and loose punctuation are deliberate. Don't change the wording, including typos, unless I ask. Layout, components and frontmatter are fair game. Each piece needs a `title` and a `date` (`YYYY-MM-DD`). The acceptance tests check both.
 - `/fantasy` only forwards links people already shared to ff.sujeff.com, keeping the query and hash. Keep it working. The app itself lives in the separate `fantasy` repo.
