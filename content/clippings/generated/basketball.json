@@ -1,0 +1,123 @@
+{
+  "set": "basketball",
+  "items": [
+    {
+      "id": "shaq-kobe",
+      "file": "shaq-kobe.gif",
+      "alt": "Shaq and Kobe, in Lakers warm-ups, swinging their sneakers over the edge of a hardwood court.",
+      "added": "2026-12-20",
+      "hash": "55c01691",
+      "width": 640,
+      "height": 492,
+      "color": "#080818",
+      "lqip": "data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAABQAgCdASoQAAwAA4BaJZgCdAYtVvqwu55+84AA/vhSCShLG4ctMCtOM06Z+XRR+iE76ZDrPpEUpBJ1aoTIKKLObx9j8qBDCFqdLOrRWCe5TB0AAAA=",
+      "stills": [
+        {
+          "w": 324,
+          "src": "/media/clippings/basketball/shaq-kobe-55c01691-324.webp"
+        },
+        {
+          "w": 640,
+          "src": "/media/clippings/basketball/shaq-kobe-55c01691-640.webp"
+        }
+      ],
+      "video": {
+        "w": 640,
+        "src": "/media/clippings/basketball/shaq-kobe-55c01691-640.mp4"
+      }
+    },
+    {
+      "id": "sas-starcraft",
+      "file": "sas-starcraft.webp",
+      "alt": "Spurs players in championship caps and headsets playing on laptops aboard the team plane, the Larry O’Brien trophy in the aisle.",
+      "caption": "I’ve always loved this picture of the ‘98-99 Spurs’ Starcraft LAN party right after winning the title. As someone who used to attend DotA 2 LAN parties after hooping, it’s nice to know the Admiral had the same idea of fun as me.",
+      "added": "2026-12-20",
+      "hash": "76ebc3b7",
+      "width": 1080,
+      "height": 1081,
+      "color": "#080808",
+      "lqip": "data:image/webp;base64,UklGRoIAAABXRUJQVlA4IHYAAAAwAgCdASoQABAAA4BaJQBdgMXNudZ+64Z0AAD+g/RxnwsXn097ODW7DvPdXuovjaxpyxESjQimAYDJyz2CHmX/5ZhxJW4tad5Nce1KflCjSDPNfZPrP4+PAp1E3dOsPdg0UTDwxRKsCHU0rE1StK5AaZIgGBwA",
+      "stills": [
+        {
+          "w": 306,
+          "src": "/media/clippings/basketball/sas-starcraft-76ebc3b7-306.webp"
+        },
+        {
+          "w": 612,
+          "src": "/media/clippings/basketball/sas-starcraft-76ebc3b7-612.webp"
+        },
+        {
+          "w": 918,
+          "src": "/media/clippings/basketball/sas-starcraft-76ebc3b7-918.webp"
+        }
+      ]
+    },
+    {
+      "id": "dubs-running",
+      "file": "dubs_running.jpg",
+      "alt": "Four Warriors players sprinting up the court in a motion-blurred overhead shot.",
+      "added": "2026-12-20",
+      "hash": "dc1c7549",
+      "width": 1080,
+      "height": 1350,
+      "color": "#f8e8d8",
+      "lqip": "data:image/webp;base64,UklGRpYAAABXRUJQVlA4IIoAAADwAwCdASoQABQAPu1iqU2ppaOiMAgBMB2JYwCdACIZr1FTOd+OVGWAAP7hpSVueGnYkMLe6m0mAU+VqJyZA/ZeRDRqrZs5PuJelFIdElnFvpQGrN+uS25enGIcgNj5psgDFWmnaEWt/cHUuaZNjjm7pYpJxXtG+BsEiCnow6gP7hdD/scRNVnmcAA=",
+      "stills": [
+        {
+          "w": 291,
+          "src": "/media/clippings/basketball/dubs-running-dc1c7549-291.webp"
+        },
+        {
+          "w": 582,
+          "src": "/media/clippings/basketball/dubs-running-dc1c7549-582.webp"
+        },
+        {
+          "w": 918,
+          "src": "/media/clippings/basketball/dubs-running-dc1c7549-918.webp"
+        }
+      ]
+    },
+    {
+      "id": "yeababy",
+      "file": "yeababy.webp",
+      "alt": "A StarCraft screen with the chat message “Admiral: yeah baby”.",
+      "added": "2026-12-20",
+      "hash": "4ce8ef42",
+      "width": 1080,
+      "height": 1070,
+      "color": "#587878",
+      "lqip": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAAAQAgCdASoQABAAA4BaJYgCdAEO/klrWVAAAP7SP8Nkop8OoLMYkCdzJIqENqbS7FtpbIv2wRu+CJU58bCEzI3RPyD4yvtIAAA=",
+      "stills": [
+        {
+          "w": 307,
+          "src": "/media/clippings/basketball/yeababy-4ce8ef42-307.webp"
+        },
+        {
+          "w": 614,
+          "src": "/media/clippings/basketball/yeababy-4ce8ef42-614.webp"
+        },
+        {
+          "w": 918,
+          "src": "/media/clippings/basketball/yeababy-4ce8ef42-918.webp"
+        }
+      ]
+    },
+    {
+      "id": "backpack-dray",
+      "file": "backpack-dray.png",
+      "alt": "A basketball in the air in front of a courtside crowd.",
+      "added": "2026-12-20",
+      "hash": "d3bcb993",
+      "width": 273,
+      "height": 71,
+      "color": "#181818",
+      "lqip": "data:image/webp;base64,UklGRkIAAABXRUJQVlA4IDYAAACwAQCdASoQAAQAA4BaJZQAAxbB6Q5gAP7aE7Hq7jgnwWImM2H1UCeqV4BR20UEUmEMogWucAA=",
+      "stills": [
+        {
+          "w": 273,
+          "src": "/media/clippings/basketball/backpack-dray-d3bcb993-273.webp"
+        }
+      ]
+    }
+  ]
+}

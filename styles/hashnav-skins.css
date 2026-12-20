@@ -1,0 +1,204 @@
+/*
+ * Hash nav skins, one per era ([data-era] on <html>, from lib/prefs.ts). Behaviour and geometry live in
+ * styles/hashnav.css; a skin only paints. To add one, set the variables below under its [data-era] selector and,
+ * where variables aren't enough, style the parts directly:
+ *
+ *   [data-era='y2k'] .hashnav            { --hashnav-radius: …; … }
+ *   [data-era='y2k'] .hashnav-surface    { background: …; box-shadow: …; }   (::before / ::after are free)
+ *   [data-era='y2k'] .hashnav-item       { … }
+ *
+ *   --hashnav-radius          corner radius of the container
+ *   --hashnav-surface         container fill
+ *   --hashnav-rest-opacity    container opacity when nothing is happening (0: just the icon)
+ *   --hashnav-icon            resting icon colour
+ *   --hashnav-icon-active     hovered / focused icon colour
+ *
+ * `normal` is the plain site style from the Figma, and is also what an unknown or missing era gets.
+ */
+
+.hashnav {
+  --hashnav-radius: 4px;
+  --hashnav-surface: var(--color-nav-fill);
+  --hashnav-rest-opacity: 0;
+  --hashnav-icon: var(--color-secondary);
+  --hashnav-icon-active: var(--color-primary);
+}
+
+.hashnav-surface {
+  border-radius: var(--hashnav-radius);
+  background: var(--hashnav-surface);
+  opacity: var(--hashnav-rest-opacity);
+}
+
+.hashnav[data-open] .hashnav-surface,
+.hashnav:has(:focus-visible) .hashnav-surface {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .hashnav:hover .hashnav-surface {
+    opacity: 1;
+  }
+}
+
+.hashnav-item {
+  color: var(--hashnav-icon);
+  border-radius: var(--hashnav-radius);
+}
+
+.hashnav-item:focus-visible {
+  color: var(--hashnav-icon-active);
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .hashnav-item:hover {
+    color: var(--hashnav-icon-active);
+  }
+}
+
+/* ---- y2k (ss1): a pearly bead that stretches into ss1's pill; debossed grey glyphs, ss1's pink when active.
+ * Materials (--y2k-*, --aq-*, --lg-*) are shared with the toolbox, in styles/toolbox-skins.css. */
+
+[data-era='y2k'] .hashnav {
+  --hashnav-radius: 13px;
+  --hashnav-rest-opacity: 1;
+  --hashnav-icon: var(--color-secondary);
+  --hashnav-icon-active: var(--color-accent);
+}
+
+[data-era='y2k'] .hashnav-surface {
+  border: 1px solid var(--y2k-rim);
+  background:
+    radial-gradient(100% 30px at 50% 100%, var(--y2k-glow), transparent),
+    linear-gradient(180deg, var(--y2k-top), var(--y2k-bottom));
+  box-shadow:
+    inset 0 1px 0 var(--y2k-hi),
+    0 1px 1.5px rgb(var(--y2k-shade) / 0.12),
+    0 3px 10px rgb(var(--y2k-shade) / 0.1);
+}
+
+[data-era='y2k'] .hashnav-icon {
+  filter: drop-shadow(var(--y2k-emboss));
+}
+
+/* ---- aqua (Mac OS X 10.0–10.4): a clear gel button; extended, a gel capsule shaded across its width like
+ * Aqua's vertical scroller. Engraved glyphs; active ones take the accent's deep tone. */
+
+[data-era='aqua'] .hashnav {
+  --hashnav-radius: 13px;
+  --hashnav-rest-opacity: 1;
+  --hashnav-icon: var(--aq-ink);
+  --hashnav-icon-active: var(--color-accent-deep);
+}
+
+[data-era='aqua'] .hashnav-surface {
+  border: 1px solid var(--aq-rim);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--aq-base) 40%, white) 0%,
+    var(--aq-base) 30%,
+    color-mix(in oklab, var(--aq-base) 92%, black) 48%,
+    color-mix(in oklab, var(--aq-base) 92%, black) 58%,
+    var(--aq-base) 82%,
+    color-mix(in oklab, var(--aq-base) 50%, white) 100%
+  );
+  box-shadow:
+    inset 0 -2px 4px rgb(255 255 255 / calc(0.6 * var(--aq-gloss))),
+    inset 0 1px 1px #ffffff4d,
+    0 1px 2px #00000040,
+    0 2px 5px rgb(0 0 0 / 0.12);
+}
+
+[data-era='aqua'] .hashnav-surface::before {
+  content: '';
+  position: absolute;
+  top: 1.5px;
+  left: 4px;
+  right: 4px;
+  height: 45%;
+  border-radius: 999px;
+  background: linear-gradient(rgb(255 255 255 / calc(0.6 * var(--aq-gloss))), rgb(255 255 255 / 0.06));
+}
+
+[data-era='aqua'] .hashnav[data-open] .hashnav-surface {
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--aq-base) 40%, white) 0%,
+    var(--aq-base) 30%,
+    color-mix(in oklab, var(--aq-base) 92%, black) 48%,
+    color-mix(in oklab, var(--aq-base) 92%, black) 58%,
+    var(--aq-base) 82%,
+    color-mix(in oklab, var(--aq-base) 50%, white) 100%
+  );
+  box-shadow:
+    inset -2px 0 4px rgb(255 255 255 / calc(0.6 * var(--aq-gloss))),
+    inset 0 1px 1px #ffffff4d,
+    0 1px 2px #00000040,
+    0 2px 5px rgb(0 0 0 / 0.12);
+}
+
+[data-era='aqua'] .hashnav[data-open] .hashnav-surface::before {
+  top: 6px;
+  bottom: 6px;
+  left: 1.5px;
+  right: auto;
+  width: 45%;
+  height: auto;
+  background: linear-gradient(90deg, rgb(255 255 255 / calc(0.6 * var(--aq-gloss))), rgb(255 255 255 / 0.04));
+}
+
+[data-era='aqua'] .hashnav-icon {
+  filter: drop-shadow(var(--aq-engrave));
+}
+
+/* ---- liquid glass (iOS 26): a clear glass bead and capsule, blurred and saturated backdrop, specular rim;
+ * lensing where supported ([data-lens], see components/toolbox/LensDefs.tsx). */
+
+[data-era='liquid-glass'] .hashnav {
+  --hashnav-radius: 13px;
+  --hashnav-rest-opacity: 1;
+  --hashnav-icon: color-mix(in oklab, var(--color-primary) 72%, var(--color-secondary));
+  --hashnav-icon-active: var(--color-primary);
+}
+
+[data-era='liquid-glass'] .hashnav-surface {
+  background: var(--lg-tint);
+  -webkit-backdrop-filter: blur(10px) saturate(1.8);
+  backdrop-filter: blur(10px) saturate(1.8);
+  box-shadow:
+    inset 1.5px 1.5px 1px -1px var(--lg-rim),
+    inset -1.5px -1.5px 1px -1px var(--lg-rim-lo),
+    inset 0 0 8px rgb(255 255 255 / 0.12),
+    0 0 0 0.5px var(--lg-edge),
+    0 2px 6px var(--lg-shadow),
+    0 10px 28px var(--lg-shadow);
+}
+
+[data-era='liquid-glass'][data-lens] .hashnav-surface {
+  -webkit-backdrop-filter: url(#tb-lens) blur(3px) saturate(1.8);
+  backdrop-filter: url(#tb-lens) blur(3px) saturate(1.8);
+}
+
+[data-era='liquid-glass'] .hashnav-surface::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    var(--lg-rim) 0%,
+    rgb(255 255 255 / 0) 38%,
+    rgb(255 255 255 / 0) 62%,
+    var(--lg-rim-lo) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}

@@ -23,3 +23,6 @@ out/
 
 # Film-room ingest cache (raw feed mirrors)
 .cache/
+
+# Clipping originals (npm run clippings turns them into public/media/clippings/)
+/clippings-src/

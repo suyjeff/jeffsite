@@ -1,0 +1,84 @@
+/*
+ * Colour tokens. One block per palette, switched by `data-theme` on <html> (set before first paint by the
+ * script in pages/_document.tsx, then kept current by lib/prefs.ts). With no attribute at all (no JS) the
+ * site is mauve.
+ *
+ *   --color-bg         page background
+ *   --color-primary    text, titles, hovered icons
+ *   --color-secondary  section labels, secondary halves of rows, values, resting icons, the active link
+ *   --color-fill       the straight-edged fill behind a hovered link
+ *   --color-nav-fill   the hash nav's container fill (hovered square, expanded pill)
+ *   --color-focus      keyboard focus ring
+ *   --color-accent     the palette's one saturated colour (toolbox button, meters)
+ *   --color-accent-deep  its darker partner, for gradients and borders
+ *   --color-accent-ink   an icon pressed into the accent (ss1's dark red play triangle)
+ *   --color-on-accent    an icon or text standing on the accent (Aqua's white-on-gel)
+ *
+ * Tailwind mirrors the first five as text-primary, text-secondary, bg-page, bg-fill, bg-nav-fill.
+ *
+ * Sources: mauve is sampled from the Figma and ss1 (its accent is ss1's play button); rose-pine-moon is the
+ * official Rosé Pine Moon palette (@rose-pine/palette); xbox-neon is the Xbox 360 era (360 dashboard neon lime,
+ * Xbox green, the 360's brand grey #9d9fa2); pinkpantheress is her soft Y2K baby pink and baby blue.
+ * Text on bg clears WCAG AA (4.5:1) in every palette. On the hover fill, secondary text is 4.3–5.6:1, except
+ * Rosé Pine Moon's official subtle-on-overlay at 3.6:1.
+ */
+
+:root,
+[data-theme='mauve'] {
+  color-scheme: light;
+  --color-bg: #fafafa;
+  --color-primary: #0c0a0e;
+  --color-secondary: #6b6570;
+  --color-fill: #e4e0e1;
+  --color-nav-fill: #e4e0e1;
+  --color-focus: #0c0a0e;
+  --color-accent: #f8588f;
+  --color-accent-deep: #e0306e;
+  --color-accent-ink: #971a1e;
+  --color-on-accent: #ffffff;
+}
+
+/* PinkPantheress: blush white, baby pink, baby blue (the pink-and-sky Y2K of her covers and visuals). */
+[data-theme='pinkpantheress'] {
+  color-scheme: light;
+  --color-bg: #fff6fa;
+  --color-primary: #2a1622;
+  --color-secondary: #7f566e;
+  --color-fill: #fcdcea;
+  --color-nav-fill: #fcdcea;
+  --color-focus: #2a1622;
+  --color-accent: #ff8fc5;
+  --color-accent-deep: #f0609f;
+  --color-accent-ink: #8c1f55;
+  --color-on-accent: #ffffff;
+}
+
+/* Rosé Pine Moon: base, text, subtle, overlay, overlay, iris, love; the deep is love sunk into base. */
+[data-theme='rose-pine-moon'] {
+  color-scheme: dark;
+  --color-bg: #232136;
+  --color-primary: #e0def4;
+  --color-secondary: #908caa;
+  --color-fill: #393552;
+  --color-nav-fill: #393552;
+  --color-focus: #c4a7e7;
+  --color-accent: #eb6f92;
+  --color-accent-deep: color-mix(in oklab, #eb6f92 72%, #232136);
+  --color-accent-ink: #232136;
+  --color-on-accent: #232136;
+}
+
+/* Xbox 360: near-black with a green cast, the 360 dashboard's neon lime, Xbox green, the 360's grey. */
+[data-theme='xbox-neon'] {
+  color-scheme: dark;
+  --color-bg: #0d100d;
+  --color-primary: #eef5ea;
+  --color-secondary: #9d9fa2;
+  --color-fill: #1e2a1b;
+  --color-nav-fill: #1e2a1b;
+  --color-focus: #9bf00b;
+  --color-accent: #9bf00b;
+  --color-accent-deep: #107c10;
+  --color-accent-ink: #0b3d0b;
+  --color-on-accent: #0d100d;
+}

@@ -1,5 +1,5 @@
 ---
-title: "Mental Models"
+title: "Mental models"
 date: "2026-03-03"
 ---
 

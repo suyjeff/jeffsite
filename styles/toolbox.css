@@ -1,0 +1,407 @@
+/*
+ * Toolbox: geometry and motion only. Everything visual is a skin in styles/toolbox-skins.css, keyed off
+ * [data-era] on <html>, like the hash nav.
+ *
+ * Parts:   .tb (a zero-size point at the button's centre, inside SiteShell's .toolbox-anchor)
+ *            .tb-pill > .tb-pill-surface + .tb-tools > li > .tb-item > .tb-icon > .tb-icon-paint
+ *            .tb-meter > .tb-meter-glass + .tb-meter-svg     (components/toolbox/Meter.tsx)
+ *            .tb-swatches > .tb-orb[data-palette]           (components/toolbox/Swatches.tsx)
+ *            .tb-button > .tb-button-face + .tb-icon
+ * State:   .tb[data-open]      the pill is showing (hover, or pinned by a click)
+ *          .tb[data-panel]     "meter" | "swatch": that tool is open instead of the pill
+ *          .tb[data-spring]    the visitor has just unlocked it: the button springs up
+ * Arc geometry (radius 80px, stops 200°→80°) is components/toolbox/geometry.ts.
+ */
+
+@property --tb-sweep {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.tb {
+  --tb-button: 44px;
+  --tb-pill-w: 34px;
+  --tb-item: 30px;
+  --tb-pad: 2px;
+  --tb-gap: 8px;
+  --tb-icon-size: 18px;
+  --tb-orb: 34px;
+  --tb-open-ms: 200ms;
+  --tb-close-ms: 130ms;
+  --tb-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* A quick spring with a small overshoot: the fly-outs and the unlock. */
+  --tb-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+
+.tb button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---- Icons: painted through a mask so skins can use gradients. */
+
+.tb-icon {
+  position: relative;
+  display: block;
+  width: var(--tb-icon-size);
+  height: var(--tb-icon-size);
+  pointer-events: none;
+}
+
+.tb-icon-paint {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--tb-icon-fill, currentColor);
+  -webkit-mask: var(--tb-mask) center / contain no-repeat;
+  mask: var(--tb-mask) center / contain no-repeat;
+}
+
+/* ---- The button. */
+
+.tb-button {
+  position: absolute;
+  left: calc(var(--tb-button) / -2);
+  top: calc(var(--tb-button) / -2);
+  width: var(--tb-button);
+  height: var(--tb-button);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  z-index: 3;
+  /* Back to size as soon as the press lets go. */
+  transition: scale 90ms ease-out;
+}
+
+/* Pressed: smaller by a hair. */
+.tb-button:active {
+  scale: 0.95;
+  transition-duration: 0s;
+}
+
+.tb-button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.tb-button-face {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transition: filter 120ms ease-out;
+}
+
+.tb-button-icon {
+  --tb-icon-size: 20px;
+}
+
+/* Unlocked just now: up from its midpoint, faded in quickly, with a little spring. */
+.tb[data-spring] .tb-button {
+  animation:
+    tb-spring-up 420ms var(--tb-spring) both,
+    tb-fade-in 140ms linear both;
+}
+
+@keyframes tb-spring-up {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes tb-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- The pill of tools, growing up out of the button. */
+
+.tb-pill {
+  position: absolute;
+  left: calc(var(--tb-pill-w) / -2);
+  bottom: calc(var(--tb-button) / 2 + var(--tb-gap));
+  width: var(--tb-pill-w);
+  height: calc(4 * var(--tb-item) + 2 * var(--tb-pad));
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Bridges the gap to the button, so moving up onto the pill never leaves the toolbox. */
+.tb-pill::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: var(--tb-gap);
+}
+
+.tb[data-open] .tb-pill {
+  pointer-events: auto;
+}
+
+.tb-pill-surface {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--tb-pill-w);
+  opacity: 0;
+  transition:
+    height var(--tb-close-ms) var(--tb-ease),
+    opacity var(--tb-close-ms) linear;
+}
+
+.tb[data-open] .tb-pill-surface {
+  height: 100%;
+  opacity: 1;
+  transition-duration: var(--tb-open-ms), 90ms;
+}
+
+.tb-tools {
+  position: absolute;
+  inset: var(--tb-pad) 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  visibility: hidden;
+  transition: visibility 0s linear var(--tb-close-ms);
+}
+
+.tb[data-open] .tb-tools {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.tb-tools > li {
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity var(--tb-close-ms) linear,
+    transform var(--tb-close-ms) var(--tb-ease);
+}
+
+.tb[data-open] .tb-tools > li {
+  opacity: 1;
+  transform: none;
+  transition-duration: var(--tb-open-ms);
+  /* Bottom first, each landing just behind the surface's top edge on its way up. */
+  transition-delay: calc(var(--i) * 18ms);
+}
+
+.tb-item {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: var(--tb-item);
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+}
+
+.tb-item .tb-icon {
+  transition: transform 90ms ease-out;
+}
+
+.tb-item .tb-icon-paint {
+  transition: filter 120ms ease-out;
+}
+
+.tb-item:active .tb-icon {
+  transform: scale(0.9);
+  transition-duration: 0s;
+}
+
+.tb-item:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.tb-item[aria-disabled='true'] {
+  cursor: default;
+}
+
+.tb-item[aria-disabled='true'] .tb-icon {
+  opacity: 0.4;
+}
+
+.tb-item[aria-disabled='true']:active .tb-icon {
+  transform: none;
+}
+
+/* ---- The time machine's meter: grows along the arc from its base (y2k) to its top. */
+
+.tb-meter {
+  position: absolute;
+  pointer-events: none;
+  visibility: hidden;
+  z-index: 1;
+  transition: visibility 0s linear var(--tb-close-ms);
+}
+
+.tb-meter[data-open] {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.tb-meter-glass,
+.tb-meter-svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  /* A sweep revealing the band clockwise from just before its first stop (CSS conic 0° is up). */
+  -webkit-mask: conic-gradient(from 238deg at 120px 120px, #000 var(--tb-sweep), transparent calc(var(--tb-sweep) + 10deg));
+  mask: conic-gradient(from 238deg at 120px 120px, #000 var(--tb-sweep), transparent calc(var(--tb-sweep) + 10deg));
+  opacity: 0;
+  transition:
+    --tb-sweep var(--tb-close-ms) var(--tb-ease),
+    opacity var(--tb-close-ms) linear;
+}
+
+.tb-meter[data-open] .tb-meter-glass,
+.tb-meter[data-open] .tb-meter-svg {
+  --tb-sweep: 160deg;
+  opacity: 1;
+  transition-duration: 240ms, 120ms;
+}
+
+.tb-meter-svg * {
+  pointer-events: none;
+}
+
+.tb-meter[data-open] .tb-meter-hit {
+  pointer-events: visiblePainted;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.tb-meter-fill {
+  fill: none;
+  stroke-linecap: round;
+  transition: stroke-dasharray 160ms var(--tb-ease);
+}
+
+.tb-meter-sheen {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.tb-meter-knob-turn {
+  transition: transform 180ms var(--tb-spring);
+}
+
+.tb-meter-knob:focus {
+  outline: none;
+}
+
+.tb-meter-knob:focus-visible {
+  stroke: var(--color-focus);
+  stroke-width: 2px;
+}
+
+/* ---- The swatch's orbs: fly from under the button out to the arc. */
+
+.tb-swatches {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  z-index: 1;
+  transition: visibility 0s linear var(--tb-close-ms);
+}
+
+.tb-swatches[data-open] {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.tb-orb {
+  position: absolute;
+  left: calc(var(--tb-orb) / -2);
+  top: calc(var(--tb-orb) / -2);
+  width: var(--tb-orb);
+  height: var(--tb-orb);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.3);
+  pointer-events: none;
+  transition:
+    transform var(--tb-close-ms) var(--tb-ease),
+    opacity var(--tb-close-ms) linear,
+    scale 90ms ease-out,
+    filter 120ms ease-out;
+}
+
+.tb-swatches[data-open] .tb-orb {
+  opacity: 1;
+  transform: translate(var(--x), var(--y));
+  pointer-events: auto;
+  transition-duration: 260ms, 100ms, 90ms, 120ms;
+  transition-timing-function: var(--tb-spring), linear, ease-out, ease-out;
+  transition-delay: calc(var(--i) * 22ms), calc(var(--i) * 22ms), 0s, 0s;
+}
+
+.tb-orb:active {
+  scale: 0.95;
+  transition-duration: 0s;
+}
+
+.tb-orb:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* ---- Reduced motion: fades stay, travel and scale go. */
+
+@media (prefers-reduced-motion: reduce) {
+  .tb[data-spring] .tb-button {
+    animation: tb-fade-in 140ms linear both;
+  }
+  .tb-button:active,
+  .tb-orb:active {
+    scale: none;
+  }
+  .tb-pill-surface {
+    height: 100%;
+  }
+  .tb-tools > li,
+  .tb[data-open] .tb-tools > li {
+    transform: none;
+    transition-delay: 0s;
+  }
+  .tb-item:active .tb-icon {
+    transform: none;
+  }
+  .tb-meter-glass,
+  .tb-meter-svg {
+    --tb-sweep: 160deg;
+  }
+  .tb-meter-knob-turn,
+  .tb-meter-fill {
+    transition: none;
+  }
+  .tb-orb,
+  .tb-swatches[data-open] .tb-orb {
+    transform: translate(var(--x), var(--y));
+    transition-delay: 0s;
+  }
+}

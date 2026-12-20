@@ -8,6 +8,15 @@ module.exports = {
     ],
     theme: {
         extend: {
+            // The site palette (styles/tokens.css): text-primary, text-secondary, bg-page, bg-fill, bg-nav-fill.
+            colors: {
+                primary: 'var(--color-primary)',
+                secondary: 'var(--color-secondary)',
+                page: 'var(--color-bg)',
+                fill: 'var(--color-fill)',
+                'nav-fill': 'var(--color-nav-fill)',
+                accent: 'var(--color-accent)',
+            },
             fontFamily: {
                 sans: ['Lars', 'sans-serif'],
                 'lars-slant': ['"Lars Slant"', 'Lars', 'sans-serif'],

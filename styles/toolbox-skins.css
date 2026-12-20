@@ -1,0 +1,576 @@
+/*
+ * Toolbox skins, one per era ([data-era] on <html>, from lib/prefs.ts), like styles/hashnav-skins.css.
+ * Geometry and motion are styles/toolbox.css; a skin only paints.
+ *
+ *   normal         the plain site style: flat fills, no gloss (the rules without an era selector)
+ *   y2k            ss1: glossy pink-gel button with an inset glyph, a pearly pill with a lavender underglow,
+ *                  debossed grey icons
+ *   aqua           Mac OS X 10.0–10.4 Aqua: the accent as a gel capsule (Jeff's .ff-aqua), clear gel
+ *                  scroller-style pill, engraved icons
+ *   liquid-glass   Apple's Liquid Glass (WWDC25 / iOS 26): translucent, blurred and saturated backdrop, bright
+ *                  specular rims, accent-tinted glass for the button; lensing where the browser can
+ *                  (components/toolbox/LensDefs.tsx sets [data-lens])
+ *
+ * The button reads --tb-tone / --tb-deep (the palette's accent); each orb sets them from its own palette, so
+ * the orbs get the button's exact treatment with their gradient.
+ */
+
+/* ---- Materials, per light or dark palette. Shared with the hash nav skins. */
+
+:root {
+  --y2k-top: #ffffff;
+  --y2k-bottom: #f4eff7;
+  --y2k-glow: color-mix(in oklab, var(--color-accent) 10%, #e2d0f5);
+  --y2k-rim: #cdc7d1;
+  --y2k-hi: #ffffff;
+  --y2k-shade: 70 50 90;
+  --y2k-emboss: 0 1px 0 rgb(255 255 255 / 0.95);
+  --y2k-sheen: rgb(255 255 255 / 0.95);
+
+  --aq-base: #e4e4e6;
+  --aq-rim: rgb(0 0 0 / 0.42);
+  --aq-gloss: 1;
+  --aq-ink: #262626;
+  --aq-engrave: 0 1px 0 rgb(255 255 255 / 0.8);
+
+  --lg-tint: rgb(255 255 255 / 0.3);
+  --lg-rim: rgb(255 255 255 / 0.95);
+  --lg-rim-lo: rgb(255 255 255 / 0.5);
+  --lg-edge: rgb(0 0 0 / 0.1);
+  --lg-shadow: rgb(0 0 0 / 0.11);
+}
+
+[data-theme='rose-pine-moon'],
+[data-theme='xbox-neon'] {
+  --y2k-top: color-mix(in oklab, var(--color-bg), white 15%);
+  --y2k-bottom: color-mix(in oklab, var(--color-bg), white 5%);
+  --y2k-glow: color-mix(in oklab, var(--color-accent) 24%, transparent);
+  --y2k-rim: rgb(255 255 255 / 0.13);
+  --y2k-hi: rgb(255 255 255 / 0.2);
+  --y2k-shade: 0 0 0;
+  --y2k-emboss: 0 -1px 0 rgb(0 0 0 / 0.6);
+  --y2k-sheen: rgb(255 255 255 / 0.22);
+
+  --aq-base: color-mix(in oklab, var(--color-bg), white 24%);
+  --aq-rim: rgb(0 0 0 / 0.65);
+  --aq-gloss: 0.4;
+  --aq-ink: var(--color-primary);
+  --aq-engrave: 0 -1px 0 rgb(0 0 0 / 0.55);
+
+  --lg-tint: rgb(255 255 255 / 0.07);
+  --lg-rim: rgb(255 255 255 / 0.5);
+  --lg-rim-lo: rgb(255 255 255 / 0.18);
+  --lg-edge: rgb(0 0 0 / 0.5);
+  --lg-shadow: rgb(0 0 0 / 0.35);
+}
+
+/* ---- What each orb shows: its palette as a gradient, light ones lightest at the top, dark ones darkest at the
+ * bottom. --tb-tone and --tb-deep are its mid colour and rim, for the eras' gel and gloss. */
+
+.tb {
+  --tb-face: var(--color-accent);
+  --tb-tone: var(--color-accent);
+  --tb-deep: var(--color-accent-deep);
+}
+
+.tb-orb[data-palette='mauve'] {
+  --tb-face: linear-gradient(160deg, #ffffff 0%, #f8588f 55%, #6b6570 100%);
+  --tb-tone: #f8588f;
+  --tb-deep: #e0306e;
+}
+.tb-orb[data-palette='xbox-neon'] {
+  --tb-face: linear-gradient(160deg, #d2ff7e 0%, #9bf00b 30%, #107c10 72%, #0d100d 100%);
+  --tb-tone: #9bf00b;
+  --tb-deep: #107c10;
+}
+.tb-orb[data-palette='pinkpantheress'] {
+  --tb-face: linear-gradient(160deg, #ffd6ea 0%, #ff8fc5 45%, #a6d8f7 100%);
+  --tb-tone: #ff8fc5;
+  --tb-deep: #f0609f;
+}
+.tb-orb[data-palette='rose-pine-moon'] {
+  --tb-face: linear-gradient(160deg, #c4a7e7 0%, #eb6f92 50%, #232136 100%);
+  --tb-tone: #eb6f92;
+  --tb-deep: #b4637a;
+}
+
+/* ================================================================== normal */
+
+.tb-button-face {
+  background: var(--color-nav-fill);
+}
+
+.tb-button-icon,
+.tb-item {
+  --tb-icon-fill: var(--color-secondary);
+}
+
+.tb-pill-surface {
+  border-radius: 6px;
+  background: var(--color-nav-fill);
+}
+
+.tb-orb {
+  background: var(--tb-face);
+}
+
+.tb-meter-body {
+  fill: var(--color-nav-fill);
+}
+.tb-meter-groove {
+  fill: none;
+  stroke: none;
+}
+.tb-meter-fill {
+  stroke: var(--color-accent);
+}
+.tb-meter-sheen {
+  stroke: none;
+}
+.tb-meter-notch {
+  fill: var(--color-secondary);
+  opacity: 0.5;
+}
+.tb-meter-notch[data-on] {
+  fill: var(--color-bg);
+  opacity: 0.8;
+}
+.tb-meter-knob {
+  fill: var(--color-primary);
+}
+.tb-meter-knob-gloss {
+  display: none;
+}
+
+/* Low specificity (:where), so any era's own icon paint wins over normal's hover. */
+@media (hover: hover) {
+  :where(.tb-button:hover) .tb-button-icon,
+  .tb-item:where(:not([aria-disabled='true']):hover) {
+    --tb-icon-fill: var(--color-primary);
+  }
+  .tb-orb:hover {
+    filter: brightness(1.06);
+  }
+}
+
+/* ================================================================== y2k (ss1) */
+
+/* The play button: pink gel, a crimson rim, light caught at the top lip and glowing up from the bottom, a soft
+ * specular bloom, and a glyph pressed into it. */
+[data-era='y2k'] .tb-button-face,
+[data-era='y2k'] .tb-orb {
+  background:
+    radial-gradient(85% 50% at 50% 106%, color-mix(in oklab, var(--tb-tone) 50%, #fff0fa) 0%, transparent 100%),
+    radial-gradient(90% 38% at 50% -6%, color-mix(in oklab, var(--tb-tone) 45%, #fff4fb) 0%, transparent 100%),
+    var(--tb-face);
+  box-shadow:
+    inset 0 0 0 0.75px color-mix(in oklab, var(--tb-deep) 85%, #4a0018),
+    inset 0 2.5px 2px -1px color-mix(in oklab, var(--tb-tone) 40%, white),
+    inset 0 -3px 5px -2px color-mix(in oklab, var(--tb-tone) 40%, white),
+    0 1px 1.5px rgb(60 20 40 / 0.18),
+    0 3px 8px color-mix(in oklab, var(--tb-deep) 16%, transparent);
+}
+
+/* ss1's gloss is soft: a faint bloom over the upper half, not a hard bubble. */
+[data-era='y2k'] .tb-button-face::after,
+[data-era='y2k'] .tb-orb::after {
+  content: '';
+  position: absolute;
+  inset: 2px 10% 45%;
+  border-radius: 50%;
+  background: radial-gradient(100% 100% at 50% 0%, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0) 80%);
+  pointer-events: none;
+}
+
+[data-era='y2k'] .tb-button-icon {
+  --tb-icon-fill: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--color-accent-ink) 86%, black) 0%,
+    color-mix(in oklab, var(--color-accent-ink) 88%, var(--color-accent)) 100%
+  );
+  /* Pressed in: shadowed on the upper edge, catching light on the lower. */
+  filter: drop-shadow(0 -0.5px 0 rgb(0 0 0 / 0.22)) drop-shadow(0 1px 0 rgb(255 255 255 / 0.35));
+}
+
+/* The pill: pearly white (or the palette's dark, lifted), a thin cool rim with a white inner lip, and a
+ * lavender glow coming up from the bottom. */
+[data-era='y2k'] .tb-pill-surface {
+  border-radius: 999px;
+  border: 1px solid var(--y2k-rim);
+  background:
+    radial-gradient(100% 40px at 50% 100%, var(--y2k-glow), transparent),
+    linear-gradient(180deg, var(--y2k-top), var(--y2k-bottom));
+  box-shadow:
+    inset 0 1px 0 var(--y2k-hi),
+    0 1px 1.5px rgb(var(--y2k-shade) / 0.12),
+    0 4px 14px rgb(var(--y2k-shade) / 0.1);
+}
+
+/* ss1's tab-bar glyphs: grey, darker at the top, debossed. */
+[data-era='y2k'] .tb-item {
+  --tb-icon-fill: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--color-secondary) 80%, black),
+    var(--color-secondary)
+  );
+}
+[data-era='y2k'] .tb-item .tb-icon {
+  filter: drop-shadow(var(--y2k-emboss));
+}
+
+[data-era='y2k'] .tb-meter-body {
+  fill: url(#tb-meter-body);
+  stroke: var(--y2k-rim);
+  stroke-width: 1px;
+  filter: drop-shadow(0 3px 6px rgb(var(--y2k-shade) / 0.12));
+}
+[data-era='y2k'] .tb-stop-body-in {
+  stop-color: color-mix(in oklab, var(--y2k-bottom), var(--y2k-glow));
+}
+[data-era='y2k'] .tb-stop-body-mid {
+  stop-color: var(--y2k-bottom);
+}
+[data-era='y2k'] .tb-stop-body-out {
+  stop-color: var(--y2k-top);
+}
+[data-era='y2k'] .tb-meter-groove {
+  stroke: rgb(var(--y2k-shade) / 0.07);
+  stroke-linecap: round;
+  fill: none;
+}
+[data-era='y2k'] .tb-meter-fill {
+  stroke: url(#tb-meter-fill);
+}
+[data-era='y2k'] .tb-stop-fill-in {
+  stop-color: color-mix(in oklab, var(--color-accent) 70%, white);
+}
+[data-era='y2k'] .tb-stop-fill-mid,
+[data-era='y2k'] .tb-stop-fill-deep {
+  stop-color: var(--color-accent);
+}
+[data-era='y2k'] .tb-stop-fill-out {
+  stop-color: color-mix(in oklab, var(--color-accent) 80%, white);
+}
+[data-era='y2k'] .tb-meter-sheen {
+  stroke: var(--y2k-sheen);
+}
+[data-era='y2k'] .tb-meter-notch {
+  fill: rgb(var(--y2k-shade) / 0.3);
+  opacity: 1;
+}
+[data-era='y2k'] .tb-meter-notch[data-on] {
+  fill: rgb(255 255 255 / 0.75);
+}
+[data-era='y2k'] .tb-meter-knob {
+  fill: var(--y2k-top);
+  stroke: var(--y2k-rim);
+  stroke-width: 1px;
+  filter: drop-shadow(0 1px 2px rgb(var(--y2k-shade) / 0.3));
+}
+[data-era='y2k'] .tb-meter-knob-gloss {
+  display: block;
+  fill: rgb(255 255 255 / 0.6);
+}
+
+/* ================================================================== aqua (Mac OS X 10.0–10.4) */
+
+/* The accent as Aqua's gel: Jeff's .ff-aqua from the fantasy app. */
+[data-era='aqua'] .tb-button-face {
+  isolation: isolate;
+  border: 1px solid var(--color-accent-deep);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--color-accent) 55%, white) 0%,
+    var(--color-accent) 30%,
+    var(--color-accent-deep) 48%,
+    var(--color-accent-deep) 58%,
+    var(--color-accent) 82%,
+    color-mix(in oklab, var(--color-accent) 65%, white) 100%
+  );
+  box-shadow:
+    inset 0 -2px 4px color-mix(in oklab, var(--color-accent) 45%, #ffffffb3),
+    inset 0 1px 1px #ffffff4d,
+    0 1px 2px #00000040,
+    0 2px 5px color-mix(in oklab, var(--color-accent-deep) 25%, transparent);
+}
+
+/* The orbs: the same gel shading laid over each palette's gradient. */
+[data-era='aqua'] .tb-orb {
+  border: 1px solid var(--tb-deep);
+  background:
+    linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.42) 0%,
+      rgb(255 255 255 / 0) 30%,
+      rgb(0 0 0 / 0.12) 48%,
+      rgb(0 0 0 / 0.12) 58%,
+      rgb(255 255 255 / 0) 82%,
+      rgb(255 255 255 / 0.35) 100%
+    ),
+    var(--tb-face);
+  box-shadow:
+    inset 0 -2px 4px color-mix(in oklab, var(--tb-tone) 45%, #ffffffb3),
+    inset 0 1px 1px #ffffff4d,
+    0 1px 2px #00000040,
+    0 2px 5px color-mix(in oklab, var(--tb-deep) 25%, transparent);
+}
+
+[data-era='aqua'] .tb-button-face::before,
+[data-era='aqua'] .tb-orb::before {
+  content: '';
+  position: absolute;
+  top: 1.5px;
+  left: 8px;
+  right: 8px;
+  height: 45%;
+  border-radius: 999px;
+  background: linear-gradient(rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.06));
+  pointer-events: none;
+}
+[data-era='aqua'] .tb-button-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 999px;
+  background: radial-gradient(at 50% 100%, rgb(255 255 255 / 0.28), transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-era='aqua'] .tb-button-icon {
+  --tb-icon-fill: var(--color-on-accent);
+  filter: drop-shadow(0 -1px 0 rgb(0 0 0 / 0.28));
+}
+
+/* The pill: a clear gel capsule, shaded across its width like Aqua's vertical scroller. */
+[data-era='aqua'] .tb-pill-surface {
+  border-radius: 999px;
+  border: 1px solid var(--aq-rim);
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--aq-base) 40%, white) 0%,
+    var(--aq-base) 30%,
+    color-mix(in oklab, var(--aq-base) 92%, black) 48%,
+    color-mix(in oklab, var(--aq-base) 92%, black) 58%,
+    var(--aq-base) 82%,
+    color-mix(in oklab, var(--aq-base) 50%, white) 100%
+  );
+  box-shadow:
+    inset -2px 0 4px rgb(255 255 255 / calc(0.6 * var(--aq-gloss))),
+    inset 0 1px 1px #ffffff4d,
+    0 1px 2px #00000040,
+    0 2px 5px rgb(0 0 0 / 0.12);
+}
+[data-era='aqua'] .tb-pill-surface::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 1.5px;
+  width: 45%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgb(255 255 255 / calc(0.6 * var(--aq-gloss))), rgb(255 255 255 / 0.04));
+  pointer-events: none;
+}
+
+[data-era='aqua'] .tb-item {
+  --tb-icon-fill: var(--aq-ink);
+}
+[data-era='aqua'] .tb-item .tb-icon {
+  filter: drop-shadow(var(--aq-engrave));
+}
+
+/* The meter: a recessed track with the accent's gel running along it, and a gel thumb. */
+[data-era='aqua'] .tb-meter-body {
+  fill: url(#tb-meter-body);
+  stroke: var(--aq-rim);
+  stroke-width: 1px;
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.25));
+}
+[data-era='aqua'] .tb-stop-body-in {
+  stop-color: color-mix(in oklab, var(--aq-base) 45%, white);
+}
+[data-era='aqua'] .tb-stop-body-mid {
+  stop-color: var(--aq-base);
+}
+[data-era='aqua'] .tb-stop-body-out {
+  stop-color: color-mix(in oklab, var(--aq-base) 88%, black);
+}
+[data-era='aqua'] .tb-meter-groove {
+  fill: none;
+  stroke: rgb(0 0 0 / 0.1);
+  stroke-linecap: round;
+}
+[data-era='aqua'] .tb-meter-fill {
+  stroke: url(#tb-meter-fill);
+}
+[data-era='aqua'] .tb-stop-fill-in {
+  stop-color: color-mix(in oklab, var(--color-accent) 60%, white);
+}
+[data-era='aqua'] .tb-stop-fill-mid,
+[data-era='aqua'] .tb-stop-fill-deep {
+  stop-color: var(--color-accent-deep);
+}
+[data-era='aqua'] .tb-stop-fill-out {
+  stop-color: color-mix(in oklab, var(--color-accent) 55%, white);
+}
+[data-era='aqua'] .tb-meter-sheen {
+  stroke: rgb(255 255 255 / calc(0.55 * var(--aq-gloss)));
+}
+[data-era='aqua'] .tb-meter-notch {
+  fill: rgb(0 0 0 / 0.3);
+  opacity: 1;
+}
+[data-era='aqua'] .tb-meter-notch[data-on] {
+  fill: rgb(255 255 255 / 0.6);
+}
+[data-era='aqua'] .tb-meter-knob {
+  fill: var(--color-accent);
+  stroke: var(--color-accent-deep);
+  stroke-width: 1px;
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.35));
+}
+[data-era='aqua'] .tb-meter-knob-gloss {
+  display: block;
+  fill: rgb(255 255 255 / 0.5);
+}
+
+/* ================================================================== liquid glass (iOS 26) */
+
+[data-era='liquid-glass'] .tb-pill-surface,
+[data-era='liquid-glass'] .tb-button-face,
+[data-era='liquid-glass'] .tb-orb {
+  border-radius: 999px;
+  background: var(--lg-tint);
+  -webkit-backdrop-filter: blur(10px) saturate(1.8);
+  backdrop-filter: blur(10px) saturate(1.8);
+  box-shadow:
+    inset 1.5px 1.5px 1px -1px var(--lg-rim),
+    inset -1.5px -1.5px 1px -1px var(--lg-rim-lo),
+    inset 0 0 8px rgb(255 255 255 / 0.12),
+    0 0 0 0.5px var(--lg-edge),
+    0 2px 6px var(--lg-shadow),
+    0 10px 28px var(--lg-shadow);
+}
+
+/* Lensing: the rim bends what's behind it (Chromium only, see LensDefs). */
+[data-era='liquid-glass'][data-lens] .tb-pill-surface,
+[data-era='liquid-glass'][data-lens] .tb-button-face,
+[data-era='liquid-glass'][data-lens] .tb-orb,
+[data-era='liquid-glass'][data-lens] .tb-meter-glass {
+  -webkit-backdrop-filter: url(#tb-lens) blur(3px) saturate(1.8);
+  backdrop-filter: url(#tb-lens) blur(3px) saturate(1.8);
+}
+
+/* The specular rim: bright where light hits (top left), fading round, catching again bottom right. */
+[data-era='liquid-glass'] .tb-pill-surface::before,
+[data-era='liquid-glass'] .tb-button-face::before,
+[data-era='liquid-glass'] .tb-orb::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    var(--lg-rim) 0%,
+    rgb(255 255 255 / 0) 38%,
+    rgb(255 255 255 / 0) 62%,
+    var(--lg-rim-lo) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+/* The button: glass tinted with the accent, glyph in white. */
+[data-era='liquid-glass'] .tb-button-face {
+  background: color-mix(in oklab, var(--color-accent) 80%, transparent);
+}
+[data-era='liquid-glass'] .tb-button-icon {
+  --tb-icon-fill: var(--color-on-accent);
+}
+
+/* The orbs: glass with the palette's gradient inside it. */
+[data-era='liquid-glass'] .tb-orb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--tb-face);
+  opacity: 0.82;
+}
+
+[data-era='liquid-glass'] .tb-item {
+  --tb-icon-fill: color-mix(in oklab, var(--color-primary) 72%, var(--color-secondary));
+}
+
+[data-era='liquid-glass'] .tb-meter-glass {
+  -webkit-backdrop-filter: blur(10px) saturate(1.8);
+  backdrop-filter: blur(10px) saturate(1.8);
+}
+[data-era='liquid-glass'] .tb-meter-body {
+  fill: var(--lg-tint);
+  stroke: var(--lg-rim-lo);
+  stroke-width: 0.75px;
+  filter: drop-shadow(0 6px 14px var(--lg-shadow));
+}
+[data-era='liquid-glass'] .tb-meter-groove {
+  fill: none;
+  stroke: rgb(127 127 127 / 0.14);
+  stroke-linecap: round;
+}
+[data-era='liquid-glass'] .tb-meter-fill {
+  stroke: url(#tb-meter-fill);
+}
+[data-era='liquid-glass'] .tb-stop-fill-in {
+  stop-color: color-mix(in oklab, var(--color-accent) 75%, white);
+}
+[data-era='liquid-glass'] .tb-stop-fill-mid,
+[data-era='liquid-glass'] .tb-stop-fill-deep {
+  stop-color: var(--color-accent);
+}
+[data-era='liquid-glass'] .tb-stop-fill-out {
+  stop-color: color-mix(in oklab, var(--color-accent) 85%, white);
+}
+[data-era='liquid-glass'] .tb-meter-sheen {
+  stroke: var(--lg-rim);
+}
+[data-era='liquid-glass'] .tb-meter-notch {
+  fill: rgb(127 127 127 / 0.45);
+  opacity: 1;
+}
+[data-era='liquid-glass'] .tb-meter-notch[data-on] {
+  fill: rgb(255 255 255 / 0.8);
+}
+/* iOS 26's slider thumb: a white capsule-bead, softly shadowed. */
+[data-era='liquid-glass'] .tb-meter-knob {
+  fill: #ffffff;
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.22)) drop-shadow(0 0 0.5px rgb(0 0 0 / 0.2));
+}
+
+/* ================================================================== hover: lighter, brighter */
+
+@media (hover: hover) {
+  [data-era='y2k'] .tb-button:hover .tb-button-face,
+  [data-era='aqua'] .tb-button:hover .tb-button-face {
+    filter: brightness(1.06);
+  }
+  [data-era='liquid-glass'] .tb-button:hover .tb-button-face {
+    background: color-mix(in oklab, var(--color-accent) 88%, white 12%);
+  }
+  [data-era='y2k'] .tb-item:not([aria-disabled='true']):hover .tb-icon-paint,
+  [data-era='aqua'] .tb-item:not([aria-disabled='true']):hover .tb-icon-paint {
+    filter: brightness(1.3);
+  }
+  [data-era='liquid-glass'] .tb-item:not([aria-disabled='true']):hover .tb-icon-paint {
+    filter: brightness(1.35);
+  }
+}
