@@ -1,6 +1,10 @@
+import fs from 'fs'
+import path from 'path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   DEFAULT_PREFS,
+  PALETTE_BG,
+  PALETTES,
   parsePrefs,
   prefs,
   resetPrefsForTests,
@@ -90,5 +94,30 @@ describe('themeInitScript', () => {
     expect(document.documentElement.dataset.theme).toBe('mauve')
     expect(document.documentElement.dataset.era).toBe('normal')
     expect(themeInitScript).not.toContain('prefers-color-scheme')
+  })
+})
+
+describe('theme-color', () => {
+  const meta = () => document.querySelector('meta[name="theme-color"]')!
+
+  beforeEach(() => {
+    document.head.innerHTML = '<meta name="theme-color" content="#fafafa">'
+  })
+
+  it('follows the palette from the init script and from the store', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ palette: 'rose-pine-moon' }))
+    new Function(themeInitScript)()
+    expect(meta().getAttribute('content')).toBe('#232136')
+    prefs.set({ palette: 'xbox-neon' })
+    expect(meta().getAttribute('content')).toBe('#0d100d')
+  })
+
+  it("matches each palette's --color-bg in styles/tokens.css", () => {
+    const css = fs.readFileSync(path.join(process.cwd(), 'styles/tokens.css'), 'utf8')
+    for (const palette of PALETTES) {
+      const block = css.split(`[data-theme='${palette}']`)[1]
+      expect(block, palette).toBeDefined()
+      expect(block.match(/--color-bg:\s*([^;]+);/)![1].trim(), palette).toBe(PALETTE_BG[palette])
+    }
   })
 })

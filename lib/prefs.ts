@@ -33,6 +33,17 @@ export const DEFAULT_PALETTE: Palette = 'mauve'
 
 export const resolvePalette = (palette: Palette | null): Palette => palette ?? DEFAULT_PALETTE
 
+/**
+ * Each palette's page background (--color-bg in styles/tokens.css, which a test keeps these in step with), for
+ * the `theme-color` meta: the phone's status bar and browser chrome take the page's colour instead of white.
+ */
+export const PALETTE_BG: Record<Palette, string> = {
+  mauve: '#fafafa',
+  'xbox-neon': '#0d100d',
+  pinkpantheress: '#ffe3ef',
+  'rose-pine-moon': '#232136',
+}
+
 /** Read stored prefs defensively: anything missing, malformed or from an older shape falls back to its default. */
 export function parsePrefs(raw: string | null | undefined): Prefs {
   let v: Record<string, unknown> = {}
@@ -51,16 +62,21 @@ export function parsePrefs(raw: string | null | undefined): Prefs {
 }
 
 /**
- * Inline, render-blocking script for <head>: stamps data-theme and data-era on <html> before first paint.
+ * Inline, render-blocking script for <head>: stamps data-theme and data-era on <html> before first paint, and
+ * points the theme-color meta (which must come before it) at the palette's background.
  * Built from the constants above so it can't drift from the store.
  */
 export const themeInitScript = `(function(){var d=document.documentElement,p=null,e=null;try{var s=JSON.parse(localStorage.getItem(${JSON.stringify(
   STORAGE_KEY,
 )})||'{}')||{};if(${JSON.stringify(PALETTES)}.indexOf(s.palette)>-1)p=s.palette;if(${JSON.stringify(
   ERAS,
-)}.indexOf(s.era)>-1)e=s.era}catch(_){}d.setAttribute('data-theme',p||${JSON.stringify(
+)}.indexOf(s.era)>-1)e=s.era}catch(_){}p=p||${JSON.stringify(
   DEFAULT_PALETTE,
-)});d.setAttribute('data-era',e||${JSON.stringify(DEFAULT_PREFS.era)})})()`
+)};d.setAttribute('data-theme',p);d.setAttribute('data-era',e||${JSON.stringify(
+  DEFAULT_PREFS.era,
+)});var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',${JSON.stringify(
+  PALETTE_BG,
+)}[p])})()`
 
 // ---- The store.
 
@@ -71,8 +87,10 @@ const listeners = new Set<() => void>()
 function applyToDocument() {
   if (typeof document === 'undefined') return
   const root = document.documentElement
-  root.setAttribute('data-theme', resolvePalette(state.palette))
+  const palette = resolvePalette(state.palette)
+  root.setAttribute('data-theme', palette)
   root.setAttribute('data-era', state.era)
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', PALETTE_BG[palette])
 }
 
 function readStorage(): Prefs {
