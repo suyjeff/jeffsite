@@ -18,7 +18,9 @@
  */
 
 .hashnav {
-  --hashnav-radius: 4px;
+  /* 6px with Figma's 60% corner smoothing: where corner-shape is supported, the curve runs 1.6x the radius along
+   * each edge as a squircle; elsewhere, a plain 6px. */
+  --hashnav-radius: 6px;
   --hashnav-surface: var(--color-nav-fill);
   --hashnav-rest-opacity: 0;
   --hashnav-icon: var(--color-secondary);
@@ -214,4 +216,15 @@
     linear-gradient(#000 0 0) content-box exclude,
     linear-gradient(#000 0 0);
   pointer-events: none;
+}
+
+@supports (corner-shape: squircle) {
+  html:not([data-era]) .hashnav,
+  [data-era='normal'] .hashnav {
+    --hashnav-radius: 9.6px;
+  }
+  html:not([data-era]) :is(.hashnav-surface, .hashnav-item),
+  [data-era='normal'] :is(.hashnav-surface, .hashnav-item) {
+    corner-shape: squircle;
+  }
 }

@@ -163,6 +163,15 @@
   background: var(--color-nav-fill);
 }
 
+/* 6px with Figma's 60% corner smoothing (see styles/hashnav-skins.css). */
+@supports (corner-shape: squircle) {
+  html:not([data-era]) .tb-pill-surface,
+  [data-era='normal'] .tb-pill-surface {
+    border-radius: 9.6px;
+    corner-shape: squircle;
+  }
+}
+
 .tb-orb {
   background: var(--tb-face);
   /* A hairline border (inset, so it sits over the gradient; every other era sets its own box-shadow). */
