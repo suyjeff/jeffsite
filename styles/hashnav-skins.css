@@ -85,6 +85,24 @@
   filter: drop-shadow(var(--y2k-emboss));
 }
 
+/* Like the toolbox's glyphs: solid drawings, the toolbox's ink, pressed in, and brightened (not recoloured) on hover.
+ * Off the home page the "#" still morphs into the back arrow, so that nav keeps its line drawings. */
+[data-era='y2k'] .hashnav:not([data-morph]) {
+  --hashnav-icon: color-mix(in oklab, var(--color-secondary) 90%, black);
+  --hashnav-icon-active: var(--hashnav-icon);
+}
+[data-era='y2k'] .hashnav:not([data-morph]) .hashnav-icon[data-variant='rest'] {
+  opacity: 0;
+}
+[data-era='y2k'] .hashnav:not([data-morph]) .hashnav-icon[data-variant='active'] {
+  opacity: 1;
+}
+@media (hover: hover) {
+  [data-era='y2k'] .hashnav:not([data-morph]) .hashnav-item:hover .hashnav-icon {
+    filter: drop-shadow(var(--y2k-emboss)) brightness(1.3);
+  }
+}
+
 /* ---- aqua (Mac OS X 10.0–10.4): hovered, a clear gel button; extended, a gel capsule shaded across its width like
  * Aqua's vertical scroller. Engraved glyphs; active ones take the accent's deep tone. */
 
