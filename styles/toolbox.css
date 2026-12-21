@@ -6,9 +6,10 @@
  *            .tb-pill > .tb-pill-surface + .tb-tools > li > .tb-item > .tb-icon > .tb-icon-paint
  *            .tb-meter > .tb-meter-glass + .tb-meter-svg     (components/toolbox/Meter.tsx)
  *            .tb-swatches > .tb-orb[data-palette]           (components/toolbox/Swatches.tsx)
+ *            .tb-swatches.tb-typefaces > .tb-orb > .tb-orb-glyph   (components/toolbox/Typefaces.tsx)
  *            .tb-button > .tb-button-face + .tb-icon
  * State:   .tb[data-open]      the pill is showing (hover, or pinned by a click)
- *          .tb[data-panel]     "meter" | "swatch": that tool is open instead of the pill
+ *          .tb[data-panel]     "meter" | "typeface" | "swatch": that tool is open instead of the pill
  *          .tb[data-spring]    the visitor has just unlocked it: the button springs up
  * Arc geometry (radius 80px, stops 200°→80°) is components/toolbox/geometry.ts.
  */
@@ -170,7 +171,7 @@
   left: calc(var(--tb-pill-w) / -2);
   bottom: calc(var(--tb-button) / 2 + var(--tb-gap));
   width: var(--tb-pill-w);
-  height: calc(4 * var(--tb-item) + 2 * var(--tb-pad));
+  height: calc(5 * var(--tb-item) + 2 * var(--tb-pad));
   pointer-events: none;
   z-index: 2;
 }
@@ -457,6 +458,42 @@
   transition-duration: 260ms, 100ms, 90ms, 120ms;
   transition-timing-function: var(--tb-settle), linear, ease-out, ease-out;
   transition-delay: calc(var(--i) * 22ms), calc(var(--i) * 22ms), 0s, 0s;
+}
+
+/* The typeface orbs' "Aa", each in its own face whatever the site is set in. */
+.tb-orb-glyph {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-size: 15px;
+  line-height: 1;
+  font-weight: bold;
+  letter-spacing: 0;
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+
+.tb-orb[data-typeface='lars'] .tb-orb-glyph {
+  font-family: 'Lars', 'Lars Fallback', sans-serif;
+  letter-spacing: -0.005em;
+}
+.tb-orb[data-typeface='geist-mono'] .tb-orb-glyph {
+  font-family: 'Geist Mono', ui-monospace, monospace;
+}
+.tb-orb[data-typeface='blanco'] .tb-orb-glyph {
+  font-family: 'Blanco', 'Blanco Fallback', serif;
+  font-weight: normal;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+  /* White on PinkPantheress's pale pink is too faint for a thin serif. */
+  color: #c2246a;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.6);
+}
+.tb-orb[data-typeface='monolisa'] .tb-orb-glyph {
+  font-family: 'MonoLisa', ui-monospace, 'SF Mono', Menlo, monospace;
 }
 
 .tb-orb:active {

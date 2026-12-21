@@ -107,6 +107,173 @@
   line-gap-override: 0%;
 }
 
+/*
+ * The typeface changer's other faces (components/toolbox/Typefaces.tsx). Each is matched to Lars so that switching
+ * never moves anything: size-adjust brings its x-height and caps close to Lars's at the same font-size, and the
+ * ascent/descent overrides give it Lars's vertical metrics (1000/262 per 1000), so the baseline sits at the same
+ * height inside every fixed line-height and `line-height: normal` boxes keep their size. As with the fallback
+ * above, the overrides are divided by size-adjust because they apply after it.
+ *
+ * Geist Mono (SIL OFL, public/fonts/GeistMono-LICENSE.txt): x-height 530 and caps 710 against Lars's 504 and 720,
+ * so 96% splits the difference.
+ */
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-Regular.woff2') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 96%;
+  ascent-override: 104.2%;
+  descent-override: 27.3%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-Medium.woff2') format('woff2');
+  font-weight: bold;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 96%;
+  ascent-override: 104.2%;
+  descent-override: 27.3%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-Italic.woff2') format('woff2');
+  font-weight: normal;
+  font-style: italic;
+  font-display: swap;
+  size-adjust: 96%;
+  ascent-override: 104.2%;
+  descent-override: 27.3%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-MediumItalic.woff2') format('woff2');
+  font-weight: bold;
+  font-style: italic;
+  font-display: swap;
+  size-adjust: 96%;
+  ascent-override: 104.2%;
+  descent-override: 27.3%;
+  line-gap-override: 0%;
+}
+
+/*
+ * Blanco (Jeff's licence; Regular and Medium, subset). Neither it nor MonoLisa has italics, so --font-synthesis
+ * lets the browser slant the upright for them (Lars and Geist Mono have real italics and synthesize nothing).
+ * Its x-height (454) and caps (640) are small beside Lars's 504 and 720: 110% brings both close.
+ */
+@font-face {
+  font-family: 'Blanco';
+  src: url('/fonts/Blanco-Regular.woff2') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 110%;
+  ascent-override: 90.9%;
+  descent-override: 23.8%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Blanco';
+  src: url('/fonts/Blanco-Medium.woff2') format('woff2');
+  font-weight: bold;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 110%;
+  ascent-override: 90.9%;
+  descent-override: 23.8%;
+  line-gap-override: 0%;
+}
+
+/* The subset leaves some letters out (é, as in résumé): those come from a Georgia-like face, sized and set on the
+   same metrics so they sit in line. */
+@font-face {
+  font-family: 'Blanco Fallback';
+  src: local('Georgia'), local('Times New Roman'), local('Liberation Serif'), local('DejaVu Serif');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 110%;
+  ascent-override: 90.9%;
+  descent-override: 23.8%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Blanco Fallback';
+  src: local('Georgia Bold'), local('Georgia-Bold'), local('Times New Roman Bold'), local('Liberation Serif Bold'), local('DejaVu Serif Bold');
+  font-weight: bold;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 110%;
+  ascent-override: 90.9%;
+  descent-override: 23.8%;
+  line-gap-override: 0%;
+}
+
+/* MonoLisa (Jeff's licence; Regular and Medium, no italics): x-height 550 and caps 700, so 96% splits the
+   difference, as with Geist Mono. */
+@font-face {
+  font-family: 'MonoLisa';
+  src: url('/fonts/MonoLisa-Regular.woff2') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 96%;
+  ascent-override: 104.2%;
+  descent-override: 27.3%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'MonoLisa';
+  src: url('/fonts/MonoLisa-Medium.woff2') format('woff2');
+  font-weight: bold;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 96%;
+  ascent-override: 104.2%;
+  descent-override: 27.3%;
+  line-gap-override: 0%;
+}
+
+/*
+ * The site's font, set by the typeface changer as html[data-typeface]. Lars unless the visitor picks another;
+ * the colour palette never changes it. Tracking: Lars keeps its slight -0.5%, the monos get none (never
+ * negative), and Blanco a slight -1%. Line heights are fixed px throughout (styles/site.css), so they stay put.
+ */
+:root {
+  --font-body: 'Lars', 'Lars Fallback', sans-serif;
+  --font-tracking: -0.005em;
+  --font-synthesis: none;
+}
+
+:root[data-typeface='geist-mono'] {
+  --font-body: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-tracking: 0em;
+}
+
+:root[data-typeface='blanco'] {
+  --font-synthesis: style;
+  --font-body: 'Blanco', 'Blanco Fallback', serif;
+  --font-tracking: -0.01em;
+}
+
+:root[data-typeface='monolisa'] {
+  --font-synthesis: style;
+  --font-body: 'MonoLisa', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-tracking: 0em;
+}
+
 body {
-  font-family: 'Lars', 'Lars Fallback', sans-serif;
+  font-family: var(--font-body);
 }

@@ -2,9 +2,10 @@ import { useSyncExternalStore } from 'react'
 
 /**
  * Visitor preferences: one tiny external store, persisted to localStorage and mirrored onto <html> as
- * `data-theme` (the colour palette) and `data-era` (the hash nav / toolbox skin), so CSS does the theming.
+ * `data-theme` (the colour palette), `data-era` (the hash nav / toolbox skin) and `data-typeface` (the site's
+ * font), so CSS does the theming.
  *
- *   const { era, palette, soundEnabled, toolboxUnlocked } = usePrefs()
+ *   const { era, palette, typeface, soundEnabled, toolboxUnlocked } = usePrefs()
  *   prefs.set({ era: 'aqua' })
  *
  * `palette: null` means the visitor hasn't picked one: the site is mauve. Light or dark comes only from the palette
@@ -19,15 +20,21 @@ export type Era = (typeof ERAS)[number]
 export const PALETTES = ['mauve', 'xbox-neon', 'pinkpantheress', 'rose-pine-moon'] as const
 export type Palette = (typeof PALETTES)[number]
 
+/** The typeface changer's choices. Each is paired with a palette for its orb's colour, but picking a palette never
+ *  changes the font: the site stays Lars until the visitor picks another typeface. */
+export const TYPEFACES = ['lars', 'geist-mono', 'blanco', 'monolisa'] as const
+export type Typeface = (typeof TYPEFACES)[number]
+
 export type Prefs = {
   era: Era
   /** null: not picked yet, so DEFAULT_PALETTE. */
   palette: Palette | null
+  typeface: Typeface
   soundEnabled: boolean
   toolboxUnlocked: boolean
 }
 
-export const DEFAULT_PREFS: Prefs = { era: 'normal', palette: null, soundEnabled: true, toolboxUnlocked: false }
+export const DEFAULT_PREFS: Prefs = { era: 'normal', palette: null, typeface: 'lars', soundEnabled: true, toolboxUnlocked: false }
 export const STORAGE_KEY = 'jeffsite:prefs'
 export const DEFAULT_PALETTE: Palette = 'mauve'
 
@@ -59,25 +66,29 @@ export function parsePrefs(raw: string | null | undefined): Prefs {
   return {
     era: (ERAS as readonly unknown[]).includes(v.era) ? (v.era as Era) : DEFAULT_PREFS.era,
     palette: (PALETTES as readonly unknown[]).includes(v.palette) ? (v.palette as Palette) : null,
+    typeface: (TYPEFACES as readonly unknown[]).includes(v.typeface) ? (v.typeface as Typeface) : DEFAULT_PREFS.typeface,
     soundEnabled: typeof v.soundEnabled === 'boolean' ? v.soundEnabled : DEFAULT_PREFS.soundEnabled,
     toolboxUnlocked: typeof v.toolboxUnlocked === 'boolean' ? v.toolboxUnlocked : DEFAULT_PREFS.toolboxUnlocked,
   }
 }
 
 /**
- * Inline, render-blocking script for <head>: stamps data-theme and data-era on <html> before first paint, and
- * points the site's theme-color meta (#THEME_COLOR_ID, which must come before it) at the palette's background.
- * Only that one: a page with its own theme-color (the film room's) keeps it, since the first one in <head> wins.
+ * Inline, render-blocking script for <head>: stamps data-theme, data-era and data-typeface on <html> before first
+ * paint, and points the site's theme-color meta (#THEME_COLOR_ID, which must come before it) at the palette's
+ * background. Only that one: a page with its own theme-color (the film room's) keeps it, since the first one in
+ * <head> wins.
  * Built from the constants above so it can't drift from the store.
  */
-export const themeInitScript = `(function(){var d=document.documentElement,p=null,e=null;try{var s=JSON.parse(localStorage.getItem(${JSON.stringify(
+export const themeInitScript = `(function(){var d=document.documentElement,p=null,e=null,t=null;try{var s=JSON.parse(localStorage.getItem(${JSON.stringify(
   STORAGE_KEY,
 )})||'{}')||{};if(${JSON.stringify(PALETTES)}.indexOf(s.palette)>-1)p=s.palette;if(${JSON.stringify(
   ERAS,
-)}.indexOf(s.era)>-1)e=s.era}catch(_){}p=p||${JSON.stringify(
+)}.indexOf(s.era)>-1)e=s.era;if(${JSON.stringify(TYPEFACES)}.indexOf(s.typeface)>-1)t=s.typeface}catch(_){}p=p||${JSON.stringify(
   DEFAULT_PALETTE,
 )};d.setAttribute('data-theme',p);d.setAttribute('data-era',e||${JSON.stringify(
   DEFAULT_PREFS.era,
+)});d.setAttribute('data-typeface',t||${JSON.stringify(
+  DEFAULT_PREFS.typeface,
 )});var m=document.getElementById(${JSON.stringify(THEME_COLOR_ID)});if(m)m.setAttribute('content',${JSON.stringify(
   PALETTE_BG,
 )}[p])})()`
@@ -94,6 +105,7 @@ function applyToDocument() {
   const palette = resolvePalette(state.palette)
   root.setAttribute('data-theme', palette)
   root.setAttribute('data-era', state.era)
+  root.setAttribute('data-typeface', state.typeface)
   document.getElementById(THEME_COLOR_ID)?.setAttribute('content', PALETTE_BG[palette])
 }
 

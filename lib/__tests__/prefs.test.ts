@@ -21,6 +21,7 @@ beforeEach(() => {
   localStorage.clear()
   document.documentElement.removeAttribute('data-theme')
   document.documentElement.removeAttribute('data-era')
+  document.documentElement.removeAttribute('data-typeface')
   setSystemDark(false)
   resetPrefsForTests()
 })
@@ -30,11 +31,11 @@ describe('parsePrefs', () => {
     expect(parsePrefs(null)).toEqual(DEFAULT_PREFS)
     expect(parsePrefs('not json')).toEqual(DEFAULT_PREFS)
     expect(parsePrefs('[1]')).toEqual(DEFAULT_PREFS)
-    expect(parsePrefs(JSON.stringify({ era: 'vista', palette: 'beige', soundEnabled: 'yes' }))).toEqual(DEFAULT_PREFS)
+    expect(parsePrefs(JSON.stringify({ era: 'vista', palette: 'beige', typeface: 'comic-sans', soundEnabled: 'yes' }))).toEqual(DEFAULT_PREFS)
   })
 
   it('keeps valid values', () => {
-    const saved = { era: 'aqua', palette: 'xbox-neon', soundEnabled: false, toolboxUnlocked: true }
+    const saved = { era: 'aqua', palette: 'xbox-neon', typeface: 'blanco', soundEnabled: false, toolboxUnlocked: true }
     expect(parsePrefs(JSON.stringify(saved))).toEqual(saved)
   })
 })
@@ -70,6 +71,15 @@ describe('prefs store', () => {
     expect(fn).not.toHaveBeenCalled()
   })
 
+  it('keeps Lars when the palette changes, until a typeface is picked', () => {
+    prefs.set({ palette: 'xbox-neon' })
+    expect(prefs.get().typeface).toBe('lars')
+    expect(document.documentElement.dataset.typeface).toBe('lars')
+    prefs.set({ typeface: 'geist-mono' })
+    expect(document.documentElement.dataset.typeface).toBe('geist-mono')
+    expect(document.documentElement.dataset.theme).toBe('xbox-neon')
+  })
+
   it('stays mauve when none is picked, whatever the system scheme', () => {
     setSystemDark(true)
     prefs.set({ era: 'aqua' })
@@ -80,9 +90,10 @@ describe('prefs store', () => {
 describe('themeInitScript', () => {
   const run = () => new Function(themeInitScript)()
 
-  it('stamps the saved palette and era', () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ era: 'y2k', palette: 'pinkpantheress' }))
+  it('stamps the saved palette, era and typeface', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ era: 'y2k', palette: 'pinkpantheress', typeface: 'monolisa' }))
     run()
+    expect(document.documentElement.dataset.typeface).toBe('monolisa')
     expect(document.documentElement.dataset.theme).toBe('pinkpantheress')
     expect(document.documentElement.dataset.era).toBe('y2k')
   })
@@ -93,6 +104,7 @@ describe('themeInitScript', () => {
     run()
     expect(document.documentElement.dataset.theme).toBe('mauve')
     expect(document.documentElement.dataset.era).toBe('normal')
+    expect(document.documentElement.dataset.typeface).toBe('lars')
     expect(themeInitScript).not.toContain('prefers-color-scheme')
   })
 })

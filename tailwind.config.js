@@ -19,7 +19,8 @@ module.exports = {
                 accent: 'var(--color-accent)',
             },
             fontFamily: {
-                sans: ['Lars', '"Lars Fallback"', 'sans-serif'],
+                // The typeface changer's choice (styles/fonts.css); Lars by default.
+                sans: ['var(--font-body)'],
                 'lars-slant': ['"Lars Slant"', 'Lars', '"Lars Fallback"', 'sans-serif'],
             },
             spacing: {

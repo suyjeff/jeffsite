@@ -163,11 +163,11 @@
   inset: 0;
   z-index: 60;
   outline: none;
-  font-family: 'Lars', 'Lars Fallback', sans-serif;
+  font-family: var(--font-body);
   font-size: 15px;
   line-height: 19px;
-  letter-spacing: -0.005em;
-  font-synthesis: none;
+  letter-spacing: var(--font-tracking);
+  font-synthesis: var(--font-synthesis);
 }
 
 /* Closing: clicks go through to the page, so another picture can be opened straight away. */

@@ -20,14 +20,14 @@ html {
   padding: var(--pad-top) var(--pad-right) 0 var(--pad-left);
   background: var(--color-bg);
   color: var(--color-primary);
-  font-family: 'Lars', 'Lars Fallback', sans-serif;
+  font-family: var(--font-body);
   font-size: 15px;
   line-height: 19px;
-  letter-spacing: -0.005em;
+  letter-spacing: var(--font-tracking);
   /* Real faces only: Regular for body, Medium for bold (styles/fonts.css), never a synthesized weight or slant.
      No font-smoothing override either: macOS's default subpixel-style rendering is what the old site used, and
      forcing antialiased/grayscale drew Lars visibly thinner. */
-  font-synthesis: none;
+  font-synthesis: var(--font-synthesis);
 }
 
 @media (min-width: 640px) {

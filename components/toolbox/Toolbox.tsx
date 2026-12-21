@@ -4,6 +4,7 @@ import { sound } from '../../lib/sound'
 import { ToolboxIcon } from './icons'
 import Meter from './Meter'
 import Swatches from './Swatches'
+import Typefaces from './Typefaces'
 import ToolsMorph from './ToolsMorph'
 
 /**
@@ -15,12 +16,13 @@ import ToolsMorph from './ToolsMorph'
  *   time machine         swaps the pill for the curved era meter
  *   sound                flips sound on and off
  *   widgets              disabled for now
+ *   typeface             swaps the pill for the typeface orbs
  *   swatch               swaps the pill for the palette orbs
  *
  * Behaviour only. Geometry and motion are styles/toolbox.css; looks are styles/toolbox-skins.css ([data-era]).
  */
 
-type Panel = 'meter' | 'swatch' | null
+type Panel = 'meter' | 'typeface' | 'swatch' | null
 
 export default function Toolbox({ springIn }: { springIn: boolean }) {
   const { soundEnabled } = usePrefs()
@@ -114,7 +116,7 @@ export default function Toolbox({ springIn }: { springIn: boolean }) {
       <div className="tb-pill" id="toolbox-tools" role="group" aria-label="Toolbox">
         <span className="tb-pill-surface" aria-hidden="true" />
         <ul className="tb-tools">
-          <li style={{ ['--i' as string]: 3 }}>
+          <li style={{ ['--i' as string]: 4 }}>
             <button
               type="button"
               className="tb-item"
@@ -129,7 +131,7 @@ export default function Toolbox({ springIn }: { springIn: boolean }) {
               <ToolboxIcon name="clock" />
             </button>
           </li>
-          <li style={{ ['--i' as string]: 2 }}>
+          <li style={{ ['--i' as string]: 3 }}>
             <button
               type="button"
               className="tb-item"
@@ -142,7 +144,7 @@ export default function Toolbox({ springIn }: { springIn: boolean }) {
               <ToolboxIcon name={soundEnabled ? 'speaker' : 'speaker-x'} />
             </button>
           </li>
-          <li style={{ ['--i' as string]: 1 }}>
+          <li style={{ ['--i' as string]: 2 }}>
             <button
               type="button"
               className="tb-item"
@@ -152,6 +154,21 @@ export default function Toolbox({ springIn }: { springIn: boolean }) {
               tabIndex={tab}
             >
               <ToolboxIcon name="terminal" />
+            </button>
+          </li>
+          <li style={{ ['--i' as string]: 1 }}>
+            <button
+              type="button"
+              className="tb-item"
+              data-tool="typeface"
+              aria-label="Typeface"
+              aria-haspopup="true"
+              aria-expanded={panel === 'typeface'}
+              data-sound="open"
+              tabIndex={tab}
+              onClick={() => openPanel('typeface')}
+            >
+              <ToolboxIcon name="typeface" />
             </button>
           </li>
           <li style={{ ['--i' as string]: 0 }}>
@@ -173,6 +190,7 @@ export default function Toolbox({ springIn }: { springIn: boolean }) {
       </div>
 
       <Meter open={panel === 'meter'} />
+      <Typefaces open={panel === 'typeface'} />
       <Swatches open={panel === 'swatch'} />
 
       <button
