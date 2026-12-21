@@ -83,8 +83,7 @@ export const thoughts = {
   title: 'Thoughts',
   intro: 'A collection of writings, old case studies, and things that I find aesthetically interesting.',
   clippings: [
-    // Hidden for now: off the Thoughts page, though /clippings/ralph-lauren still builds.
-    { set: 'ralph-lauren', title: 'Ralph Lauren clippings', hidden: true },
+    { set: 'ralph-lauren', title: 'Ralph Lauren clippings' },
     { set: 'basketball', title: 'Basketball clippings' },
   ] satisfies { set: ClippingSet; title: string; hidden?: boolean }[],
   caseStudies: [
