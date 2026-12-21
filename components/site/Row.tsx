@@ -18,13 +18,22 @@ type RowProps = Partial<RowData> & {
 }
 
 /** One line of a list: "Primary, Secondary" on the left, linked when there's an href, and a value on the right. */
-export const Row = ({ primary, secondary, value, href, linkProps, children }: RowProps) => {
-  const label = <RowLabel primary={primary} secondary={secondary} />
+export const Row = ({ primary, secondary, value, href, linkPrimary, linkProps, children }: RowProps) => {
+  const link = (body: ReactNode) => (
+    <TextLink href={href!} {...linkProps}>
+      {body}
+    </TextLink>
+  )
+  const label = !href ? (
+    <RowLabel primary={primary} secondary={secondary} />
+  ) : linkPrimary ? (
+    <RowLabel primary={link(primary)} secondary={secondary} />
+  ) : (
+    link(<RowLabel primary={primary} secondary={secondary} />)
+  )
   return (
     <li className="row">
-      <span className="row-main">
-        {children ?? (href ? <TextLink href={href} {...linkProps}>{label}</TextLink> : label)}
-      </span>
+      <span className="row-main">{children ?? label}</span>
       {value ? <span className="row-value">{value}</span> : null}
     </li>
   )

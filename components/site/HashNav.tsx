@@ -3,13 +3,15 @@ import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { parentOf } from '../../lib/site'
 import { Icon, type IconName } from './icons'
+import BackMorph from './BackMorph'
 
 /**
  * The "#" in the left gutter, level with the page title.
  *
  * On the home page: hovering fills its square; resting there a moment extends the container downward into a
  * pill of the site's pages; clicking the "#" pins it open until it's clicked again, or something outside is.
- * On every other page it never expands: hovering turns the "#" into a back arrow, and clicking goes up a level.
+ * On every other page it never expands: hovering morphs the "#" into a back arrow (BackMorph), and clicking goes
+ * up a level.
  *
  * This file is behaviour only. Geometry is styles/hashnav.css, looks are styles/hashnav-skins.css ([data-era]).
  */
@@ -70,9 +72,11 @@ export default function HashNav() {
 
   if (parent !== null) {
     return (
-      <nav ref={navRef} className="hashnav" aria-label="Site">
+      <nav ref={navRef} className="hashnav" aria-label="Site" data-morph="">
         <span className="hashnav-surface" aria-hidden="true" />
         <Link href={parent} className="hashnav-item hashnav-base" aria-label="Back" data-sound="toggle">
+          {/* The "#" morphs into the arrow; under reduced motion the two static drawings cross-fade instead. */}
+          <BackMorph className="hashnav-icon" />
           {icons('hash', 'arrow-left-solid')}
         </Link>
       </nav>

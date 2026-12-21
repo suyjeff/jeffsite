@@ -18,7 +18,7 @@
  *
  * Sources: mauve is sampled from the Figma and ss1 (its accent is ss1's play button); rose-pine-moon is the
  * official Rosé Pine Moon palette (@rose-pine/palette); xbox-neon is the Xbox 360 era (360 dashboard neon lime,
- * Xbox green, the 360's brand grey #9d9fa2); pinkpantheress is her soft Y2K baby pink and baby blue.
+ * Xbox green) with phosphor-terminal green text; pinkpantheress is her soft Y2K baby pink and baby blue.
  * Text on bg clears WCAG AA (4.5:1) in every palette. On the hover fill, secondary text is 4.3–5.6:1, except
  * Rosé Pine Moon's official subtle-on-overlay at 3.6:1.
  */
@@ -68,15 +68,17 @@
   --color-on-accent: #232136;
 }
 
-/* Xbox 360: near-black with a green cast, the 360 dashboard's neon lime, Xbox green, the 360's grey. */
+/* Xbox 360: near-black with a green cast, the 360 dashboard's neon lime and Xbox green for the toolbox; text in
+   phosphor-terminal greens: a softened P1 green for text (13:1 on bg), a darker phosphor for labels and secondary
+   text (6.1:1 on bg, 4.9:1 on the fill), and deep phosphor-green fills. */
 [data-theme='xbox-neon'] {
   color-scheme: dark;
   --color-bg: #0d100d;
-  --color-primary: #eef5ea;
-  --color-secondary: #9d9fa2;
-  --color-fill: #1e2a1b;
-  --color-nav-fill: #1e2a1b;
-  --color-focus: #9bf00b;
+  --color-primary: #4af26a;
+  --color-secondary: #22a650;
+  --color-fill: #0f2a17;
+  --color-nav-fill: #0f2a17;
+  --color-focus: #4af26a;
   --color-accent: #9bf00b;
   --color-accent-deep: #107c10;
   --color-accent-ink: #0b3d0b;

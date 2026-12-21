@@ -22,11 +22,28 @@ export const FAN_SCALE = 0.5
 export type Size = { width: number; height: number }
 export type Rect = { x: number; y: number; w: number; h: number }
 
-/** A picture's size on the canvas, from its pixel size. Never wider than the picture itself. */
+/** The tallest a tile gets: a very tall picture (taller than about 1:2) narrows instead of growing longer. */
+export const MAX_HEIGHT = 600
+/** The fan-out's box: at FAN_SCALE a very tall or very wide picture is fitted inside it instead. */
+export const FAN_MAX = { w: 180, h: 200 }
+
+/**
+ * A picture's size on the canvas, from its pixel size. Never wider than the picture itself, never taller than
+ * MAX_HEIGHT, and at least 1px each way, so extreme aspect ratios (a thin banner, a long scroll) stay sane.
+ */
 export function tileSize({ width, height }: Size): { w: number; h: number } {
-  const aspect = width / height
-  const w = Math.min(width, Math.round(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, BASE_WIDTH * aspect ** 0.22))))
-  return { w, h: Math.round(w / aspect) }
+  const aspect = Math.max(width, 1) / Math.max(height, 1)
+  let w = Math.min(width, Math.round(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, BASE_WIDTH * aspect ** 0.22))))
+  if (w / aspect > MAX_HEIGHT) w = Math.round(MAX_HEIGHT * aspect)
+  w = Math.max(1, w)
+  return { w, h: Math.max(1, Math.round(w / aspect)) }
+}
+
+/** A picture's size in the /thoughts fan-out: FAN_SCALE of its tile, fitted inside FAN_MAX. */
+export function fanSize(size: Size): { w: number; h: number } {
+  const { w, h } = tileSize(size)
+  const k = Math.min(FAN_SCALE, FAN_MAX.w / w, FAN_MAX.h / h)
+  return { w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k)) }
 }
 
 /**

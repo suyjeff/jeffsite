@@ -30,12 +30,14 @@
   font-display: swap;
 }
 
+/* Light is 300. It used to say `font-weight: light`, which isn't a valid weight, so the descriptor fell back to
+   normal and this face, declared last, quietly replaced Regular for all body text. */
 @font-face {
-    font-family: 'Lars';
-    src: url('/fonts/Lars-Light.ttf') format('truetype');
-    font-weight: light;
-    font-style: normal;
-    font-display: swap; 
+  font-family: 'Lars';
+  src: url('/fonts/Lars-Light.ttf') format('truetype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
 }
 
 

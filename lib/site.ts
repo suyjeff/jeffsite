@@ -10,6 +10,8 @@ export type RowData = {
   secondary?: string
   value?: string
   href?: string
+  /** Link only the primary half ("Datadog", not ", Product Designer"). */
+  linkPrimary?: boolean
 }
 
 export const footerLinks = [
@@ -30,11 +32,11 @@ export const home = {
   intro:
     'Currently, I’m a product designer at Datadog, where I focus on designing and implementing scalable patterns for Datadog’s 1000+ integrations.',
   work: [
-    { primary: 'Datadog', secondary: 'Product Designer', value: '2025 - Present' },
-    { primary: 'MongoDB', secondary: 'Product Designer', value: '2022 - 2025' },
+    { primary: 'Datadog', secondary: 'Product Designer', value: '2025 - Present', href: 'https://www.datadoghq.com', linkPrimary: true },
+    { primary: 'MongoDB', secondary: 'Product Designer', value: '2022 - 2025', href: 'https://mongodb.com', linkPrimary: true },
     { primary: 'Andalusia Labs', secondary: 'Product Designer', value: '2022' },
-    { primary: 'MongoDB', secondary: 'Product Design Intern', value: '2021' },
-    { primary: 'Salesforce', secondary: 'UX Design Intern', value: '2021' },
+    { primary: 'MongoDB', secondary: 'Product Design Intern', value: '2021', href: 'https://mongodb.com', linkPrimary: true },
+    { primary: 'Salesforce', secondary: 'UX Design Intern', value: '2021', href: 'https://www.salesforce.com', linkPrimary: true },
   ] satisfies RowData[],
 }
 

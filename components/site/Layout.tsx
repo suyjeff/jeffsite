@@ -34,7 +34,7 @@ const Layout = ({ title, tabTitle, aside, footer = true, below, children }: Prop
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
       </Head>
 
-      <main className="site-column">
+      <main className="site-column site-main">
         <header className="title-row">
           <HashNav />
           <h1 className="title">{title}</h1>
@@ -48,11 +48,22 @@ const Layout = ({ title, tabTitle, aside, footer = true, below, children }: Prop
       {footer ? (
         <footer className="site-footer site-column">
           <nav aria-label="Pages">
-            {footerLinks.map((link) => (
-              <TextLink key={link.href} href={link.href} current={pathname === link.href} sound="navigate">
-                {link.label}
-              </TextLink>
-            ))}
+            {footerLinks.map((link) => {
+              const here = pathname === link.href
+              return (
+                <TextLink
+                  key={link.href}
+                  href={link.href}
+                  current={here}
+                  // Already here: nothing happens, so it only murmurs a quiet error instead of the navigate cue.
+                  sound={here ? 'error' : 'navigate'}
+                  {...(here ? { 'data-sound-emphasis': 'subtle', 'data-sound-volume': 0.25 } : {})}
+                  onClick={here ? (e) => e.preventDefault() : undefined}
+                >
+                  {link.label}
+                </TextLink>
+              )
+            })}
           </nav>
           <div className="site-footer-updated">{LAST_UPDATED}</div>
         </footer>

@@ -104,8 +104,7 @@
   font-size: 15px;
   line-height: 19px;
   letter-spacing: -0.005em;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  font-synthesis: none;
 }
 
 /* Closing: clicks go through to the page, so another picture can be opened straight away. */

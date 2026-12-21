@@ -24,9 +24,10 @@ html {
   font-size: 15px;
   line-height: 19px;
   letter-spacing: -0.005em;
+  /* Real faces only: Regular for body, Medium for bold (styles/fonts.css), never a synthesized weight or slant.
+     No font-smoothing override either: macOS's default subpixel-style rendering is what the old site used, and
+     forcing antialiased/grayscale drew Lars visibly thinner. */
   font-synthesis: none;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
 @media (min-width: 640px) {
@@ -46,6 +47,51 @@ html {
 /* Full-bleed region under the column (the clippings canvas). */
 .site-below {
   margin-inline: calc(var(--pad-left) * -1) calc(var(--pad-right) * -1);
+}
+
+/* ---- Page reveal: the old site's load-in, restored. Each block comes up out of a 6px blur, 6px low, in order:
+   the title row, the intro, then each section 50ms… apart, the footer last. It runs on first load and again on
+   every client-side navigation, since each page mounts its own Layout. `backwards` holds the hidden first frame
+   through the delay, and once a block lands nothing is left on it (no lingering filter, transform or layer, which
+   would trap the hash nav's backdrop blur and fixed descendants). Delays are the old animation-delay-N steps. */
+
+@keyframes site-reveal {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(6px);
+  }
+}
+
+.site-main > *,
+.site-below,
+.site-footer {
+  animation: site-reveal 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.site-main > :nth-child(2) {
+  animation-delay: 0.1s;
+}
+.site-main > :nth-child(3),
+.site-below {
+  animation-delay: 0.2s;
+}
+.site-main > :nth-child(4) {
+  animation-delay: 0.3s;
+}
+.site-main > :nth-child(n + 5) {
+  animation-delay: 0.35s;
+}
+.site-footer {
+  animation-delay: 0.4s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-main > *,
+  .site-below,
+  .site-footer {
+    animation: none;
+  }
 }
 
 /* ---- Title row: hash nav hanging in the left gutter, the title, and a right slot. */
@@ -87,16 +133,18 @@ html {
 .piece-body {
   margin-top: 24px;
   padding-bottom: 96px;
+  /* Long-form reading: looser than the 19px UI line, with paragraph gaps to match. */
+  line-height: 24px;
 }
 
 .piece-body > * + * {
-  margin-top: 12px;
+  margin-top: 16px;
 }
 
 .piece-body hr {
   border: 0;
   border-top: 1px solid var(--color-fill);
-  margin-block: 24px;
+  margin-block: 28px;
 }
 
 /* ---- Sections and rows. */

@@ -30,8 +30,15 @@
   --tb-open-ms: 200ms;
   --tb-close-ms: 130ms;
   --tb-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  /* A quick spring with a small overshoot: the fly-outs and the unlock. */
+  /* A quick spring with a small overshoot: only the one-off unlock uses it. */
   --tb-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Spring stand-in with no bounce (better-motion): things that move often, the orbs and the meter's knob. */
+  --tb-settle: cubic-bezier(0.2, 0, 0, 1);
+  /* Contents leave before their container does, so nothing is left floating outside it. */
+  --tb-leave-ms: 40ms;
+  /* Closing the pill: a standard curve, not the ease-out of opening, which collapsed it in its first frames and
+     left the icons hanging in the air. */
+  --tb-close-ease: cubic-bezier(0.4, 0, 0.2, 1);
 
   position: absolute;
   left: 0;
@@ -158,7 +165,7 @@
   height: var(--tb-pill-w);
   opacity: 0;
   transition:
-    height var(--tb-close-ms) var(--tb-ease),
+    height var(--tb-close-ms) var(--tb-close-ease),
     opacity var(--tb-close-ms) linear;
 }
 
@@ -166,6 +173,7 @@
   height: 100%;
   opacity: 1;
   transition-duration: var(--tb-open-ms), 90ms;
+  transition-timing-function: var(--tb-ease), linear;
 }
 
 .tb-tools {
@@ -188,15 +196,16 @@
 .tb-tools > li {
   opacity: 0;
   transform: translateY(6px);
+  /* Closing: the icons are gone before the surface has drawn back past them. */
   transition:
-    opacity var(--tb-close-ms) linear,
-    transform var(--tb-close-ms) var(--tb-ease);
+    opacity var(--tb-leave-ms) linear,
+    transform var(--tb-leave-ms) var(--tb-ease);
 }
 
 .tb[data-open] .tb-tools > li {
   opacity: 1;
   transform: none;
-  transition-duration: var(--tb-open-ms);
+  transition-duration: 140ms, var(--tb-open-ms);
   /* Bottom first, each landing just behind the surface's top edge on its way up. */
   transition-delay: calc(var(--i) * 18ms);
 }
@@ -303,7 +312,8 @@
 }
 
 .tb-meter-knob-turn {
-  transition: transform 180ms var(--tb-spring);
+  /* Same duration and curve as the fill, so the knob never runs ahead of (or past) the band it fills. */
+  transition: transform 160ms var(--tb-ease);
 }
 
 .tb-meter-knob:focus {
@@ -366,7 +376,7 @@
   transform: translate(var(--x), var(--y));
   pointer-events: auto;
   transition-duration: 260ms, 100ms, 90ms, 120ms;
-  transition-timing-function: var(--tb-spring), linear, ease-out, ease-out;
+  transition-timing-function: var(--tb-settle), linear, ease-out, ease-out;
   transition-delay: calc(var(--i) * 22ms), calc(var(--i) * 22ms), 0s, 0s;
 }
 

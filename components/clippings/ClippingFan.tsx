@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import type { ClippingSet } from '../../lib/site'
 import { clippingSets, stillFor, type Clipping } from '../../lib/clippings'
-import { FAN_SCALE, tileSize } from '../../lib/clippings/layout'
+import { fanSize } from '../../lib/clippings/layout'
 import { GutterPortal } from '../site/SiteShell'
 
 /** How many pictures fan out. */
@@ -58,7 +58,7 @@ export default function ClippingFan({ set, open }: { set: ClippingSet; open: boo
       const dpr = window.devicePixelRatio || 1
       draw.forEach((c) => {
         const img = new Image()
-        img.src = stillFor(c, tileSize(c).w * FAN_SCALE, dpr).src
+        img.src = stillFor(c, fanSize(c).w, dpr).src
       })
       setShown(draw)
     }
@@ -75,9 +75,7 @@ export default function ClippingFan({ set, open }: { set: ClippingSet; open: boo
     <GutterPortal>
       <div className="clip-fan" data-open={out ? '' : undefined} style={{ ['--fit' as string]: fit }} aria-hidden>
         {shown.map((c, i) => {
-          const { w, h } = tileSize(c)
-          const width = Math.round(w * FAN_SCALE)
-          const height = Math.round(h * FAN_SCALE)
+          const { w: width, h: height } = fanSize(c)
           const slot = SLOTS[i]
           const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1
           return (

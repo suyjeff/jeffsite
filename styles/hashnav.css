@@ -39,12 +39,14 @@
   inset: 0 0 auto 0;
   height: var(--hashnav-size);
   pointer-events: none;
-  transition: height var(--hashnav-close-ms) var(--hashnav-ease);
+  /* Closing takes a standard curve; the opening ease-out would snap it shut before the icons are gone. */
+  transition: height var(--hashnav-close-ms) cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .hashnav[data-open] .hashnav-surface {
   height: var(--hashnav-open-height);
   transition-duration: var(--hashnav-open-ms);
+  transition-timing-function: var(--hashnav-ease);
 }
 
 .hashnav-item {
@@ -100,6 +102,27 @@
   }
 }
 
+/* Off the home page the "#" morphs into the back arrow (components/site/BackMorph.tsx drives its strokes), so the
+   two static drawings stand down. Under reduced motion it's the other way round: no morph, the statics cross-fade. */
+.hashnav-icon[data-variant='morph'] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hashnav[data-morph] .hashnav-icon[data-variant='morph'] {
+    display: block;
+  }
+  .hashnav[data-morph] .hashnav-icon:is([data-variant='rest'], [data-variant='active']) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hashnav[data-morph] .hashnav-icon {
+    transition: opacity 150ms ease-out;
+  }
+}
+
 /* Off the home page the active drawing is the back arrow. Touch has no hover, so there it's always drawn. */
 @media (hover: none) {
   .hashnav:not([data-home]) .hashnav-icon[data-variant='rest'] {
@@ -130,15 +153,16 @@
 .hashnav-menu > li {
   opacity: 0;
   transform: translateY(-6px);
+  /* Closing: the icons are gone before the container has drawn back past them. */
   transition:
-    opacity var(--hashnav-close-ms) linear,
-    transform var(--hashnav-close-ms) var(--hashnav-ease);
+    opacity 40ms linear,
+    transform 40ms var(--hashnav-ease);
 }
 
 .hashnav[data-open] .hashnav-menu > li {
   opacity: 1;
   transform: none;
-  transition-duration: var(--hashnav-open-ms);
+  transition-duration: 140ms, var(--hashnav-open-ms);
   /* Each icon lands just behind the edge of the container as it comes down. */
   transition-delay: calc(var(--i) * 18ms);
 }

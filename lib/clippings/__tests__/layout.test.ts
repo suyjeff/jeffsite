@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GAP, bounds, clampPan, formatAdded, packClippings, tileSize, type Rect } from '../layout'
+import { FAN_MAX, GAP, MAX_HEIGHT, bounds, clampPan, fanSize, formatAdded, packClippings, tileSize, type Rect } from '../layout'
 
 const sizes = [
   { width: 640, height: 492 },
@@ -101,5 +101,29 @@ describe('formatAdded', () => {
     expect(formatAdded('2026-12-01')).toBe('Tuesday, December 1st, 2026')
     expect(formatAdded('2026-12-22')).toBe('Tuesday, December 22nd, 2026')
     expect(formatAdded('2026-12-13')).toBe('Sunday, December 13th, 2026')
+  })
+})
+
+describe('extreme aspect ratios', () => {
+  it('a very tall picture narrows instead of growing past MAX_HEIGHT', () => {
+    const t = tileSize({ width: 1000, height: 6000 })
+    expect(t.h).toBeLessThanOrEqual(MAX_HEIGHT)
+    expect(t.w / t.h).toBeCloseTo(1000 / 6000, 1)
+  })
+  it('a thin banner keeps its shape and a non-zero height', () => {
+    const t = tileSize({ width: 273, height: 71 })
+    expect(t).toEqual({ w: 273, h: 71 })
+    expect(tileSize({ width: 5000, height: 1 }).h).toBeGreaterThanOrEqual(1)
+  })
+  it('the fan fits every picture inside its box', () => {
+    for (const s of [{ width: 1000, height: 6000 }, { width: 6000, height: 200 }, { width: 1080, height: 1350 }]) {
+      const f = fanSize(s)
+      expect(f.w).toBeLessThanOrEqual(FAN_MAX.w)
+      expect(f.h).toBeLessThanOrEqual(FAN_MAX.h)
+    }
+  })
+  it('leaves ordinary pictures at half their tile', () => {
+    const t = tileSize({ width: 1080, height: 1080 })
+    expect(fanSize({ width: 1080, height: 1080 })).toEqual({ w: Math.round(t.w / 2), h: Math.round(t.h / 2) })
   })
 })
