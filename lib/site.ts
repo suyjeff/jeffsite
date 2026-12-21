@@ -85,7 +85,7 @@ export const thoughts = {
   clippings: [
     { set: 'ralph-lauren', title: 'Ralph Lauren clippings' },
     { set: 'basketball', title: 'Basketball clippings' },
-  ] satisfies { set: ClippingSet; title: string; hidden?: boolean }[],
+  ] as { set: ClippingSet; title: string; hidden?: boolean }[],
   caseStudies: [
     {
       primary: 'Custom Roles',
