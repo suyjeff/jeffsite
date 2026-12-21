@@ -102,6 +102,19 @@
   outline-offset: 0;
 }
 
+/* Pressed: the tile gives a little at once and springs back on release, so a tap is answered before the focus
+ * view opens. Not on a canvas that pans, where a press is as likely the start of a drag. */
+@media (prefers-reduced-motion: no-preference) {
+  .clip-canvas:not([data-pan]) .clip-tile {
+    transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .clip-canvas:not([data-pan]) .clip-tile:active {
+    transform: scale(0.98);
+    transition-duration: 0s;
+  }
+}
+
 /* The picture is up in the focus view (it flies back here when that closes). */
 .clip-tile[data-lifted] {
   /* Not visibility: it stays clickable, so a click on it mid-close sends the picture back up. */
