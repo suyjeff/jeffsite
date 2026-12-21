@@ -26,6 +26,16 @@ button,
   touch-action: manipulation;
 }
 
+/* Controls (the hash nav, the toolbox, clipping tiles) don't select their label or pop the link callout on a long
+ * press. Links in the text stay selectable: they're content. */
+button,
+[role='button'],
+.hashnav-item {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
 @layer utilities {
   .animate-reveal {
     will-change: opacity, filter, transform;
