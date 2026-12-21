@@ -235,7 +235,7 @@
 }
 
 /* Low specificity (:where), so any era's own icon paint wins over normal's hover. */
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   :where(.tb-button:hover) .tb-button-icon,
   .tb-item:where(:not([aria-disabled='true']):hover) {
     --tb-icon-fill: var(--color-primary);
@@ -699,7 +699,7 @@
 
 /* ================================================================== hover: lighter, brighter */
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   [data-era='y2k'] .tb-button:hover .tb-button-face,
   [data-era='aqua'] .tb-button:hover .tb-button-face {
     filter: brightness(1.06);

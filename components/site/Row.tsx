@@ -39,13 +39,14 @@ export const Row = ({ primary, secondary, value, href, linkPrimary, linkProps, c
   )
 }
 
-/** A labelled group of rows ("Work", "Writing"…). */
-export const Section = ({ label, children }: { label: string; children: ReactNode }) => (
-  <section className="section">
-    <h2 className="section-label">{label}</h2>
-    <ul className="rows">{children}</ul>
-  </section>
-)
+/** A labelled group of rows ("Work", "Writing"…). With no rows (everything in it hidden) it isn't drawn at all. */
+export const Section = ({ label, children }: { label: string; children: ReactNode }) =>
+  React.Children.count(children) ? (
+    <section className="section">
+      <h2 className="section-label">{label}</h2>
+      <ul className="rows">{children}</ul>
+    </section>
+  ) : null
 
 /** A section straight from data. */
 export const RowSection = ({ label, rows }: { label: string; rows: RowData[] }) => (

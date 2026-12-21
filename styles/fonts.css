@@ -80,6 +80,33 @@
   line-gap-override: 0%;
 }
 
+/* The italics, which load late (only the pieces use them and they aren't preloaded). Lars's italic is its Medium
+ * Italic, 7.6% wider than Arial Italic over the pieces' text; its Bold Italic is 2.6% wider than Arial Bold
+ * Italic. Without these the fallback had no italic face, so emphasised words were set upright in plain Arial and
+ * re-wrapped their paragraph when Lars arrived. */
+@font-face {
+  font-family: 'Lars Fallback';
+  src: local('Arial Italic'), local('Arial-ItalicMT'), local('Liberation Sans Italic'), local('LiberationSans-Italic');
+  font-weight: normal;
+  font-style: italic;
+  size-adjust: 107.6%;
+  ascent-override: 92.9%;
+  descent-override: 24.3%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Lars Fallback';
+  src: local('Arial Bold Italic'), local('Arial-BoldItalicMT'), local('Liberation Sans Bold Italic'),
+    local('LiberationSans-BoldItalic');
+  font-weight: bold;
+  font-style: italic;
+  size-adjust: 102.6%;
+  ascent-override: 97.5%;
+  descent-override: 25.5%;
+  line-gap-override: 0%;
+}
+
 body {
   font-family: 'Lars', 'Lars Fallback', sans-serif;
 }
