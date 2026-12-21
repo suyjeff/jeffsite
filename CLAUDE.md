@@ -12,11 +12,11 @@ My personal site, sujeff.com: Next.js (pages router) as a static export, Tailwin
 - `/fantasy` only forwards links people already shared to ff.sujeff.com, keeping the query and hash. Keep it working. The app itself lives in the separate `fantasy` repo.
 - `public/resume/page.svg` and `components/resume/resumeText.ts` are generated from the résumé PDF by `npm run resume`, which needs poppler. Regenerate them rather than editing them by hand, because the viewer's invisible text layer has to line up with the art. When the PDF's file name changes, update it in `package.json`.
 - `case-studies/` is a 2024 placeholder. Nothing links to it and it doesn't use `Layout`, so ask before building on it.
-- The footer's "Last updated" month in `components/Layout.tsx` is set by hand. Bump it when the content changes.
+- The footer's "Last updated" month is `LAST_UPDATED` in `lib/site.ts`, set by hand. Bump it when the content changes.
 
 ## UI work
 
-Changes to how the site looks or moves go through the design skills in `.claude/skills/`: start with `better-interface`, and use `interface-review` on a diff. The site follows the system's light or dark theme, so every colour needs its `dark:` pair. Motion has to respect reduced motion; `styles/globals.css` shows the pattern.
+Changes to how the site looks or moves go through the design skills in `.claude/skills/`: load the `better-*` skill that owns what you're changing, and use `better-interface` to review a whole screen or flow. `interface-review` covers a diff, but only I can start it, so ask me to run it. Colours come from the palette tokens in `styles/tokens.css`. `data-theme` on `<html>` picks the palette and the OS light or dark setting plays no part, so a new colour needs a value in all four palettes. Motion has to respect reduced motion; `styles/site.css` shows the pattern.
 
 ## Commits
 
