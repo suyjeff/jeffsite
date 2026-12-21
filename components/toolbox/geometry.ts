@@ -1,6 +1,7 @@
 /**
- * The toolbox's fan geometry, pure so it can be tested. Everything is laid out on one quarter-ish arc around the
- * toolbox button's centre: the time machine's meter runs along it, and the swatch orbs land on it.
+ * The toolbox's fan geometry, pure so it can be tested. Both fan-outs sit on arcs around the toolbox button's
+ * centre: the time machine's meter runs along one, and the swatch orbs land on another that never dips below the
+ * button.
  *
  * Angles are in degrees, maths convention (0° = right, 90° = up, counter-clockwise). The arc starts low on the
  * left (y2k) and climbs clockwise over the top (liquid glass), as in the spec's sketch.
@@ -32,9 +33,17 @@ export function polar(angle: number, radius: number, cx = 0, cy = 0): { x: numbe
   return { x: r2(cx + radius * Math.cos(rad(angle))), y: r2(cy - radius * Math.sin(rad(angle))) }
 }
 
-/** Where the n stops sit relative to the button's centre: the swatch orbs' landing spots. */
-export const fanPositions = (n = STOPS, radius = ARC_RADIUS) =>
-  Array.from({ length: n }, (_, i) => polar(ARC_START - (i * (ARC_START - ARC_END)) / (n - 1), radius))
+/**
+ * The swatch orbs' arc: from level with the button on its left (180°) up to straight above it (90°), so no orb
+ * ever hangs below the button. The radius leaves a gap between neighbours (4 orbs of 34px: chords of ~43px).
+ */
+export const FAN_START = 180
+export const FAN_END = 90
+export const FAN_RADIUS = 84
+
+/** Where n orbs land relative to the button's centre, evenly along the fan's arc, left first. */
+export const fanPositions = (n = STOPS, radius = FAN_RADIUS) =>
+  Array.from({ length: n }, (_, i) => polar(FAN_START - (i * (FAN_START - FAN_END)) / (n - 1), radius))
 
 /**
  * Outline of a band along the arc from angle a0 to a1 (a0 > a1, drawn clockwise), with round ends: the meter's

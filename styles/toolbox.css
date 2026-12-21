@@ -311,6 +311,16 @@
 }
 
 .tb-meter-knob:focus-visible {
+  stroke: var(--tb-knob-ring, var(--color-focus));
+  stroke-width: 2px;
+}
+
+/* Where a skin shows the bar thumb instead (normal), the ring goes round the bar. */
+.tb-meter-bar-ring {
+  fill: none;
+  stroke: none;
+}
+.tb-meter-knob-turn:has(.tb-meter-knob:focus-visible) .tb-meter-bar-ring {
   stroke: var(--color-focus);
   stroke-width: 2px;
 }

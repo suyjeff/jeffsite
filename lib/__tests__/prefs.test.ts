@@ -36,10 +36,10 @@ describe('parsePrefs', () => {
 })
 
 describe('resolvePalette', () => {
-  it('follows the system until a palette is picked', () => {
-    expect(resolvePalette(null, false)).toBe('mauve')
-    expect(resolvePalette(null, true)).toBe('rose-pine-moon')
-    expect(resolvePalette('pinkpantheress', true)).toBe('pinkpantheress')
+  it('is mauve until a palette is picked', () => {
+    expect(resolvePalette(null)).toBe('mauve')
+    expect(resolvePalette('pinkpantheress')).toBe('pinkpantheress')
+    expect(resolvePalette('rose-pine-moon')).toBe('rose-pine-moon')
   })
 })
 
@@ -66,10 +66,10 @@ describe('prefs store', () => {
     expect(fn).not.toHaveBeenCalled()
   })
 
-  it('uses the system palette when none is picked', () => {
+  it('stays mauve when none is picked, whatever the system scheme', () => {
     setSystemDark(true)
     prefs.set({ era: 'aqua' })
-    expect(document.documentElement.dataset.theme).toBe('rose-pine-moon')
+    expect(document.documentElement.dataset.theme).toBe('mauve')
   })
 })
 
@@ -83,14 +83,12 @@ describe('themeInitScript', () => {
     expect(document.documentElement.dataset.era).toBe('y2k')
   })
 
-  it('maps the system scheme when nothing is saved, and survives bad storage', () => {
+  it('is mauve when nothing is saved, even on a dark system, and survives bad storage', () => {
     localStorage.setItem(STORAGE_KEY, '{{')
     setSystemDark(true)
     run()
-    expect(document.documentElement.dataset.theme).toBe('rose-pine-moon')
-    expect(document.documentElement.dataset.era).toBe('normal')
-    setSystemDark(false)
-    run()
     expect(document.documentElement.dataset.theme).toBe('mauve')
+    expect(document.documentElement.dataset.era).toBe('normal')
+    expect(themeInitScript).not.toContain('prefers-color-scheme')
   })
 })

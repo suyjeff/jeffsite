@@ -28,6 +28,11 @@
   --y2k-sheen: rgb(255 255 255 / 0.95);
 
   --aq-base: #e4e4e6;
+  /* The gel's bands across its width: the lit edge, the far edge's glow, the shaded core, the meter's deep side. */
+  --aq-hi: color-mix(in oklab, var(--aq-base) 40%, white);
+  --aq-lo: color-mix(in oklab, var(--aq-base) 50%, white);
+  --aq-shade: color-mix(in oklab, var(--aq-base) 92%, black);
+  --aq-deep: color-mix(in oklab, var(--aq-base) 88%, black);
   --aq-rim: rgb(0 0 0 / 0.42);
   --aq-gloss: 1;
   --aq-ink: #262626;
@@ -51,9 +56,15 @@
   --y2k-emboss: 0 -1px 0 rgb(0 0 0 / 0.6);
   --y2k-sheen: rgb(255 255 255 / 0.22);
 
-  --aq-base: color-mix(in oklab, var(--color-bg), white 24%);
-  --aq-rim: rgb(0 0 0 / 0.65);
-  --aq-gloss: 0.4;
+  /* Clear gel on a dark page, not chrome: the page's own dark lifted a little, low-contrast bands, one soft
+   * gloss on the lit side. */
+  --aq-base: color-mix(in oklab, var(--color-bg), white 13%);
+  --aq-hi: color-mix(in oklab, var(--aq-base) 84%, white);
+  --aq-lo: color-mix(in oklab, var(--aq-base) 93%, white);
+  --aq-shade: color-mix(in oklab, var(--aq-base) 94%, black);
+  --aq-deep: color-mix(in oklab, var(--aq-base) 85%, black);
+  --aq-rim: rgb(0 0 0 / 0.5);
+  --aq-gloss: 0.3;
   --aq-ink: var(--color-primary);
   --aq-engrave: 0 -1px 0 rgb(0 0 0 / 0.55);
 
@@ -112,6 +123,8 @@
 
 .tb-orb {
   background: var(--tb-face);
+  /* A hairline border (inset, so it sits over the gradient; every other era sets its own box-shadow). */
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-primary) 22%, transparent);
 }
 
 .tb-meter-body {
@@ -135,10 +148,28 @@
   fill: var(--color-bg);
   opacity: 0.8;
 }
+/* The thumb is a pill-round bar across the band, overhanging both edges. The round knob stays as the slider's
+ * focus and hit target, unpainted. */
+.tb {
+  --tb-knob-ring: transparent;
+}
 .tb-meter-knob {
+  fill: transparent;
+}
+.tb-meter-bar {
   fill: var(--color-primary);
 }
 .tb-meter-knob-gloss {
+  display: none;
+}
+[data-era='y2k'] .tb,
+[data-era='aqua'] .tb,
+[data-era='liquid-glass'] .tb {
+  --tb-knob-ring: var(--color-focus);
+}
+[data-era='y2k'] :is(.tb-meter-bar, .tb-meter-bar-ring),
+[data-era='aqua'] :is(.tb-meter-bar, .tb-meter-bar-ring),
+[data-era='liquid-glass'] :is(.tb-meter-bar, .tb-meter-bar-ring) {
   display: none;
 }
 
@@ -349,12 +380,12 @@
   border: 1px solid var(--aq-rim);
   background: linear-gradient(
     90deg,
-    color-mix(in oklab, var(--aq-base) 40%, white) 0%,
+    var(--aq-hi) 0%,
     var(--aq-base) 30%,
-    color-mix(in oklab, var(--aq-base) 92%, black) 48%,
-    color-mix(in oklab, var(--aq-base) 92%, black) 58%,
+    var(--aq-shade) 48%,
+    var(--aq-shade) 58%,
     var(--aq-base) 82%,
-    color-mix(in oklab, var(--aq-base) 50%, white) 100%
+    var(--aq-lo) 100%
   );
   box-shadow:
     inset -2px 0 4px rgb(255 255 255 / calc(0.6 * var(--aq-gloss))),
@@ -389,13 +420,13 @@
   filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.25));
 }
 [data-era='aqua'] .tb-stop-body-in {
-  stop-color: color-mix(in oklab, var(--aq-base) 45%, white);
+  stop-color: var(--aq-hi);
 }
 [data-era='aqua'] .tb-stop-body-mid {
   stop-color: var(--aq-base);
 }
 [data-era='aqua'] .tb-stop-body-out {
-  stop-color: color-mix(in oklab, var(--aq-base) 88%, black);
+  stop-color: var(--aq-deep);
 }
 [data-era='aqua'] .tb-meter-groove {
   fill: none;
@@ -489,6 +520,37 @@
   pointer-events: none;
 }
 
+/* The button and the orbs are glass beads: a crisp specular rim where the light lands (top left) and a fainter
+ * catch where it leaves (bottom right), a refraction edge just inside the rim, and the edge lensing a little
+ * lighter than the middle. The pill keeps the plain rim above. */
+[data-era='liquid-glass'] .tb-button-face,
+[data-era='liquid-glass'] .tb-orb {
+  box-shadow:
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.3),
+    inset 1px 1.5px 0.5px -0.5px rgb(255 255 255 / 0.9),
+    inset 0 0 6px rgb(255 255 255 / 0.2),
+    0 0 0 0.5px var(--lg-edge),
+    0 2px 6px var(--lg-shadow),
+    0 10px 24px var(--lg-shadow);
+}
+[data-era='liquid-glass'] .tb-button-face::before,
+[data-era='liquid-glass'] .tb-orb::before {
+  padding: 0;
+  /* Specular arcs on the rim: a bright, tight one at about 10 o'clock, a softer one at about 4 o'clock. */
+  background: conic-gradient(
+    from 262deg,
+    rgb(255 255 255 / 0) 0deg,
+    rgb(255 255 255 / 1) 34deg,
+    rgb(255 255 255 / 0) 72deg,
+    rgb(255 255 255 / 0) 180deg,
+    rgb(255 255 255 / 0.75) 214deg,
+    rgb(255 255 255 / 0) 250deg
+  );
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 2.25px), #000 calc(100% - 1.5px));
+  -webkit-mask-composite: source-over;
+  mask: radial-gradient(closest-side, transparent calc(100% - 2.25px), #000 calc(100% - 1.5px));
+}
+
 /* The button: glass tinted with the accent, glyph in white. */
 [data-era='liquid-glass'] .tb-button-face {
   background: color-mix(in oklab, var(--color-accent) 80%, transparent);
@@ -504,8 +566,16 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: var(--tb-face);
-  opacity: 0.82;
+  background:
+    /* Refraction: light through the bead lands as a thin bright crescent on the inside of the far (lower right)
+     * edge, an off-centre ring clipped by the rim. */
+    radial-gradient(circle at 40% 36%, rgb(255 255 255 / 0) 60%, rgb(255 255 255 / 0.55) 66%, rgb(255 255 255 / 0) 71%),
+    /* Lensing: the colour behind the glass pools lighter round the edge than in the middle. */
+    radial-gradient(closest-side, rgb(255 255 255 / 0) 68%, rgb(255 255 255 / 0.2) 100%),
+    /* The upper face catches a little of the light. */
+    linear-gradient(165deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0) 45%),
+    var(--tb-face);
+  opacity: 0.9;
 }
 
 [data-era='liquid-glass'] .tb-item {

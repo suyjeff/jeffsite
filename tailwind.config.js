@@ -1,7 +1,8 @@
 module.exports = {
     // Hover styles only where a pointer can hover, so taps never leave a stuck hover.
     future: { hoverOnlyWhenSupported: true },
-    darkMode: 'media',
+    // Dark is a palette, never the OS: dark: utilities apply under the dark palettes (styles/tokens.css).
+    darkMode: ['variant', ':is([data-theme="rose-pine-moon"], [data-theme="xbox-neon"]) &'],
     content: [
         "./pages/**/*.{js,ts,jsx,tsx}",
         "./components/**/*.{js,ts,jsx,tsx}",

@@ -33,6 +33,8 @@ const TRACK_LENGTH = arcLength(ARC_START, ARC_END)
 const FILL_WIDTH = BAND - 8
 const KNOB = polar(ARC_START, ARC_RADIUS, CX, CY)
 const NOTCHES = ERAS.map((_, i) => polar(stopAngle(i), ARC_RADIUS, CX, CY))
+/** Normal's thumb: a pill-round bar across the band, a little longer than the band is wide so it overhangs. */
+const BAR = { length: BAND + 8, thickness: 8 }
 const RI = ARC_RADIUS - BAND / 2
 const RO = ARC_RADIUS + BAND / 2
 
@@ -136,6 +138,28 @@ export default function Meter({ open }: { open: boolean }) {
         ))}
         {/* Turned around the button to its notch, then turned back around itself so its gloss stays on top. */}
         <g className="tb-meter-knob-turn" style={{ transform: `rotate(${turn}deg)`, transformOrigin: `${CX}px ${CY}px` }}>
+          {/* Normal's thumb: laid across the band (along the radius), so it turns with the arc and isn't turned back. */}
+          <rect
+            className="tb-meter-bar tb-meter-hit"
+            x={KNOB.x - BAR.length / 2}
+            y={KNOB.y - BAR.thickness / 2}
+            width={BAR.length}
+            height={BAR.thickness}
+            rx={BAR.thickness / 2}
+            transform={`rotate(${-ARC_START} ${KNOB.x} ${KNOB.y})`}
+            aria-hidden="true"
+          />
+          {/* Its keyboard focus ring, clear of the bar. */}
+          <rect
+            className="tb-meter-bar-ring"
+            x={KNOB.x - BAR.length / 2 - 3}
+            y={KNOB.y - BAR.thickness / 2 - 3}
+            width={BAR.length + 6}
+            height={BAR.thickness + 6}
+            rx={BAR.thickness / 2 + 3}
+            transform={`rotate(${-ARC_START} ${KNOB.x} ${KNOB.y})`}
+            aria-hidden="true"
+          />
           <g className="tb-meter-knob-turn" style={{ transform: `rotate(${-turn}deg)`, transformOrigin: `${KNOB.x}px ${KNOB.y}px` }}>
           <circle
             ref={knobRef}

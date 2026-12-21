@@ -69,7 +69,7 @@ export const projects = {
   web: [
     // Not built yet, so not a link.
     { primary: 'DRAYMOND [WIP]', secondary: 'NBA model', value: 'Present' },
-    { primary: 'League analysis', secondary: 'Fantasy Football tool', value: 'Present', href: 'https://ff.sujeff.com' },
+    { primary: 'CeeEmCee', secondary: 'Fantasy Football tool', value: 'Present', href: 'https://ff.sujeff.com' },
   ] satisfies RowData[],
 }
 

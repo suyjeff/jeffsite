@@ -7,9 +7,9 @@ import { useSyncExternalStore } from 'react'
  *   const { era, palette, soundEnabled, toolboxUnlocked } = usePrefs()
  *   prefs.set({ era: 'aqua' })
  *
- * `palette: null` means the visitor hasn't picked one, and the palette follows the system: rose-pine-moon when
- * the OS is dark, mauve otherwise. pages/_document.tsx runs `themeInitScript` before first paint so a static
- * page never flashes the wrong palette.
+ * `palette: null` means the visitor hasn't picked one: the site is mauve. Light or dark comes only from the palette
+ * (xbox-neon and rose-pine-moon are the dark ones); the OS colour scheme plays no part. pages/_document.tsx runs
+ * `themeInitScript` before first paint so a static page never flashes the wrong palette.
  */
 
 /** Left to right on the time machine's meter. */
@@ -21,7 +21,7 @@ export type Palette = (typeof PALETTES)[number]
 
 export type Prefs = {
   era: Era
-  /** null: follow the system (see resolvePalette). */
+  /** null: not picked yet, so DEFAULT_PALETTE. */
   palette: Palette | null
   soundEnabled: boolean
   toolboxUnlocked: boolean
@@ -29,11 +29,9 @@ export type Prefs = {
 
 export const DEFAULT_PREFS: Prefs = { era: 'normal', palette: null, soundEnabled: true, toolboxUnlocked: false }
 export const STORAGE_KEY = 'jeffsite:prefs'
-export const SYSTEM_LIGHT: Palette = 'mauve'
-export const SYSTEM_DARK: Palette = 'rose-pine-moon'
+export const DEFAULT_PALETTE: Palette = 'mauve'
 
-export const resolvePalette = (palette: Palette | null, systemDark: boolean): Palette =>
-  palette ?? (systemDark ? SYSTEM_DARK : SYSTEM_LIGHT)
+export const resolvePalette = (palette: Palette | null): Palette => palette ?? DEFAULT_PALETTE
 
 /** Read stored prefs defensively: anything missing, malformed or from an older shape falls back to its default. */
 export function parsePrefs(raw: string | null | undefined): Prefs {
@@ -60,11 +58,9 @@ export const themeInitScript = `(function(){var d=document.documentElement,p=nul
   STORAGE_KEY,
 )})||'{}')||{};if(${JSON.stringify(PALETTES)}.indexOf(s.palette)>-1)p=s.palette;if(${JSON.stringify(
   ERAS,
-)}.indexOf(s.era)>-1)e=s.era}catch(_){}if(!p){var m=false;try{m=matchMedia('(prefers-color-scheme: dark)').matches}catch(_){}p=m?${JSON.stringify(
-  SYSTEM_DARK,
-)}:${JSON.stringify(SYSTEM_LIGHT)}}d.setAttribute('data-theme',p);d.setAttribute('data-era',e||${JSON.stringify(
-  DEFAULT_PREFS.era,
-)})})()`
+)}.indexOf(s.era)>-1)e=s.era}catch(_){}d.setAttribute('data-theme',p||${JSON.stringify(
+  DEFAULT_PALETTE,
+)});d.setAttribute('data-era',e||${JSON.stringify(DEFAULT_PREFS.era)})})()`
 
 // ---- The store.
 
@@ -72,13 +68,10 @@ let state: Prefs = DEFAULT_PREFS
 let started = false
 const listeners = new Set<() => void>()
 
-const systemDark = () =>
-  typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches
-
 function applyToDocument() {
   if (typeof document === 'undefined') return
   const root = document.documentElement
-  root.setAttribute('data-theme', resolvePalette(state.palette, systemDark()))
+  root.setAttribute('data-theme', resolvePalette(state.palette))
   root.setAttribute('data-era', state.era)
 }
 
@@ -93,7 +86,7 @@ function readStorage(): Prefs {
 
 const emit = () => listeners.forEach((fn) => fn())
 
-/** First touch in the browser: load what was saved and start following other tabs and the system scheme. */
+/** First touch in the browser: load what was saved and start following other tabs. */
 function start() {
   if (started || typeof window === 'undefined') return
   started = true
@@ -104,7 +97,6 @@ function start() {
     applyToDocument()
     emit()
   })
-  window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', applyToDocument)
 }
 
 export const prefs = {

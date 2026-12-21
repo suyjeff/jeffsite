@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ARC_END, ARC_START, CX, CY, STOPS, bandPath, fanPositions, polar, stopAngle, stopAt, stopForKey } from '../geometry'
+import { ARC_END, ARC_START, CX, CY, FAN_RADIUS, STOPS, bandPath, fanPositions, polar, stopAngle, stopAt, stopForKey } from '../geometry'
 
 describe('stops', () => {
   it('spread evenly from start to end', () => {
@@ -55,13 +55,24 @@ describe('paths', () => {
     expect(d.endsWith('Z')).toBe(true)
     expect(d.match(/A /g)).toHaveLength(4)
   })
-  it('places the fan on the arc', () => {
+  it('places the fan on its arc, never below the button, orbs not touching', () => {
+    const ORB = 34
+    const BUTTON = 44
     const pts = fanPositions()
     expect(pts).toHaveLength(STOPS)
-    for (const p of pts) expect(Math.hypot(p.x, p.y)).toBeCloseTo(80, 0)
-    // Bottom left first, top last.
+    for (const p of pts) {
+      expect(Math.hypot(p.x, p.y)).toBeCloseTo(FAN_RADIUS, 0)
+      // No orb's bottom edge lower than the button's bottom edge.
+      expect(p.y + ORB / 2).toBeLessThanOrEqual(BUTTON / 2)
+      // None overlaps the button.
+      expect(Math.hypot(p.x, p.y)).toBeGreaterThan((ORB + BUTTON) / 2 + 8)
+    }
+    for (let i = 1; i < pts.length; i++)
+      expect(Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y)).toBeGreaterThan(ORB + 6)
+    // Left of the button first, straight above it last.
     expect(pts[0].x).toBeLessThan(0)
-    expect(pts[0].y).toBeGreaterThan(0)
-    expect(pts[STOPS - 1].y).toBeLessThan(-70)
+    expect(pts[0].y).toBeCloseTo(0, 5)
+    expect(pts[STOPS - 1].x).toBeCloseTo(0, 5)
+    expect(pts[STOPS - 1].y).toBeLessThan(0)
   })
 })

@@ -9,7 +9,8 @@
  *
  *   --hashnav-radius          corner radius of the container
  *   --hashnav-surface         container fill
- *   --hashnav-rest-opacity    container opacity when nothing is happening (0: just the icon)
+ *   --hashnav-rest-opacity    container opacity when nothing is happening. 0 in every era: at rest the hash nav
+ *                             is only its icon on the canvas (a skin may still style the icon, e.g. y2k's deboss)
  *   --hashnav-icon            resting icon colour
  *   --hashnav-icon-active     hovered / focused icon colour
  *
@@ -58,12 +59,11 @@
   }
 }
 
-/* ---- y2k (ss1): a pearly bead that stretches into ss1's pill; debossed grey glyphs, ss1's pink when active.
+/* ---- y2k (ss1): hovered, a pearly bead that stretches into ss1's pill; debossed grey glyphs, ss1's pink when active.
  * Materials (--y2k-*, --aq-*, --lg-*) are shared with the toolbox, in styles/toolbox-skins.css. */
 
 [data-era='y2k'] .hashnav {
   --hashnav-radius: 13px;
-  --hashnav-rest-opacity: 1;
   --hashnav-icon: var(--color-secondary);
   --hashnav-icon-active: var(--color-accent);
 }
@@ -83,12 +83,11 @@
   filter: drop-shadow(var(--y2k-emboss));
 }
 
-/* ---- aqua (Mac OS X 10.0–10.4): a clear gel button; extended, a gel capsule shaded across its width like
+/* ---- aqua (Mac OS X 10.0–10.4): hovered, a clear gel button; extended, a gel capsule shaded across its width like
  * Aqua's vertical scroller. Engraved glyphs; active ones take the accent's deep tone. */
 
 [data-era='aqua'] .hashnav {
   --hashnav-radius: 13px;
-  --hashnav-rest-opacity: 1;
   --hashnav-icon: var(--aq-ink);
   --hashnav-icon-active: var(--color-accent-deep);
 }
@@ -97,12 +96,12 @@
   border: 1px solid var(--aq-rim);
   background: linear-gradient(
     180deg,
-    color-mix(in oklab, var(--aq-base) 40%, white) 0%,
+    var(--aq-hi) 0%,
     var(--aq-base) 30%,
-    color-mix(in oklab, var(--aq-base) 92%, black) 48%,
-    color-mix(in oklab, var(--aq-base) 92%, black) 58%,
+    var(--aq-shade) 48%,
+    var(--aq-shade) 58%,
     var(--aq-base) 82%,
-    color-mix(in oklab, var(--aq-base) 50%, white) 100%
+    var(--aq-lo) 100%
   );
   box-shadow:
     inset 0 -2px 4px rgb(255 255 255 / calc(0.6 * var(--aq-gloss))),
@@ -125,12 +124,12 @@
 [data-era='aqua'] .hashnav[data-open] .hashnav-surface {
   background: linear-gradient(
     90deg,
-    color-mix(in oklab, var(--aq-base) 40%, white) 0%,
+    var(--aq-hi) 0%,
     var(--aq-base) 30%,
-    color-mix(in oklab, var(--aq-base) 92%, black) 48%,
-    color-mix(in oklab, var(--aq-base) 92%, black) 58%,
+    var(--aq-shade) 48%,
+    var(--aq-shade) 58%,
     var(--aq-base) 82%,
-    color-mix(in oklab, var(--aq-base) 50%, white) 100%
+    var(--aq-lo) 100%
   );
   box-shadow:
     inset -2px 0 4px rgb(255 255 255 / calc(0.6 * var(--aq-gloss))),
@@ -153,12 +152,11 @@
   filter: drop-shadow(var(--aq-engrave));
 }
 
-/* ---- liquid glass (iOS 26): a clear glass bead and capsule, blurred and saturated backdrop, specular rim;
+/* ---- liquid glass (iOS 26): hovered, a clear glass bead and capsule, blurred and saturated backdrop, specular rim;
  * lensing where supported ([data-lens], see components/toolbox/LensDefs.tsx). */
 
 [data-era='liquid-glass'] .hashnav {
   --hashnav-radius: 13px;
-  --hashnav-rest-opacity: 1;
   --hashnav-icon: color-mix(in oklab, var(--color-primary) 72%, var(--color-secondary));
   --hashnav-icon-active: var(--color-primary);
 }

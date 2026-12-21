@@ -18,9 +18,9 @@ import { Icon, type IconName } from './icons'
 export const LONG_HOVER_MS = 300
 
 const ITEMS: { href: string; label: string; icon: IconName; active: IconName }[] = [
-  { href: '/about', label: 'About', icon: 'at', active: 'at-bold' },
-  { href: '/projects', label: 'Projects', icon: 'cube', active: 'cube-fill' },
-  { href: '/thoughts', label: 'Thoughts', icon: 'book-open', active: 'book-open-fill' },
+  { href: '/about', label: 'About', icon: 'at', active: 'at-solid' },
+  { href: '/projects', label: 'Projects', icon: 'cube', active: 'cube-solid' },
+  { href: '/thoughts', label: 'Thoughts', icon: 'book-open', active: 'book-open-solid' },
 ]
 
 const icons = (rest: IconName, active: IconName) => (
@@ -73,7 +73,7 @@ export default function HashNav() {
       <nav ref={navRef} className="hashnav" aria-label="Site">
         <span className="hashnav-surface" aria-hidden="true" />
         <Link href={parent} className="hashnav-item hashnav-base" aria-label="Back" data-sound="toggle">
-          {icons('hash', 'arrow-left')}
+          {icons('hash', 'arrow-left-solid')}
         </Link>
       </nav>
     )
@@ -121,7 +121,7 @@ export default function HashNav() {
         data-sound-direction={pinned ? 'back' : 'forward'}
         onClick={onBaseClick}
       >
-        {icons('hash', 'hash-bold')}
+        {icons('hash', 'hash-solid')}
       </button>
       <ul id="hashnav-menu" className="hashnav-menu">
         {ITEMS.map((item, i) => (
