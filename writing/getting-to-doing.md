@@ -1,5 +1,5 @@
 ---
-title: "Getting to Doing"
+title: "Getting to doing"
 date: "2026-03-23"
 ---
 

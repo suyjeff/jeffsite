@@ -1,0 +1,297 @@
+/*
+ * The site's shell: the single 544px column, title row, rows, links and footer. Measurements are from the
+ * Figma frames (1440x1024). Colours come from styles/tokens.css.
+ */
+
+html {
+  background: var(--color-bg);
+}
+
+.site {
+  --column: 544px;
+  /* Room on the left for the hash nav, which hangs 38px outside the column. */
+  --pad-left: 48px;
+  --pad-right: 20px;
+  --pad-top: 72px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--pad-top) var(--pad-right) 0 var(--pad-left);
+  background: var(--color-bg);
+  color: var(--color-primary);
+  font-family: 'Lars', 'Lars Fallback', sans-serif;
+  font-size: 15px;
+  line-height: 19px;
+  letter-spacing: -0.005em;
+  /* Real faces only: Regular for body, Medium for bold (styles/fonts.css), never a synthesized weight or slant.
+     No font-smoothing override either: macOS's default subpixel-style rendering is what the old site used, and
+     forcing antialiased/grayscale drew Lars visibly thinner. */
+  font-synthesis: none;
+}
+
+@media (min-width: 640px) {
+  .site {
+    --pad-left: 48px;
+    --pad-right: 48px;
+    --pad-top: 120px;
+  }
+}
+
+.site-column {
+  width: 100%;
+  max-width: var(--column);
+  margin-inline: auto;
+}
+
+/* Full-bleed region under the column (the clippings canvas). */
+.site-below {
+  margin-inline: calc(var(--pad-left) * -1) calc(var(--pad-right) * -1);
+}
+
+/* ---- Page reveal: the old site's load-in, restored. Each block comes up out of a 6px blur, 6px low, in order:
+   the title row, the intro, then each section 50ms… apart, the footer last. It runs on first load and again on
+   every client-side navigation, since each page mounts its own Layout. `backwards` holds the hidden first frame
+   through the delay, and once a block lands nothing is left on it (no lingering filter, transform or layer, which
+   would trap the hash nav's backdrop blur and fixed descendants). Delays are the old animation-delay-N steps. */
+
+@keyframes site-reveal {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(6px);
+  }
+}
+
+.site-main > *,
+.site-below,
+.site-footer {
+  animation: site-reveal 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.site-main > :nth-child(2) {
+  animation-delay: 0.1s;
+}
+.site-main > :nth-child(3),
+.site-below {
+  animation-delay: 0.2s;
+}
+.site-main > :nth-child(4) {
+  animation-delay: 0.3s;
+}
+.site-main > :nth-child(n + 5) {
+  animation-delay: 0.35s;
+}
+.site-footer {
+  animation-delay: 0.4s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-main > *,
+  .site-below,
+  .site-footer {
+    animation: none;
+  }
+}
+
+/* ---- Title row: hash nav hanging in the left gutter, the title, and a right slot. */
+
+.title-row {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.title {
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: bold; /* Lars Medium */
+  margin: 0;
+}
+
+.title-aside,
+.secondary {
+  color: var(--color-secondary);
+}
+
+/* Keeps to one line while it fits; on a phone-narrow column it wraps in place (right-aligned, like the footer's
+ * date) instead of pushing the page sideways. */
+.title-aside {
+  flex: 0 1 auto;
+  text-align: right;
+}
+
+.title {
+  min-width: 0;
+}
+
+/* ---- Body text. */
+
+.prose-block {
+  margin-top: 16px;
+}
+
+.prose-block > * + * {
+  margin-top: 8px;
+}
+
+.piece-body {
+  margin-top: 24px;
+  padding-bottom: 96px;
+  /* Long-form reading: looser than the 19px UI line, with paragraph gaps to match. */
+  line-height: 24px;
+}
+
+.piece-body > * + * {
+  margin-top: 16px;
+}
+
+.piece-body hr {
+  border: 0;
+  border-top: 1px solid var(--color-fill);
+  margin-block: 28px;
+}
+
+/* ---- Sections and rows. */
+
+.section {
+  margin-top: 24px;
+}
+
+.section-label {
+  color: var(--color-secondary);
+  font-size: inherit;
+  font-weight: normal;
+  margin: 0;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.row-main {
+  min-width: 0;
+}
+
+.row-value {
+  flex: none;
+  color: var(--color-secondary);
+  white-space: nowrap;
+}
+
+/* ---- Links: base, hover (a straight-edged fill hugging the text), active (the current page). */
+
+.link {
+  /* inline-block so the fill is the line box (19px), not the font's taller-or-shorter content area. */
+  display: inline-block;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  /* Arrives at once, leaves almost at once. */
+  transition: background-color 90ms linear;
+}
+
+@media (hover: hover) {
+  .link:hover {
+    background-color: var(--color-fill);
+    transition-duration: 0s;
+  }
+}
+
+/* Pressed (and the only feedback a tap gets, with the browser's tap flash off): the hover fill, at once. */
+.link:active {
+  background-color: var(--color-fill);
+  transition-duration: 0s;
+}
+
+.link[aria-current='page'] {
+  color: var(--color-secondary);
+  background-color: transparent;
+}
+
+.link:focus-visible,
+.site button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* The resumé link hides its ring when focus returns to it after a pointer close (ResumeLink.tsx). */
+.link[data-quiet-focus] {
+  outline: none;
+}
+
+/* ---- Footer: pinned to the bottom of a short page, its line box ending 50px above the edge (as measured in the Figma frame). */
+
+.site-footer {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: auto;
+  padding-top: 72px;
+  padding-bottom: 50px;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.site-footer nav {
+  display: flex;
+  gap: 16px;
+}
+
+.site-footer-updated {
+  color: var(--color-secondary);
+  text-align: right;
+}
+
+/* "Last updated…" (footer, clipping title rows) is dropped on phone-narrow screens, where it only wrapped. */
+@media (max-width: 639.98px) {
+  .hide-narrow {
+    display: none;
+  }
+}
+
+/* ---- Slots other features render into (components/site/SiteShell.tsx). */
+
+/* The right third of the page: column | content | column. The clippings fan-out centres itself in here. */
+.gutter-right {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: calc(50% + var(--column, 544px) / 2);
+  right: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+
+/* A zero-size point at the toolbox button's centre: level with the footer line, 68px in from the right. */
+.toolbox-anchor {
+  position: fixed;
+  right: 68px;
+  bottom: 59px;
+  width: 0;
+  height: 0;
+  z-index: 40;
+}
+
+/* Narrow screens have no right gutter: the button comes in to the column's edge, still level with the footer line
+ * (which has room now that "Last updated…" is hidden there). */
+@media (max-width: 639.98px) {
+  .toolbox-anchor {
+    right: 36px;
+  }
+}

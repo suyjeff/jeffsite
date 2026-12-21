@@ -22,17 +22,15 @@
   backdrop-filter: blur(4px);
   will-change: opacity;
 }
-@media (prefers-color-scheme: dark) {
-  .rs-shade {
-    background: rgb(0 0 0 / 0.62);
-  }
-  /* White paper in a dark room: a shade dimmer, so it doesn't glare. */
-  .rs-paper {
-    filter: brightness(0.94);
-  }
-  .rs-genie {
-    filter: brightness(0.94) drop-shadow(0 10px 18px rgb(0 0 0 / 0.22));
-  }
+/* Dark palettes (never the OS scheme): a deeper shade, and white paper a shade dimmer so it doesn't glare. */
+:is([data-theme='rose-pine-moon'], [data-theme='xbox-neon']) .rs-shade {
+  background: rgb(0 0 0 / 0.62);
+}
+:is([data-theme='rose-pine-moon'], [data-theme='xbox-neon']) .rs-paper {
+  filter: brightness(0.94);
+}
+:is([data-theme='rose-pine-moon'], [data-theme='xbox-neon']) .rs-genie {
+  filter: brightness(0.94) drop-shadow(0 10px 18px rgb(0 0 0 / 0.22));
 }
 
 .rs-scroll {
@@ -201,26 +199,25 @@
     opacity: 0;
   }
 }
-@media (prefers-color-scheme: dark) {
-  .rs-bar {
-    color: rgb(245 245 244);
-    background: rgb(41 37 36 / 0.86);
-    box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 1px 3px rgb(0 0 0 / 0.3);
+/* Dark palettes (never the OS scheme). */
+:is([data-theme='rose-pine-moon'], [data-theme='xbox-neon']) .rs-bar {
+  color: rgb(245 245 244);
+  background: rgb(41 37 36 / 0.86);
+  box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 1px 3px rgb(0 0 0 / 0.3);
+}
+@media (hover: hover) {
+  :is([data-theme='rose-pine-moon'], [data-theme='xbox-neon']) .rs-btn:hover {
+    background: rgb(255 255 255 / 0.1);
   }
-  @media (hover: hover) {
-    .rs-btn:hover {
-      background: rgb(255 255 255 / 0.1);
-    }
-  }
-  .rs-btn:active {
-    background: rgb(255 255 255 / 0.14);
-  }
-  .rs-btn:focus-visible {
-    outline-color: #7dd3fc;
-  }
-  .rs-divider {
-    background: rgb(255 255 255 / 0.14);
-  }
+}
+:is([data-theme='rose-pine-moon'], [data-theme='xbox-neon']) .rs-btn:active {
+  background: rgb(255 255 255 / 0.14);
+}
+:is([data-theme='rose-pine-moon'], [data-theme='xbox-neon']) .rs-btn:focus-visible {
+  outline-color: #7dd3fc;
+}
+:is([data-theme='rose-pine-moon'], [data-theme='xbox-neon']) .rs-divider {
+  background: rgb(255 255 255 / 0.14);
 }
 
 /* The strips the page is cut into while it travels to and from the link. */
