@@ -27,7 +27,7 @@ html {
   /* Real faces only: Regular for body, Medium for bold (styles/fonts.css), never a synthesized weight or slant.
      No font-smoothing override either: macOS's default subpixel-style rendering is what the old site used, and
      forcing antialiased/grayscale drew Lars visibly thinner. */
-  font-synthesis: none;
+  font-synthesis: var(--font-synthesis);
 }
 
 @media (min-width: 640px) {

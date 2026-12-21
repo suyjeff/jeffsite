@@ -484,7 +484,7 @@
   font-family: 'Geist Mono', ui-monospace, monospace;
 }
 .tb-orb[data-typeface='blanco'] .tb-orb-glyph {
-  font-family: 'Blanco', Georgia, serif;
+  font-family: 'Blanco', 'Blanco Fallback', serif;
   font-weight: normal;
   font-size: 17px;
   letter-spacing: -0.01em;

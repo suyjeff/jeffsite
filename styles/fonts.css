@@ -139,52 +139,83 @@
 }
 
 /*
- * Blanco and MonoLisa are licensed fonts that aren't in the repo yet. Until their webfont files are added under
- * public/fonts (with size-adjust measured like Geist Mono's), each face takes the real font where it's installed
- * locally and otherwise a stand-in (Georgia-likes for Blanco, Menlo-likes for MonoLisa). Either way it carries
- * Lars's vertical metrics, so the line boxes, and with them all the site's spacing, stay exactly as they are.
+ * Blanco (Jeff's licence; Regular and Medium, subset). Neither it nor MonoLisa has italics, so --font-synthesis
+ * lets the browser slant the upright for them (Lars and Geist Mono have real italics and synthesize nothing).
+ * Its x-height (454) and caps (640) are small beside Lars's 504 and 720: 110% brings both close.
  */
 @font-face {
   font-family: 'Blanco';
-  src: local('Blanco'), local('Blanco-Regular'), local('Blanco Regular'), local('Georgia'), local('Times New Roman'), local('Liberation Serif'), local('DejaVu Serif');
+  src: url('/fonts/Blanco-Regular.woff2') format('woff2');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
-  ascent-override: 100%;
-  descent-override: 26.2%;
+  size-adjust: 110%;
+  ascent-override: 90.9%;
+  descent-override: 23.8%;
   line-gap-override: 0%;
 }
 
 @font-face {
   font-family: 'Blanco';
-  src: local('Blanco Medium'), local('Blanco-Medium'), local('Blanco Bold'), local('Blanco-Bold'), local('Georgia Bold'), local('Georgia-Bold'), local('Times New Roman Bold'), local('Liberation Serif Bold'), local('DejaVu Serif Bold');
+  src: url('/fonts/Blanco-Medium.woff2') format('woff2');
   font-weight: bold;
   font-style: normal;
   font-display: swap;
-  ascent-override: 100%;
-  descent-override: 26.2%;
+  size-adjust: 110%;
+  ascent-override: 90.9%;
+  descent-override: 23.8%;
   line-gap-override: 0%;
 }
 
+/* The subset leaves some letters out (é, as in résumé): those come from a Georgia-like face, sized and set on the
+   same metrics so they sit in line. */
 @font-face {
-  font-family: 'MonoLisa';
-  src: local('MonoLisa'), local('MonoLisa-Regular'), local('MonoLisa Regular'), local('Menlo'), local('Menlo-Regular'), local('Consolas'), local('Liberation Mono'), local('DejaVu Sans Mono');
+  font-family: 'Blanco Fallback';
+  src: local('Georgia'), local('Times New Roman'), local('Liberation Serif'), local('DejaVu Serif');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
-  ascent-override: 100%;
-  descent-override: 26.2%;
+  size-adjust: 110%;
+  ascent-override: 90.9%;
+  descent-override: 23.8%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Blanco Fallback';
+  src: local('Georgia Bold'), local('Georgia-Bold'), local('Times New Roman Bold'), local('Liberation Serif Bold'), local('DejaVu Serif Bold');
+  font-weight: bold;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 110%;
+  ascent-override: 90.9%;
+  descent-override: 23.8%;
+  line-gap-override: 0%;
+}
+
+/* MonoLisa (Jeff's licence; Regular and Medium, no italics): x-height 550 and caps 700, so 96% splits the
+   difference, as with Geist Mono. */
+@font-face {
+  font-family: 'MonoLisa';
+  src: url('/fonts/MonoLisa-Regular.woff2') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 96%;
+  ascent-override: 104.2%;
+  descent-override: 27.3%;
   line-gap-override: 0%;
 }
 
 @font-face {
   font-family: 'MonoLisa';
-  src: local('MonoLisa Medium'), local('MonoLisa-Medium'), local('MonoLisa Bold'), local('MonoLisa-Bold'), local('Menlo Bold'), local('Menlo-Bold'), local('Consolas Bold'), local('Liberation Mono Bold'), local('DejaVu Sans Mono Bold');
+  src: url('/fonts/MonoLisa-Medium.woff2') format('woff2');
   font-weight: bold;
   font-style: normal;
   font-display: swap;
-  ascent-override: 100%;
-  descent-override: 26.2%;
+  size-adjust: 96%;
+  ascent-override: 104.2%;
+  descent-override: 27.3%;
   line-gap-override: 0%;
 }
 
@@ -196,6 +227,7 @@
 :root {
   --font-body: 'Lars', 'Lars Fallback', sans-serif;
   --font-tracking: -0.005em;
+  --font-synthesis: none;
 }
 
 :root[data-typeface='geist-mono'] {
@@ -204,11 +236,13 @@
 }
 
 :root[data-typeface='blanco'] {
-  --font-body: 'Blanco', Georgia, 'Times New Roman', serif;
+  --font-synthesis: style;
+  --font-body: 'Blanco', 'Blanco Fallback', serif;
   --font-tracking: -0.01em;
 }
 
 :root[data-typeface='monolisa'] {
+  --font-synthesis: style;
   --font-body: 'MonoLisa', ui-monospace, 'SF Mono', Menlo, monospace;
   --font-tracking: 0em;
 }
