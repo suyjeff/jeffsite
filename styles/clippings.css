@@ -150,10 +150,10 @@
   inset: 0;
   z-index: 60;
   outline: none;
-  font-family: 'Lars', 'Lars Fallback', sans-serif;
+  font-family: var(--font-body);
   font-size: 15px;
   line-height: 19px;
-  letter-spacing: -0.005em;
+  letter-spacing: var(--font-tracking);
   font-synthesis: none;
 }
 
