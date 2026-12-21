@@ -104,18 +104,26 @@
     },
     {
       "id": "backpack-dray",
-      "file": "backpack-dray.png",
-      "alt": "A basketball in the air in front of a courtside crowd.",
+      "file": "backpack-dray.webp",
+      "alt": "Draymond Green, wearing a teal-and-green kids’ backpack, shooting a jumper on the Warriors’ home court.",
       "added": "2026-12-20",
-      "hash": "d3bcb993",
-      "width": 273,
-      "height": 71,
-      "color": "#181818",
-      "lqip": "data:image/webp;base64,UklGRkIAAABXRUJQVlA4IDYAAACwAQCdASoQAAQAA4BaJZQAAxbB6Q5gAP7aE7Hq7jgnwWImM2H1UCeqV4BR20UEUmEMogWucAA=",
+      "hash": "22aaa1eb",
+      "width": 640,
+      "height": 836,
+      "color": "#d8c8a8",
+      "lqip": "data:image/webp;base64,UklGRoYAAABXRUJQVlA4IHoAAADQAwCdASoQABUAPu1iqU2ppaOiMAgBMB2JQBOgMYYWpR60zSbFiyQA/roFUWaV+FbB3bdZORD3s3v9MhtGqXoYL3s8Rg2+/hve53Y9/gxnobZUIxMwMrVQajActmS26pLsrwgz2PdQC4XugyPW5VtuIKYzQYe2jQAAAA==",
       "stills": [
         {
-          "w": 273,
-          "src": "/media/clippings/basketball/backpack-dray-d3bcb993-273.webp"
+          "w": 289,
+          "src": "/media/clippings/basketball/backpack-dray-22aaa1eb-289.webp"
+        },
+        {
+          "w": 578,
+          "src": "/media/clippings/basketball/backpack-dray-22aaa1eb-578.webp"
+        },
+        {
+          "w": 640,
+          "src": "/media/clippings/basketball/backpack-dray-22aaa1eb-640.webp"
         }
       ]
     }
