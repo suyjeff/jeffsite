@@ -1,6 +1,7 @@
 import React, { ReactNode, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { bindSound } from '../../lib/sound'
+import { bindEmptyPress } from '../../lib/emptyPress'
 import ToolboxMount from '../toolbox/ToolboxMount'
 
 export const GUTTER_RIGHT_ID = 'gutter-right'
@@ -11,6 +12,7 @@ export const GUTTER_RIGHT_ID = 'gutter-right'
  */
 export default function SiteShell({ children }: { children: ReactNode }) {
   useEffect(() => bindSound(), [])
+  useEffect(() => bindEmptyPress(), [])
   return (
     <>
       {children}
