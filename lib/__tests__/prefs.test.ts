@@ -98,10 +98,19 @@ describe('themeInitScript', () => {
 })
 
 describe('theme-color', () => {
-  const meta = () => document.querySelector('meta[name="theme-color"]')!
+  const meta = () => document.getElementById('site-theme-color')!
 
   beforeEach(() => {
-    document.head.innerHTML = '<meta name="theme-color" content="#fafafa">'
+    document.head.innerHTML = '<meta id="site-theme-color" name="theme-color" content="#fafafa">'
+  })
+
+  it("leaves a page's own theme-color alone", () => {
+    document.head.insertAdjacentHTML('afterbegin', '<meta id="page" name="theme-color" content="#090A0C">')
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ palette: 'pinkpantheress' }))
+    new Function(themeInitScript)()
+    prefs.set({ palette: 'xbox-neon' })
+    expect(document.getElementById('page')!.getAttribute('content')).toBe('#090A0C')
+    expect(meta().getAttribute('content')).toBe('#0d100d')
   })
 
   it('follows the palette from the init script and from the store', () => {
