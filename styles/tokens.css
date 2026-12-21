@@ -43,12 +43,12 @@
 /* PinkPantheress: blush white, baby pink, baby blue (the pink-and-sky Y2K of her covers and visuals). */
 [data-theme='pinkpantheress'] {
   color-scheme: light;
-  --color-bg: #fff6fa;
-  --color-primary: #2a1622;
-  --color-secondary: #7f566e;
-  --color-fill: #fcdcea;
-  --color-nav-fill: #fcdcea;
-  --color-focus: #2a1622;
+  --color-bg: #ffe3ef;
+  --color-primary: #7a1450;
+  --color-secondary: #9c2a66;
+  --color-fill: #ffc8df;
+  --color-nav-fill: #ffc8df;
+  --color-focus: #7a1450;
   --color-accent: #ff8fc5;
   --color-accent-deep: #f0609f;
   --color-accent-ink: #8c1f55;
