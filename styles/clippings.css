@@ -90,7 +90,7 @@
   pointer-events: none;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .clip-tile:hover {
     outline: 2px solid #37f033;
     outline-offset: 0;
@@ -267,7 +267,7 @@ html:has(.clip-focus:not([data-closing])) {
 }
 
 /* Touch screens have no hover to show it on. */
-@media (hover: none) {
+@media (hover: none), (pointer: coarse) {
   .clip-fan {
     display: none;
   }

@@ -38,7 +38,7 @@
   opacity: 1;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .hashnav:hover .hashnav-surface {
     opacity: 1;
   }
@@ -55,7 +55,7 @@
   outline-offset: -2px;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .hashnav-item:hover {
     color: var(--hashnav-icon-active);
   }
@@ -99,7 +99,7 @@
 [data-era='y2k'] .hashnav:not([data-morph]) .hashnav-icon[data-variant='active'] {
   opacity: 1;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   [data-era='y2k'] .hashnav:not([data-morph]) .hashnav-item:hover .hashnav-icon {
     filter: drop-shadow(var(--y2k-emboss)) brightness(1.3);
   }

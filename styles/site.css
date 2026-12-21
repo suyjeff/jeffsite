@@ -227,7 +227,7 @@ html {
   transition: background-color 90ms linear;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .link:hover {
     background-color: var(--color-fill);
     transition-duration: 0s;
