@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react'
-import { TOOLS_CLIP, morphClipAt } from './toolsMorph'
+import { TOOLS_CLIP, morphClipAt } from './morphGeometry'
 
 /**
  * The toolbox button's glyph: Heroicons' wrench-screwdriver, which morphs into the X while a panel is open and

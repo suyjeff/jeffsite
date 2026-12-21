@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { TOOLBOX_ICONS } from '../icons'
-import { X_CLIP, TOOLS_CLIP, area, flatten, morphClipAt, morphPairs, parsePath } from '../toolsMorph'
+import { X_CLIP, TOOLS_CLIP, area, flatten, morphClipAt, morphPairs, parsePath } from '../morphGeometry'
 
 const pathsOf = (svg: string) => [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => m[1])
 
