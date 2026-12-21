@@ -1,12 +1,42 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="12" fill="#18181b" />
-  <text
-    x="50%"
-    y="50%"
-    dominant-baseline="central"
-    text-anchor="middle"
-    font-size="42"
-    font-family="'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif"
-    fill="#f5f5f4"
-  >𝗃</text>
+  <!-- The toolbox's xbox-neon orb in the y2k era (styles/toolbox-skins.css), with the hash nav's Heroicons
+       hashtag pressed into it. The hash is stroked heavier than on the site so it holds up at 16px. -->
+  <defs>
+    <linearGradient id="face" gradientUnits="userSpaceOnUse" x1="18.4" y1="-5.3" x2="45.6" y2="69.3">
+      <stop offset="0" stop-color="#d2ff7e" />
+      <stop offset=".3" stop-color="#9bf00b" />
+      <stop offset=".72" stop-color="#107c10" />
+      <stop offset="1" stop-color="#0d100d" />
+    </linearGradient>
+    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(32 66.7) scale(52.7 31)">
+      <stop offset="0" stop-color="#cff2a4" />
+      <stop offset="1" stop-color="#cff2a4" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="sheen" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(32 -2.7) scale(55.8 23.6)">
+      <stop offset="0" stop-color="#d3f5ae" />
+      <stop offset="1" stop-color="#d3f5ae" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="lip" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d8fbb9" />
+      <stop offset=".3" stop-color="#d8fbb9" stop-opacity="0" />
+      <stop offset=".7" stop-color="#d8fbb9" stop-opacity="0" />
+      <stop offset="1" stop-color="#d8fbb9" stop-opacity=".5" />
+    </linearGradient>
+    <linearGradient id="well" gradientUnits="userSpaceOnUse" x1="0" y1="2.25" x2="0" y2="21.75">
+      <stop offset="0" stop-color="#052405" />
+      <stop offset="1" stop-color="#14480d" />
+    </linearGradient>
+    <path id="hash" d="M5.25 8.25h15m-16.5 7.5h15m-1.8-13.5-3.9 19.5m-2.1-19.5-3.9 19.5" fill="none" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" />
+  </defs>
+  <circle cx="32" cy="32" r="31" fill="url(#face)" />
+  <circle cx="32" cy="32" r="31" fill="url(#sheen)" />
+  <circle cx="32" cy="32" r="31" fill="url(#glow)" />
+  <circle cx="32" cy="32" r="28.6" fill="none" stroke="url(#lip)" stroke-width="2" />
+  <circle cx="32" cy="32" r="30.2" fill="none" stroke="#326c16" stroke-width="1.6" />
+  <!-- Pressed in: light on the lower edge, shadow on the upper, the dark well between. -->
+  <g transform="translate(32 32) scale(1.72) translate(-12 -12)">
+    <use href="#hash" y="1" stroke="#e4ffc2" stroke-opacity=".75" />
+    <use href="#hash" y="-.5" stroke="#000" stroke-opacity=".3" />
+    <use href="#hash" stroke="url(#well)" />
+  </g>
 </svg>
