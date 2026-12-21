@@ -45,6 +45,9 @@
   --lg-blur-lens: url(#tb-lens) blur(2px) saturate(1.5);
   --lg-rim: rgb(255 255 255 / 1);
   --lg-rim-lo: rgb(255 255 255 / 0.3);
+  /* The meter's long outer rim: one soft hot spot where it faces the light, not a lit line all the way along. */
+  --lg-meter-rim-hi: rgb(255 255 255 / 1);
+  --lg-meter-rim-lo: rgb(255 255 255 / 0.6);
   --lg-edge: rgb(0 0 0 / 0.12);
   --lg-inner: rgb(0 0 0 / 0.05);
   --lg-shadow: rgb(0 0 0 / 0.07);
@@ -79,6 +82,9 @@
   --lg-tint: rgb(255 255 255 / 0.09);
   --lg-rim: rgb(255 255 255 / 0.85);
   --lg-rim-lo: rgb(255 255 255 / 0.12);
+  /* On a dark page a white line reads as a glare: keep it to the faint rim the capsule has (round4/ss5). */
+  --lg-meter-rim-hi: rgb(255 255 255 / 0.3);
+  --lg-meter-rim-lo: rgb(255 255 255 / 0.08);
   --lg-edge: rgb(0 0 0 / 0.45);
   --lg-inner: rgb(0 0 0 / 0.18);
   --lg-shadow: rgb(0 0 0 / 0.3);
@@ -591,10 +597,16 @@
   stroke-width: 1px;
   filter: drop-shadow(0 0 0.5px var(--lg-edge)) drop-shadow(0 3px 10px var(--lg-shadow));
 }
-/* The outer edge faces the light: its rim is the bright one. */
+/* The outer edge faces the light: its rim is the lit one, brightest at the middle of the curve. */
 [data-era='liquid-glass'] .tb-meter-rim {
   display: inline;
-  stroke: var(--lg-rim);
+  stroke: url(#tb-meter-rim);
+}
+[data-era='liquid-glass'] .tb-stop-rim-hi {
+  stop-color: var(--lg-meter-rim-hi);
+}
+[data-era='liquid-glass'] .tb-stop-rim-lo {
+  stop-color: var(--lg-meter-rim-lo);
 }
 [data-era='liquid-glass'] .tb-meter-groove {
   fill: none;

@@ -258,6 +258,13 @@ html {
   text-align: right;
 }
 
+/* "Last updated…" (footer, clipping title rows) is dropped on phone-narrow screens, where it only wrapped. */
+@media (max-width: 639.98px) {
+  .hide-narrow {
+    display: none;
+  }
+}
+
 /* ---- Slots other features render into (components/site/SiteShell.tsx). */
 
 /* The right third of the page: column | content | column. The clippings fan-out centres itself in here. */
@@ -281,10 +288,10 @@ html {
   z-index: 40;
 }
 
-/* Narrow screens have no right gutter, so the button would sit on "Last updated…": lift it above the footer. */
+/* Narrow screens have no right gutter: the button comes in to the column's edge, still level with the footer line
+ * (which has room now that "Last updated…" is hidden there). */
 @media (max-width: 639.98px) {
   .toolbox-anchor {
     right: 36px;
-    bottom: 104px;
   }
 }

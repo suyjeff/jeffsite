@@ -65,7 +65,7 @@ const Layout = ({ title, tabTitle, aside, footer = true, below, children }: Prop
               )
             })}
           </nav>
-          <div className="site-footer-updated">{LAST_UPDATED}</div>
+          <div className="site-footer-updated hide-narrow">{LAST_UPDATED}</div>
         </footer>
       ) : null}
     </div>

@@ -12,7 +12,7 @@ export default function ClippingsPage({ set }: { set: ClippingSet }) {
   return (
     <Layout
       title={clippingTitle(set)}
-      aside={LAST_UPDATED}
+      aside={<span className="hide-narrow">{LAST_UPDATED}</span>}
       footer={false}
       below={items.length ? <ClippingCanvas clippings={items} /> : undefined}
     >

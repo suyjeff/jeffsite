@@ -39,14 +39,25 @@ const BAR = { length: BAND + 8, thickness: 8 }
 /** The fill's round start, drawn on its own so the fill itself can end square under the bar (normal). */
 const FILL_CAP = startCapPath(ARC_START, FILL_WIDTH)
 /**
- * The open sweep (a conic mask, CSS degrees: 0° up, clockwise): from a little before the start cap to a little
- * past the end cap.
+ * Opening, the band draws itself out along the arc from its base: an SVG mask stroked along the centre line, its
+ * dash growing, so the leading edge is the band's own round end and notches and thumb show as it reaches them.
+ * The thumb's mask is wider, for normal's overhanging bar.
  */
-const SWEEP_MARGIN = 16
-const SWEEP_FROM = 90 - ARC_START - SWEEP_MARGIN + 360
-const SWEEP_OPEN = ARC_START - ARC_END + SWEEP_MARGIN * 2
+const GROW_WIDTH = BAND + 2
+const GROW_WIDTH_THUMB = BAND + 12
+/**
+ * The glass (liquid glass's blur, an HTML element, so no SVG mask) follows on a conic sweep (CSS degrees: 0° up,
+ * clockwise) with a hard edge that never runs past the band's round leading end: from the start cap's tip, by the
+ * arc plus one cap.
+ */
+const CAP_DEG = ((BAND / 2 / ARC_RADIUS) * 180) / Math.PI
+const SWEEP_FROM = 90 - ARC_START - CAP_DEG + 360
+const SWEEP_CLOSED = CAP_DEG
+const SWEEP_OPEN = ARC_START - ARC_END + CAP_DEG * 2
 const RI = ARC_RADIUS - BAND / 2
 const RO = ARC_RADIUS + BAND / 2
+/** Liquid glass's rim catches the light where the outer edge faces it most (up and to the left), fading off. */
+const RIM_HOT = polar((ARC_START + ARC_END) / 2, RO, CX, CY)
 
 /**
  * The time machine's curved meter: a band on the arc around the toolbox button with one notch per era (in
@@ -111,7 +122,9 @@ export default function Meter({ open }: { open: boolean }) {
           width: BOX.width,
           height: BOX.height,
           '--tb-sweep-from': `${SWEEP_FROM}deg`,
+          '--tb-sweep-closed': `${SWEEP_CLOSED}deg`,
           '--tb-sweep-open': `${SWEEP_OPEN}deg`,
+          '--tb-grow-len': `${TRACK_LENGTH}px`,
         } as React.CSSProperties
       }
     >
@@ -141,65 +154,79 @@ export default function Meter({ open }: { open: boolean }) {
             <stop offset={(RI + 4 + FILL_WIDTH * 0.58) / (RO - 4)} className="tb-stop-fill-deep" />
             <stop offset={1} className="tb-stop-fill-out" />
           </radialGradient>
+          <radialGradient id="tb-meter-rim" gradientUnits="userSpaceOnUse" cx={RIM_HOT.x} cy={RIM_HOT.y} r={ARC_RADIUS}>
+            <stop offset={0} className="tb-stop-rim-hi" />
+            <stop offset={1} className="tb-stop-rim-lo" />
+          </radialGradient>
+          <mask id="tb-meter-grow" maskUnits="userSpaceOnUse" x={0} y={0} width={BOX.width} height={BOX.height}>
+            <path className="tb-meter-grow" d={TRACK} strokeWidth={GROW_WIDTH} />
+          </mask>
+          <mask id="tb-meter-grow-thumb" maskUnits="userSpaceOnUse" x={0} y={0} width={BOX.width} height={BOX.height}>
+            <path className="tb-meter-grow" d={TRACK} strokeWidth={GROW_WIDTH_THUMB} />
+          </mask>
         </defs>
-        <path className="tb-meter-body tb-meter-hit" d={BODY} />
-        <path className="tb-meter-groove" d={TRACK} strokeWidth={FILL_WIDTH} />
-        <path className="tb-meter-fill-cap" d={FILL_CAP} />
-        <path
-          className="tb-meter-fill"
-          d={TRACK}
-          strokeWidth={FILL_WIDTH}
-          strokeDasharray={`${filled} ${TRACK_LENGTH + 40}`}
-        />
-        {/* Sheen: a thin light line just inside the outer edge. */}
-        <path className="tb-meter-sheen" d={arcPath(ARC_START, ARC_END, RO - 3)} />
-        {/* Liquid glass's specular rim, right on the outer edge. */}
-        <path className="tb-meter-rim" d={arcPath(ARC_START, ARC_END, RO - 0.5)} />
-        {NOTCHES.map((p, i) => (
-          <circle key={ERAS[i]} className="tb-meter-notch" cx={p.x} cy={p.y} r={2} data-on={i <= index ? '' : undefined} />
-        ))}
-        {/* Turned around the button to its notch, then turned back around itself so its gloss stays on top. */}
-        <g className="tb-meter-knob-turn" style={{ transform: `rotate(${turn}deg)`, transformOrigin: `${CX}px ${CY}px` }}>
-          {/* Normal's thumb: laid across the band (along the radius), so it turns with the arc and isn't turned back. */}
-          <rect
-            className="tb-meter-bar tb-meter-hit"
-            x={KNOB.x - BAR.length / 2}
-            y={KNOB.y - BAR.thickness / 2}
-            width={BAR.length}
-            height={BAR.thickness}
-            rx={BAR.thickness / 2}
-            transform={`rotate(${-ARC_START} ${KNOB.x} ${KNOB.y})`}
-            aria-hidden="true"
+        <g mask="url(#tb-meter-grow)">
+          <path className="tb-meter-body tb-meter-hit" d={BODY} />
+          <path className="tb-meter-groove" d={TRACK} strokeWidth={FILL_WIDTH} />
+          <path className="tb-meter-fill-cap" d={FILL_CAP} />
+          <path
+            className="tb-meter-fill"
+            d={TRACK}
+            strokeWidth={FILL_WIDTH}
+            strokeDasharray={`${filled} ${TRACK_LENGTH + 40}`}
           />
-          {/* Its keyboard focus ring, clear of the bar. */}
-          <rect
-            className="tb-meter-bar-ring"
-            x={KNOB.x - BAR.length / 2 - 3}
-            y={KNOB.y - BAR.thickness / 2 - 3}
-            width={BAR.length + 6}
-            height={BAR.thickness + 6}
-            rx={BAR.thickness / 2 + 3}
-            transform={`rotate(${-ARC_START} ${KNOB.x} ${KNOB.y})`}
-            aria-hidden="true"
-          />
-          <g className="tb-meter-knob-turn" style={{ transform: `rotate(${-turn}deg)`, transformOrigin: `${KNOB.x}px ${KNOB.y}px` }}>
-          <circle
-            ref={knobRef}
-            className="tb-meter-knob tb-meter-hit"
-            cx={KNOB.x}
-            cy={KNOB.y}
-            r={BAND / 2 - 3}
-            role="slider"
-            tabIndex={open ? 0 : -1}
-            aria-label="Time machine"
-            aria-orientation="vertical"
-            aria-valuemin={0}
-            aria-valuemax={ERAS.length - 1}
-            aria-valuenow={index}
-            aria-valuetext={ERA_NAMES[era]}
-            onKeyDown={onKey}
-          />
-          <circle className="tb-meter-knob-gloss" cx={KNOB.x} cy={KNOB.y - 3.5} r={BAND / 2 - 8} />
+          {/* Sheen: a thin light line just inside the outer edge. */}
+          <path className="tb-meter-sheen" d={arcPath(ARC_START, ARC_END, RO - 3)} />
+          {/* Liquid glass's specular rim, right on the outer edge. */}
+          <path className="tb-meter-rim" d={arcPath(ARC_START, ARC_END, RO - 0.5)} />
+          {NOTCHES.map((p, i) => (
+            <circle key={ERAS[i]} className="tb-meter-notch" cx={p.x} cy={p.y} r={2} data-on={i <= index ? '' : undefined} />
+          ))}
+        </g>
+        <g mask="url(#tb-meter-grow-thumb)">
+          {/* Turned around the button to its notch, then turned back around itself so its gloss stays on top. */}
+          <g className="tb-meter-knob-turn" style={{ transform: `rotate(${turn}deg)`, transformOrigin: `${CX}px ${CY}px` }}>
+            {/* Normal's thumb: laid across the band (along the radius), so it turns with the arc and isn't turned back. */}
+            <rect
+              className="tb-meter-bar tb-meter-hit"
+              x={KNOB.x - BAR.length / 2}
+              y={KNOB.y - BAR.thickness / 2}
+              width={BAR.length}
+              height={BAR.thickness}
+              rx={BAR.thickness / 2}
+              transform={`rotate(${-ARC_START} ${KNOB.x} ${KNOB.y})`}
+              aria-hidden="true"
+            />
+            {/* Its keyboard focus ring, clear of the bar. */}
+            <rect
+              className="tb-meter-bar-ring"
+              x={KNOB.x - BAR.length / 2 - 3}
+              y={KNOB.y - BAR.thickness / 2 - 3}
+              width={BAR.length + 6}
+              height={BAR.thickness + 6}
+              rx={BAR.thickness / 2 + 3}
+              transform={`rotate(${-ARC_START} ${KNOB.x} ${KNOB.y})`}
+              aria-hidden="true"
+            />
+            <g className="tb-meter-knob-turn" style={{ transform: `rotate(${-turn}deg)`, transformOrigin: `${KNOB.x}px ${KNOB.y}px` }}>
+            <circle
+              ref={knobRef}
+              className="tb-meter-knob tb-meter-hit"
+              cx={KNOB.x}
+              cy={KNOB.y}
+              r={BAND / 2 - 3}
+              role="slider"
+              tabIndex={open ? 0 : -1}
+              aria-label="Time machine"
+              aria-orientation="vertical"
+              aria-valuemin={0}
+              aria-valuemax={ERAS.length - 1}
+              aria-valuenow={index}
+              aria-valuetext={ERA_NAMES[era]}
+              onKeyDown={onKey}
+            />
+            <circle className="tb-meter-knob-gloss" cx={KNOB.x} cy={KNOB.y - 3.5} r={BAND / 2 - 8} />
+            </g>
           </g>
         </g>
       </svg>

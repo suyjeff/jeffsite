@@ -112,6 +112,33 @@
   --tb-icon-size: 20px;
 }
 
+/* The button's two glyphs share one cell and cross-fade (better-motion's icon swap, quickened): the tools, or the
+ * X while a panel is open. The X's 20/solid paths only fill the middle half of their box, so it's drawn in a 24px
+ * box (a 12px cross, 1.8px strokes) to sit optically level with the full-bleed wrench. The fade is on this wrapper
+ * so the skins keep their own filters (drop shadows) on the icon. */
+.tb-button-glyph {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  scale: 0.25;
+  filter: blur(4px);
+  transition:
+    opacity 150ms var(--tb-settle),
+    scale 150ms var(--tb-settle),
+    filter 150ms var(--tb-settle);
+}
+
+.tb-button-glyph[data-shown] {
+  opacity: 1;
+  scale: 1;
+  filter: blur(0);
+}
+
+.tb-button-glyph-x .tb-button-icon {
+  --tb-icon-size: 24px;
+}
+
 /* Unlocked just now: up from half size at its midpoint, faded in quickly, with a little spring. Never from
  * scale(0): nothing appears from nothing. */
 .tb[data-spring] .tb-button {
@@ -254,14 +281,24 @@
   transform: none;
 }
 
-/* ---- The time machine's meter: grows along the arc from its base (y2k) to its top. */
+/* ---- The time machine's meter: draws itself out along the arc from its base (y2k) to its top.
+ *
+ * Opening (--tb-grow-ms on --tb-grow-ease: leaves fast, lands soft): the mask's dash runs out along the
+ * centre line, so the band's round end leads and the notches and thumb appear as it passes them; the glass's
+ * sweep keeps pace behind that end. A quick fade takes the edge off the first frame. Closing runs it back down
+ * to its base, faster, fading as it goes. Both are transitions, so a click mid-way just turns it round. */
 
 .tb-meter {
+  --tb-grow-ms: 340ms;
+  --tb-shrink-ms: 160ms;
+  /* Ease-out cubic: leaves fast but keeps travelling, so the draw reads all the way along (--tb-ease is 80% done
+     by a quarter of the way, which made it a flash). */
+  --tb-grow-ease: cubic-bezier(0.215, 0.61, 0.355, 1);
   position: absolute;
   pointer-events: none;
   visibility: hidden;
   z-index: 1;
-  transition: visibility 0s linear var(--tb-close-ms);
+  transition: visibility 0s linear var(--tb-shrink-ms);
 }
 
 .tb-meter[data-open] {
@@ -274,20 +311,50 @@
   position: absolute;
   inset: 0;
   overflow: visible;
-  /* A sweep revealing the band clockwise from just before its first stop (CSS conic 0° is up). */
-  -webkit-mask: conic-gradient(from var(--tb-sweep-from) at 120px 120px, #000 var(--tb-sweep), transparent calc(var(--tb-sweep) + 10deg));
-  mask: conic-gradient(from var(--tb-sweep-from) at 120px 120px, #000 var(--tb-sweep), transparent calc(var(--tb-sweep) + 10deg));
   opacity: 0;
-  transition:
-    --tb-sweep var(--tb-close-ms) var(--tb-ease),
-    opacity var(--tb-close-ms) linear;
+  transition: opacity var(--tb-shrink-ms) var(--tb-close-ease);
 }
 
-.tb-meter[data-open] .tb-meter-glass,
-.tb-meter[data-open] .tb-meter-svg {
-  --tb-sweep: var(--tb-sweep-open);
+.tb-meter[data-open] :is(.tb-meter-glass, .tb-meter-svg) {
   opacity: 1;
-  transition-duration: 240ms, 120ms;
+  transition: opacity 80ms linear;
+}
+
+.tb-meter-grow {
+  fill: none;
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-dasharray: var(--tb-grow-len) calc(var(--tb-grow-len) * 2);
+  stroke-dashoffset: var(--tb-grow-len);
+  transition:
+    stroke-dashoffset var(--tb-shrink-ms) var(--tb-close-ease),
+    stroke-width 0s;
+}
+
+.tb-meter[data-open] .tb-meter-grow {
+  stroke-dashoffset: 0;
+  /* Once it's out, the mask opens right up so drop shadows (liquid glass) aren't cut to the band. */
+  stroke-width: 200px;
+  transition:
+    stroke-dashoffset var(--tb-grow-ms) var(--tb-grow-ease),
+    stroke-width 0s linear var(--tb-grow-ms);
+}
+
+/* The glass: a hard-edged conic sweep (CSS conic 0° is up) in step with the dash. */
+.tb-meter-glass {
+  --tb-sweep: var(--tb-sweep-closed);
+  -webkit-mask: conic-gradient(from var(--tb-sweep-from) at 120px 120px, #000 var(--tb-sweep), transparent 0);
+  mask: conic-gradient(from var(--tb-sweep-from) at 120px 120px, #000 var(--tb-sweep), transparent 0);
+  transition:
+    --tb-sweep var(--tb-shrink-ms) var(--tb-close-ease),
+    opacity var(--tb-shrink-ms) var(--tb-close-ease);
+}
+
+.tb-meter[data-open] .tb-meter-glass {
+  --tb-sweep: var(--tb-sweep-open);
+  transition:
+    --tb-sweep var(--tb-grow-ms) var(--tb-grow-ease),
+    opacity 80ms linear;
 }
 
 .tb-meter-svg * {
@@ -419,9 +486,20 @@
   .tb-item:active .tb-icon {
     transform: none;
   }
+  .tb-button-glyph {
+    scale: none;
+    filter: none;
+  }
+  /* The meter only fades: drawn out in full from the start. */
   .tb-meter-glass,
-  .tb-meter-svg {
+  .tb-meter[data-open] .tb-meter-glass {
     --tb-sweep: var(--tb-sweep-open);
+  }
+  .tb-meter-grow,
+  .tb-meter[data-open] .tb-meter-grow {
+    stroke-dashoffset: 0;
+    stroke-width: 200px;
+    transition: none;
   }
   .tb-meter-knob-turn,
   .tb-meter-fill {

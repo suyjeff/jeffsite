@@ -10,6 +10,7 @@ import Swatches from './Swatches'
  *
  *   hover the button     the pill shows while the pointer stays on the toolbox
  *   click the button     the pill stays (pinned) until the button is clicked again, something outside is, or Escape
+ *   with a panel open    the button is an X: it, a press outside, or Escape goes back to the pinned pill
  *   time machine         swaps the pill for the curved era meter
  *   sound                flips sound on and off
  *   widgets              disabled for now
@@ -34,11 +35,20 @@ export default function Toolbox({ springIn }: { springIn: boolean }) {
     setPanel(null)
   }, [])
 
-  // Open: a press anywhere else lets it all go; Escape backs out one level (panel → pill → closed).
+  /** Out of the meter or orbs and back to the pinned pill (the X, a press outside, Escape). */
+  const backToPill = useCallback(() => {
+    setPanel(null)
+    setPinned(true)
+  }, [])
+
+  // Open: a press anywhere else backs out (panel → pill) or lets it all go; Escape backs out one level
+  // (panel → pill → closed).
   useEffect(() => {
     if (!open) return
     const onDown = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) closeAll()
+      if (rootRef.current?.contains(e.target as Node)) return
+      if (panel) backToPill()
+      else closeAll()
     }
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
@@ -46,8 +56,7 @@ export default function Toolbox({ springIn }: { springIn: boolean }) {
       const hadFocus = !!root?.contains(document.activeElement)
       if (panel) {
         const from = panel
-        setPanel(null)
-        setPinned(true)
+        backToPill()
         if (hadFocus) requestAnimationFrame(() => root?.querySelector<HTMLElement>(`[data-tool="${from}"]`)?.focus())
       } else {
         closeAll()
@@ -60,7 +69,7 @@ export default function Toolbox({ springIn }: { springIn: boolean }) {
       document.removeEventListener('pointerdown', onDown)
       document.removeEventListener('keydown', onKey)
     }
-  }, [open, panel, closeAll])
+  }, [open, panel, closeAll, backToPill])
 
   const onEnter = (e: React.PointerEvent) => {
     if (e.pointerType === 'mouse') setHover(true)
@@ -71,7 +80,8 @@ export default function Toolbox({ springIn }: { springIn: boolean }) {
 
   const holding = pinned || panel !== null
   const onButton = () => {
-    if (holding) closeAll()
+    if (panel) backToPill()
+    else if (holding) closeAll()
     else setPinned(true)
   }
 
@@ -167,7 +177,7 @@ export default function Toolbox({ springIn }: { springIn: boolean }) {
       <button
         type="button"
         className="tb-button"
-        aria-label="Toolbox"
+        aria-label={panel ? 'Close' : 'Toolbox'}
         aria-expanded={open}
         aria-controls="toolbox-tools"
         data-sound="toggle"
@@ -175,7 +185,13 @@ export default function Toolbox({ springIn }: { springIn: boolean }) {
         onClick={onButton}
       >
         <span className="tb-button-face" aria-hidden="true" />
-        <ToolboxIcon name="tools" className="tb-button-icon" />
+        {/* Both glyphs stay mounted and cross-fade: the tools, or the X while a panel is open. */}
+        <span className="tb-button-glyph" data-shown={panel ? undefined : ''}>
+          <ToolboxIcon name="tools" className="tb-button-icon" />
+        </span>
+        <span className="tb-button-glyph tb-button-glyph-x" data-shown={panel ? '' : undefined}>
+          <ToolboxIcon name="x" className="tb-button-icon" />
+        </span>
       </button>
     </div>
   )
