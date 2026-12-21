@@ -21,8 +21,8 @@
   --hashnav-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   position: absolute;
-  /* Left edge 33px outside the column, centred on the 19px title line. */
-  left: -33px;
+  /* Left edge 38px outside the column, centred on the 19px title line. */
+  left: -38px;
   top: -3px;
   width: var(--hashnav-size);
   height: var(--hashnav-size);

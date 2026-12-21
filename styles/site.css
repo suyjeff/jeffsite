@@ -9,7 +9,7 @@ html {
 
 .site {
   --column: 544px;
-  /* Room on the left for the hash nav, which hangs 33px outside the column. */
+  /* Room on the left for the hash nav, which hangs 38px outside the column. */
   --pad-left: 48px;
   --pad-right: 20px;
   --pad-top: 72px;
