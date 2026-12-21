@@ -3,33 +3,44 @@
  * (components/clippings/). Positions come from lib/clippings/layout.ts.
  */
 
-/* ---- The canvas: the rest of the screen under the description, full-bleed. The page itself doesn't scroll. */
-
-.site:has(.clip-canvas) {
-  height: 100vh;
-  height: 100dvh;
-}
+/* ---- The canvas, full-bleed under the description. While the set fits one frame it sits still, as tall as its
+ * pictures (--clip-height, from ClippingCanvas), and the page scrolls as usual. Once the set outgrows the frame
+ * ([data-pan]) it takes the rest of the screen, the page itself doesn't scroll, and the pictures are panned. */
 
 .site:has(.clip-canvas) .site-below {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
-  /* The canvas takes what's left of the screen. Only a phone so short that the intro nearly fills it keeps this
-     floor and lets the page scroll instead (the canvas then hands vertical wheel and touch to the page). */
-  min-height: 160px;
   /* The canvas's clip edge sits 16px under the description; its pictures begin 40px under it. */
   margin-top: 16px;
 }
 
+.site:has(.clip-canvas[data-pan]) {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.site:has(.clip-canvas[data-pan]) .site-below {
+  /* The canvas takes what's left of the screen. Only a phone so short that the intro nearly fills it keeps this
+     floor and lets the page scroll instead (the canvas then hands vertical wheel and touch to the page). */
+  min-height: 160px;
+}
+
 .clip-canvas {
   position: relative;
-  flex: 1 1 auto;
+  flex: none;
+  height: var(--clip-height);
   overflow: hidden;
-  cursor: grab;
-  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+
+.clip-canvas[data-pan] {
+  flex: 1 1 auto;
+  height: auto;
+  cursor: grab;
+  touch-action: none;
 }
 
 /* The page itself scrolls (a very short screen): vertical touch scrolls it, sideways still pans. */
@@ -64,6 +75,10 @@
   /* The dominant colour and a 16px blur hold the spot until the picture arrives. */
   background-size: cover;
   background-position: center;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
   cursor: pointer;
 }
 
@@ -91,6 +106,41 @@
 .clip-tile[data-lifted] {
   /* Not visibility: it stays clickable, so a click on it mid-close sends the picture back up. */
   opacity: 0;
+}
+
+/* ---- Phone-narrow screens: a single column of pictures, the column's width, in the page's own scroll. Each tile
+ * holds its picture's shape before it loads, and a tap still opens the focus view. Nothing pans. */
+
+@media (max-width: 639.98px) {
+  .site:has(.clip-canvas) .site-below {
+    margin-inline: 0;
+    margin-top: 24px;
+    padding-bottom: 96px;
+  }
+
+  .clip-canvas {
+    height: auto;
+    overflow: visible;
+  }
+
+  .clip-plane {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: auto;
+    height: auto;
+    will-change: auto;
+  }
+
+  .clip-tile {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    height: auto;
+    aspect-ratio: var(--aspect);
+  }
 }
 
 /* ---- Focus view. ClippingFocus animates the shade, picture and text; these are their resting states. */

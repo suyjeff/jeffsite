@@ -170,6 +170,51 @@
   transition-delay: calc(var(--i) * 18ms);
 }
 
+/*
+ * Phone-narrow screens: the nav sits on its own line above the title (styles/site.css keeps the room), its "#"
+ * lined up with the column's text, and it extends sideways: the same items, pitch and padding, along x.
+ */
+@media (max-width: 639.98px) {
+  .hashnav {
+    --hashnav-open-width: calc(4 * var(--hashnav-step) + 2 * var(--hashnav-pad));
+    /* The glyph's left edge on the column's (the square is 34px, the glyph 18px, centred). */
+    left: calc((var(--hashnav-icon-size) - var(--hashnav-size)) / 2);
+    top: 0;
+  }
+
+  .hashnav[data-open] {
+    width: var(--hashnav-open-width);
+    height: var(--hashnav-size);
+  }
+
+  .hashnav-surface {
+    inset: 0 auto 0 0;
+    width: var(--hashnav-size);
+    height: auto;
+    transition-property: width;
+  }
+
+  .hashnav[data-open] .hashnav-surface {
+    width: var(--hashnav-open-width);
+    height: auto;
+  }
+
+  .hashnav-menu {
+    top: 0;
+    left: calc(var(--hashnav-pad) + var(--hashnav-step));
+    display: flex;
+  }
+
+  .hashnav-menu .hashnav-item {
+    width: var(--hashnav-step);
+    height: var(--hashnav-size);
+  }
+
+  .hashnav-menu > li {
+    transform: translateX(-6px);
+  }
+}
+
 /* Reduced motion: no travel, just a fade. */
 @media (prefers-reduced-motion: reduce) {
   .hashnav-surface {

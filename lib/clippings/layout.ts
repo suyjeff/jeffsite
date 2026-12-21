@@ -128,6 +128,25 @@ export function clampPan(
   return { x: within(pan.x, a, b), y: within(pan.y, c, d) }
 }
 
+/**
+ * Whether a laid-out set fits one frame, so the canvas can sit still instead of panning: the cluster is no wider
+ * than the canvas and no taller than the screen (the page scrolls for the rest). `box` is the cluster's bounds,
+ * `view` the canvas's width and the window's height.
+ */
+export function fitsFrame(box: ReturnType<typeof bounds>, view: { width: number; height: number }): boolean {
+  return box.maxX - box.minX <= view.width && box.maxY - box.minY <= view.height
+}
+
+/**
+ * Where a cluster that fits sits across the canvas: where it was laid out (x 0), nudged in just enough to keep
+ * `pad` from either edge, or less when the room is tighter than that. `width` is the canvas's.
+ */
+export function restingX(box: ReturnType<typeof bounds>, width: number, pad = 40): number {
+  const half = width / 2
+  const p = Math.max(0, Math.min(pad, (width - (box.maxX - box.minX)) / 2))
+  return Math.min(Math.max(0, -half + p - box.minX), half - p - box.maxX)
+}
+
 /** "Sunday, December 20th, 2026" from "2026-12-20", read as a calendar date (no time zone shift). */
 export function formatAdded(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)

@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { FAN_MAX, GAP, MAX_HEIGHT, bounds, clampPan, fanSize, formatAdded, packClippings, tileSize, type Rect } from '../layout'
+import {
+  FAN_MAX,
+  GAP,
+  MAX_HEIGHT,
+  bounds,
+  clampPan,
+  fanSize,
+  fitsFrame,
+  formatAdded,
+  packClippings,
+  restingX,
+  tileSize,
+  type Rect,
+} from '../layout'
 
 const sizes = [
   { width: 640, height: 492 },
@@ -92,6 +105,47 @@ describe('clampPan', () => {
     expect(clampPan({ x: -200, y: 100 }, small, view)).toEqual({ x: -200, y: 100 })
     expect(clampPan({ x: 5000, y: 5000 }, small, view)).toEqual({ x: 500 - 40 - 308, y: 600 - 40 - 300 })
     expect(clampPan({ x: -5000, y: -5000 }, small, view)).toEqual({ x: -500 + 40 - 8, y: 0 })
+  })
+})
+
+describe('fitsFrame', () => {
+  const five = bounds(packClippings(sizes.slice(0, 5)))
+
+  it('fits five pictures on a laptop screen', () => {
+    expect(fitsFrame(five, { width: 1200, height: 800 })).toBe(true)
+  })
+
+  it('stops fitting once the set is wider than the canvas or taller than the screen', () => {
+    const w = five.maxX - five.minX
+    const h = five.maxY - five.minY
+    expect(fitsFrame(five, { width: w, height: h })).toBe(true)
+    expect(fitsFrame(five, { width: w - 1, height: h })).toBe(false)
+    expect(fitsFrame(five, { width: w, height: h - 1 })).toBe(false)
+  })
+
+  it('outgrows the frame as the set grows', () => {
+    expect(fitsFrame(bounds(packClippings(sizes)), { width: 1200, height: 800 })).toBe(false)
+  })
+
+  it('fits an empty set', () => {
+    expect(fitsFrame(bounds([]), { width: 0, height: 0 })).toBe(true)
+  })
+})
+
+describe('restingX', () => {
+  it('leaves a cluster where it was laid out when it already clears the edges', () => {
+    expect(restingX(bounds([{ x: 8, y: 0, w: 300, h: 300 }]), 1000)).toBe(0)
+  })
+
+  it('nudges a cluster that hangs off one edge back in, 40px from it', () => {
+    const box = bounds([{ x: -300, y: 0, w: 900, h: 300 }])
+    expect(restingX(box, 1000)).toBe(500 - 40 - 600)
+    expect(restingX(bounds([{ x: -900, y: 0, w: 600, h: 300 }]), 1000)).toBe(-500 + 40 + 900)
+  })
+
+  it('splits the room evenly when there is less than 40px either side', () => {
+    const box = bounds([{ x: 0, y: 0, w: 960, h: 300 }])
+    expect(restingX(box, 980)).toBe(490 - 10 - 960)
   })
 })
 

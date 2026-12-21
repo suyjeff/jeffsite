@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Clipping } from '../../lib/clippings'
-import { bounds, clampPan, packClippings, tileSize } from '../../lib/clippings/layout'
+import { bounds, clampPan, fitsFrame, packClippings, restingX, tileSize } from '../../lib/clippings/layout'
 import ClippingMedia from './ClippingMedia'
 import ClippingFocus from './ClippingFocus'
 
@@ -11,13 +11,20 @@ const FOCUS_PAD = 40
 const LINE = 16
 /** The plane's top sits this far into the canvas (styles/clippings.css), so pictures begin 40px under the text. */
 const PLANE_TOP = 24
+/** Room under the last picture when the canvas sits still and the page scrolls. */
+const STILL_BOTTOM = 40
+/** Phone-narrow screens (styles/site.css) get a single column of pictures in the page's own scroll. */
+const NARROW = '(max-width: 639.98px)'
 
 type Pan = { x: number; y: number }
 
 /**
- * A clipping page's canvas: the pictures at fixed spots (lib/clippings/layout), on a plane the visitor pans by
- * grabbing it, with a trackpad or wheel, or by tabbing to a picture. Clicking a picture opens it (ClippingFocus).
- * Panning writes the plane's transform directly, so a drag never re-renders React.
+ * A clipping page's canvas: the pictures at fixed spots (lib/clippings/layout). While the set fits one frame
+ * (fitsFrame) the canvas sits still, as tall as its pictures, and the page scrolls as usual. Once it outgrows the
+ * frame, the canvas fills the rest of the screen and the visitor pans the plane by grabbing it, with a trackpad or
+ * wheel, or by tabbing to a picture. Either way, clicking a picture opens it (ClippingFocus).
+ * Panning writes the plane's transform directly, so a drag never re-renders React. On a phone-narrow screen the
+ * pictures are a single column instead (styles/clippings.css), and nothing pans.
  */
 export default function ClippingCanvas({ clippings }: { clippings: Clipping[] }) {
   const rects = useMemo(() => packClippings(clippings.map((c) => tileSize(c))), [clippings])
@@ -30,33 +37,74 @@ export default function ClippingCanvas({ clippings }: { clippings: Clipping[] })
   const tileRefs = useRef<(HTMLButtonElement | null)[]>([])
   const pan = useRef<Pan>({ x: 0, y: 0 })
   const [focused, setFocused] = useState<{ index: number; closing: boolean } | null>(null)
+  // Still until measured: most screens fit a small set, so the first paint rarely changes.
+  const [panning, setPanning] = useState(false)
 
   const viewSize = () => {
     const v = viewRef.current!
     return { width: v.clientWidth, height: v.clientHeight }
   }
 
+  const place = (p: Pan | null, glide = false) => {
+    const plane = planeRef.current!
+    pan.current = p ?? { x: 0, y: 0 }
+    plane.classList.toggle('is-gliding', glide)
+    plane.style.transform = p ? `translate3d(${p.x}px, ${p.y}px, 0)` : ''
+  }
+
   const setPan = useCallback(
     (next: Pan, glide = false) => {
-      const plane = planeRef.current
-      if (!plane || !viewRef.current) return
-      pan.current = clampPan(next, box, viewSize())
-      plane.classList.toggle('is-gliding', glide)
-      plane.style.transform = `translate3d(${pan.current.x}px, ${pan.current.y}px, 0)`
+      if (!planeRef.current || !viewRef.current) return
+      place(clampPan(next, box, viewSize()), glide)
     },
     [box],
   )
 
-  // Keep the pan valid as the window resizes.
+  // Pan only when the set outgrows one frame; re-checked as the window resizes. A set that fits sits where it was
+  // laid out, nudged in from the canvas's edges if it would touch them. The single column never pans.
+  useLayoutEffect(() => {
+    const narrow = matchMedia(NARROW)
+    const sync = () => {
+      if (narrow.matches) {
+        setPanning(false)
+        place(null)
+        return
+      }
+      const width = viewRef.current!.clientWidth
+      const fits = fitsFrame(box, { width, height: window.innerHeight })
+      setPanning(!fits)
+      if (fits) place({ x: restingX(box, width), y: 0 })
+    }
+    sync()
+    window.addEventListener('resize', sync)
+    return () => window.removeEventListener('resize', sync)
+  }, [box])
+
+  // Panning: keep the pan valid, now that the canvas fills the screen and as the window resizes.
   useEffect(() => {
+    if (!panning) return
+    setPan(pan.current)
     const onResize = () => setPan(pan.current)
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
-  }, [setPan])
+  }, [panning, setPan])
+
+  // Focus moving to a picture can scroll this clipped box natively; the pan (or, sitting still, the page) does that
+  // job instead.
+  useEffect(() => {
+    const view = viewRef.current!
+    const onScroll = () => {
+      view.scrollTop = 0
+      view.scrollLeft = 0
+    }
+    view.addEventListener('scroll', onScroll)
+    return () => view.removeEventListener('scroll', onScroll)
+  }, [])
 
   // Grab to pan. Only once the pointer has moved does the canvas capture it, so a plain click still opens a
   // picture; after a pan, the click lands on the canvas itself (captured), which is silent and opens nothing.
   useEffect(() => {
+    if (!panning) return
     const view = viewRef.current!
     let drag: { id: number; x: number; y: number; from: Pan; moved: boolean } | null = null
     let frame = 0
@@ -111,17 +159,14 @@ export default function ClippingCanvas({ clippings }: { clippings: Clipping[] })
     }
     syncPageScroll()
     window.addEventListener('resize', syncPageScroll)
+    // The page's load-in (styles/site.css) holds blocks 6px low, which overflows the page until it lands.
+    document.addEventListener('animationend', syncPageScroll)
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey) return // pinch zoom stays the browser's
       if (view.hasAttribute('data-page-scrolls')) return
       e.preventDefault()
       const unit = e.deltaMode === 1 ? LINE : e.deltaMode === 2 ? view.clientHeight : 1
       setPan({ x: pan.current.x - e.deltaX * unit, y: pan.current.y - e.deltaY * unit })
-    }
-    // Focus moving to a picture can scroll this clipped box natively; the pan does that job instead.
-    const onScroll = () => {
-      view.scrollTop = 0
-      view.scrollLeft = 0
     }
 
     view.addEventListener('pointerdown', onDown)
@@ -130,11 +175,11 @@ export default function ClippingCanvas({ clippings }: { clippings: Clipping[] })
     view.addEventListener('pointercancel', onUp)
     view.addEventListener('click', onClick, true)
     view.addEventListener('wheel', onWheel, { passive: false })
-    view.addEventListener('scroll', onScroll)
     window.addEventListener('pointerup', onUp)
     window.addEventListener('pointercancel', onUp)
     return () => {
       window.removeEventListener('resize', syncPageScroll)
+      document.removeEventListener('animationend', syncPageScroll)
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', onUp)
       cancelAnimationFrame(frame)
@@ -144,12 +189,14 @@ export default function ClippingCanvas({ clippings }: { clippings: Clipping[] })
       view.removeEventListener('pointercancel', onUp)
       view.removeEventListener('click', onClick, true)
       view.removeEventListener('wheel', onWheel)
-      view.removeEventListener('scroll', onScroll)
+      view.removeAttribute('data-page-scrolls')
+      view.classList.remove('is-grabbing')
     }
-  }, [setPan])
+  }, [panning, setPan])
 
   /** Pan just enough to bring a keyboard-focused picture fully into view. */
   const reveal = (i: number) => {
+    if (!panning) return
     const r = rects[i]
     const { width, height } = viewSize()
     const p = { ...pan.current }
@@ -180,7 +227,13 @@ export default function ClippingCanvas({ clippings }: { clippings: Clipping[] })
   }, [focused])
 
   return (
-    <div ref={viewRef} className="clip-canvas" data-sound="none">
+    <div
+      ref={viewRef}
+      className="clip-canvas"
+      data-sound="none"
+      data-pan={panning ? '' : undefined}
+      style={{ ['--clip-height' as string]: `${box.maxY + STILL_BOTTOM}px` }}
+    >
       <div ref={planeRef} className="clip-plane">
         {clippings.map((c, i) => {
           const r = rects[i]
@@ -195,12 +248,22 @@ export default function ClippingCanvas({ clippings }: { clippings: Clipping[] })
               aria-label={c.alt}
               data-sound="attention"
               data-lifted={focused?.index === i ? '' : undefined}
-              style={{ left: r.x, top: r.y, width: r.w, height: r.h, backgroundColor: c.color, backgroundImage: `url(${c.lqip})` }}
+              style={
+                {
+                  '--x': `${r.x}px`,
+                  '--y': `${r.y}px`,
+                  '--w': `${r.w}px`,
+                  '--h': `${r.h}px`,
+                  '--aspect': `${c.width} / ${c.height}`,
+                  backgroundColor: c.color,
+                  backgroundImage: `url(${c.lqip})`,
+                } as React.CSSProperties
+              }
               // Clicking the same picture while it's closing sends it back up; any other opens fresh.
               onClick={() => setFocused({ index: i, closing: false })}
               onFocus={(e) => e.currentTarget.matches(':focus-visible') && reveal(i)}
             >
-              <ClippingMedia clipping={c} width={r.w} />
+              <ClippingMedia clipping={c} width={r.w} sizes={`${NARROW} calc(100vw - 40px), ${r.w}px`} />
             </button>
           )
         })}
