@@ -14,6 +14,7 @@ export default function ClippingMedia({
   width,
   eager,
   still,
+  sizes,
   className = 'clip-media',
 }: {
   clipping: Clipping
@@ -22,6 +23,8 @@ export default function ClippingMedia({
   eager?: boolean
   /** Always the still, even for an animation (the fan-out on /thoughts). */
   still?: boolean
+  /** The img's sizes, when its width changes with the screen (`width` by default). */
+  sizes?: string
   className?: string
 }) {
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -62,7 +65,7 @@ export default function ClippingMedia({
     <img
       className={className}
       srcSet={srcSet(variants)}
-      sizes={`${width}px`}
+      sizes={sizes ?? `${width}px`}
       src={variants[0].src}
       alt=""
       width={width}

@@ -13,6 +13,8 @@ const LINE = 16
 const PLANE_TOP = 24
 /** Room under the last picture when the canvas sits still and the page scrolls. */
 const STILL_BOTTOM = 40
+/** Phone-narrow screens (styles/site.css) get a single column of pictures in the page's own scroll. */
+const NARROW = '(max-width: 639.98px)'
 
 type Pan = { x: number; y: number }
 
@@ -21,7 +23,8 @@ type Pan = { x: number; y: number }
  * (fitsFrame) the canvas sits still, as tall as its pictures, and the page scrolls as usual. Once it outgrows the
  * frame, the canvas fills the rest of the screen and the visitor pans the plane by grabbing it, with a trackpad or
  * wheel, or by tabbing to a picture. Either way, clicking a picture opens it (ClippingFocus).
- * Panning writes the plane's transform directly, so a drag never re-renders React.
+ * Panning writes the plane's transform directly, so a drag never re-renders React. On a phone-narrow screen the
+ * pictures are a single column instead (styles/clippings.css), and nothing pans.
  */
 export default function ClippingCanvas({ clippings }: { clippings: Clipping[] }) {
   const rects = useMemo(() => packClippings(clippings.map((c) => tileSize(c))), [clippings])
@@ -42,11 +45,11 @@ export default function ClippingCanvas({ clippings }: { clippings: Clipping[] })
     return { width: v.clientWidth, height: v.clientHeight }
   }
 
-  const place = (p: Pan, glide = false) => {
+  const place = (p: Pan | null, glide = false) => {
     const plane = planeRef.current!
-    pan.current = p
+    pan.current = p ?? { x: 0, y: 0 }
     plane.classList.toggle('is-gliding', glide)
-    plane.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`
+    plane.style.transform = p ? `translate3d(${p.x}px, ${p.y}px, 0)` : ''
   }
 
   const setPan = useCallback(
@@ -58,9 +61,15 @@ export default function ClippingCanvas({ clippings }: { clippings: Clipping[] })
   )
 
   // Pan only when the set outgrows one frame; re-checked as the window resizes. A set that fits sits where it was
-  // laid out, nudged in from the canvas's edges if it would touch them.
+  // laid out, nudged in from the canvas's edges if it would touch them. The single column never pans.
   useLayoutEffect(() => {
+    const narrow = matchMedia(NARROW)
     const sync = () => {
+      if (narrow.matches) {
+        setPanning(false)
+        place(null)
+        return
+      }
       const width = viewRef.current!.clientWidth
       const fits = fitsFrame(box, { width, height: window.innerHeight })
       setPanning(!fits)
@@ -239,12 +248,22 @@ export default function ClippingCanvas({ clippings }: { clippings: Clipping[] })
               aria-label={c.alt}
               data-sound="attention"
               data-lifted={focused?.index === i ? '' : undefined}
-              style={{ left: r.x, top: r.y, width: r.w, height: r.h, backgroundColor: c.color, backgroundImage: `url(${c.lqip})` }}
+              style={
+                {
+                  '--x': `${r.x}px`,
+                  '--y': `${r.y}px`,
+                  '--w': `${r.w}px`,
+                  '--h': `${r.h}px`,
+                  '--aspect': `${c.width} / ${c.height}`,
+                  backgroundColor: c.color,
+                  backgroundImage: `url(${c.lqip})`,
+                } as React.CSSProperties
+              }
               // Clicking the same picture while it's closing sends it back up; any other opens fresh.
               onClick={() => setFocused({ index: i, closing: false })}
               onFocus={(e) => e.currentTarget.matches(':focus-visible') && reveal(i)}
             >
-              <ClippingMedia clipping={c} width={r.w} />
+              <ClippingMedia clipping={c} width={r.w} sizes={`${NARROW} calc(100vw - 40px), ${r.w}px`} />
             </button>
           )
         })}

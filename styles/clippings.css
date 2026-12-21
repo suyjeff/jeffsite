@@ -75,6 +75,10 @@
   /* The dominant colour and a 16px blur hold the spot until the picture arrives. */
   background-size: cover;
   background-position: center;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
   cursor: pointer;
 }
 
@@ -102,6 +106,41 @@
 .clip-tile[data-lifted] {
   /* Not visibility: it stays clickable, so a click on it mid-close sends the picture back up. */
   opacity: 0;
+}
+
+/* ---- Phone-narrow screens: a single column of pictures, the column's width, in the page's own scroll. Each tile
+ * holds its picture's shape before it loads, and a tap still opens the focus view. Nothing pans. */
+
+@media (max-width: 639.98px) {
+  .site:has(.clip-canvas) .site-below {
+    margin-inline: 0;
+    margin-top: 24px;
+    padding-bottom: 96px;
+  }
+
+  .clip-canvas {
+    height: auto;
+    overflow: visible;
+  }
+
+  .clip-plane {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: auto;
+    height: auto;
+    will-change: auto;
+  }
+
+  .clip-tile {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    height: auto;
+    aspect-ratio: var(--aspect);
+  }
 }
 
 /* ---- Focus view. ClippingFocus animates the shade, picture and text; these are their resting states. */
