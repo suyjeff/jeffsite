@@ -71,12 +71,14 @@
 [data-era='y2k'] .hashnav-surface {
   border: 1px solid var(--y2k-rim);
   background:
-    radial-gradient(100% 30px at 50% 100%, var(--y2k-glow), transparent),
+    radial-gradient(75% 35% at 50% 100%, var(--y2k-glow), transparent),
     linear-gradient(180deg, var(--y2k-top), var(--y2k-bottom));
+  /* ss1's pillowed edge: a white lip on top, the body rounding away into shade at the bottom, and a wide soft drop. */
   box-shadow:
     inset 0 1px 0 var(--y2k-hi),
-    0 1px 1.5px rgb(var(--y2k-shade) / 0.12),
-    0 3px 10px rgb(var(--y2k-shade) / 0.1);
+    inset 0 -3px 8px rgb(var(--y2k-shade) / 0.07),
+    0 1px 2px rgb(var(--y2k-shade) / 0.1),
+    0 6px 18px rgb(var(--y2k-shade) / 0.12);
 }
 
 [data-era='y2k'] .hashnav-icon {
