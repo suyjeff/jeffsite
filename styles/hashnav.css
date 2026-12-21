@@ -1,0 +1,232 @@
+/*
+ * Hash nav: geometry and behaviour only. Everything visual (colours, fills, radius, shadows) is a skin in
+ * styles/hashnav-skins.css, keyed off [data-era] on <html>.
+ *
+ * Parts:      .hashnav > .hashnav-surface (the container that extends) + .hashnav-base + .hashnav-menu
+ *             .hashnav-item (base and menu items) > .hashnav-icon[data-variant="rest" | "active"]
+ * State, on .hashnav:
+ *             data-home          on the home page (the only place it expands)
+ *             data-open          expanded (long hover, or pinned)
+ *             data-pinned        expanded by a click; stays until clicked again or clicked outside
+ */
+
+.hashnav {
+  /* The same pill as the toolbox's (styles/toolbox.css): 34px wide, 30px rows, 18px glyphs, 2px end padding. */
+  --hashnav-size: 34px;
+  --hashnav-icon-size: 18px;
+  --hashnav-step: 30px;
+  --hashnav-pad: 2px;
+  --hashnav-open-height: calc(4 * var(--hashnav-step) + 2 * var(--hashnav-pad));
+  /* Open and close timing: a quick, decisive extension; closing is quicker still. */
+  --hashnav-open-ms: 200ms;
+  --hashnav-close-ms: 130ms;
+  --hashnav-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  position: absolute;
+  /* The hash's centre 25px outside the column, centred on the 19px title line. */
+  left: -42px;
+  top: -8px;
+  width: var(--hashnav-size);
+  height: var(--hashnav-size);
+  z-index: 30;
+}
+
+.hashnav[data-open] {
+  /* Covers the whole pill, so moving down onto the items never leaves the nav. */
+  height: var(--hashnav-open-height);
+}
+
+.hashnav-surface {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: var(--hashnav-size);
+  pointer-events: none;
+  /* Closing takes a standard curve; the opening ease-out would snap it shut before the icons are gone. */
+  transition: height var(--hashnav-close-ms) cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.hashnav[data-open] .hashnav-surface {
+  height: var(--hashnav-open-height);
+  transition-duration: var(--hashnav-open-ms);
+  transition-timing-function: var(--hashnav-ease);
+}
+
+.hashnav-item {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--hashnav-size);
+  height: var(--hashnav-step);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hashnav-base {
+  height: var(--hashnav-size);
+}
+
+.hashnav-icon {
+  grid-area: 1 / 1;
+  width: var(--hashnav-icon-size);
+  height: var(--hashnav-icon-size);
+  /* Back up to size as soon as the press lets go. */
+  transition: transform 90ms ease-out;
+}
+
+/* Pressed: 0.9x for as long as the pointer is down. */
+.hashnav-item:active .hashnav-icon {
+  transform: scale(0.9);
+  transition-duration: 0s;
+}
+
+/* Which drawing of an icon shows: "rest", or "active" once hovered or focused. */
+.hashnav-icon[data-variant='active'] {
+  opacity: 0;
+}
+
+.hashnav-item:focus-visible .hashnav-icon[data-variant='rest'] {
+  opacity: 0;
+}
+.hashnav-item:focus-visible .hashnav-icon[data-variant='active'] {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .hashnav-item:hover .hashnav-icon[data-variant='rest'] {
+    opacity: 0;
+  }
+  .hashnav-item:hover .hashnav-icon[data-variant='active'] {
+    opacity: 1;
+  }
+}
+
+/* Off the home page the "#" morphs into the back arrow (components/site/BackMorph.tsx drives its strokes), so the
+   two static drawings stand down. Under reduced motion it's the other way round: no morph, the statics cross-fade. */
+.hashnav-icon[data-variant='morph'] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hashnav[data-morph] .hashnav-icon[data-variant='morph'] {
+    display: block;
+  }
+  .hashnav[data-morph] .hashnav-icon:is([data-variant='rest'], [data-variant='active']) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hashnav[data-morph] .hashnav-icon {
+    transition: opacity 150ms ease-out;
+  }
+}
+
+/* Off the home page the active drawing is the back arrow. Touch has no hover, so there it's always drawn. */
+@media (hover: none) {
+  .hashnav:not([data-home]) .hashnav-icon[data-variant='rest'] {
+    opacity: 0;
+  }
+  .hashnav:not([data-home]) .hashnav-icon[data-variant='active'] {
+    opacity: 1;
+  }
+}
+
+.hashnav-menu {
+  position: absolute;
+  /* Rows on the toolbox's pitch: the base is one row plus the top padding. */
+  top: calc(var(--hashnav-pad) + var(--hashnav-step));
+  left: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  visibility: hidden;
+  /* Stay drawn until the surface has drawn back over them. */
+  transition: visibility 0s linear var(--hashnav-close-ms);
+}
+
+.hashnav[data-open] .hashnav-menu {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.hashnav-menu > li {
+  opacity: 0;
+  transform: translateY(-6px);
+  /* Closing: the icons are gone before the container has drawn back past them. */
+  transition:
+    opacity 40ms linear,
+    transform 40ms var(--hashnav-ease);
+}
+
+.hashnav[data-open] .hashnav-menu > li {
+  opacity: 1;
+  transform: none;
+  transition-duration: 140ms, var(--hashnav-open-ms);
+  /* Each icon lands just behind the edge of the container as it comes down. */
+  transition-delay: calc(var(--i) * 18ms);
+}
+
+/*
+ * Phone-narrow screens: the nav sits on its own line above the title (styles/site.css keeps the room), its "#"
+ * lined up with the column's text, and it extends sideways: the same items, pitch and padding, along x.
+ */
+@media (max-width: 639.98px) {
+  .hashnav {
+    --hashnav-open-width: calc(4 * var(--hashnav-step) + 2 * var(--hashnav-pad));
+    /* The glyph's left edge on the column's (the square is 34px, the glyph 18px, centred). */
+    left: calc((var(--hashnav-icon-size) - var(--hashnav-size)) / 2);
+    top: 0;
+  }
+
+  .hashnav[data-open] {
+    width: var(--hashnav-open-width);
+    height: var(--hashnav-size);
+  }
+
+  .hashnav-surface {
+    inset: 0 auto 0 0;
+    width: var(--hashnav-size);
+    height: auto;
+    transition-property: width;
+  }
+
+  .hashnav[data-open] .hashnav-surface {
+    width: var(--hashnav-open-width);
+    height: auto;
+  }
+
+  .hashnav-menu {
+    top: 0;
+    left: calc(var(--hashnav-pad) + var(--hashnav-step));
+    display: flex;
+  }
+
+  .hashnav-menu .hashnav-item {
+    width: var(--hashnav-step);
+    height: var(--hashnav-size);
+  }
+
+  .hashnav-menu > li {
+    transform: translateX(-6px);
+  }
+}
+
+/* Reduced motion: no travel, just a fade. */
+@media (prefers-reduced-motion: reduce) {
+  .hashnav-surface {
+    transition: none;
+  }
+  .hashnav-menu > li,
+  .hashnav[data-open] .hashnav-menu > li {
+    transform: none;
+    transition-delay: 0s;
+  }
+  .hashnav-icon,
+  .hashnav-item:active .hashnav-icon {
+    transform: none;
+  }
+}

@@ -1,5 +1,5 @@
 ---
-title: "Musing on Work"
+title: "On my work"
 date: "2026-02-17"
 ---
 

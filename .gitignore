@@ -1,19 +1,13 @@
-node_modules
-node_modules
-
 # Dependencies
 /node_modules
 /.pnp
 .pnp.js
 
-# Next.js
-.next/
-out/
-.next
-.next
-.next
-.next
-.next
+# Next.js (next-env.d.ts and tsconfig.tsbuildinfo are rewritten by every dev and build run)
+/.next/
+/out/
+next-env.d.ts
+*.tsbuildinfo
 
 # Cursor IDE debug artifacts
 .cursor/debug-*.log
@@ -23,3 +17,10 @@ out/
 
 # Film-room ingest cache (raw feed mirrors)
 .cache/
+
+# Claude Code: personal settings and machine-specific launch configs
+.claude/settings.local.json
+.claude/launch.json
+
+# Clipping originals (npm run clippings turns them into public/media/clippings/)
+/clippings-src/

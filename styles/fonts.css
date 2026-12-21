@@ -30,12 +30,14 @@
   font-display: swap;
 }
 
+/* Light is 300. It used to say `font-weight: light`, which isn't a valid weight, so the descriptor fell back to
+   normal and this face, declared last, quietly replaced Regular for all body text. */
 @font-face {
-    font-family: 'Lars';
-    src: url('/fonts/Lars-Light.ttf') format('truetype');
-    font-weight: light;
-    font-style: normal;
-    font-display: swap; 
+  font-family: 'Lars';
+  src: url('/fonts/Lars-Light.ttf') format('truetype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
 }
 
 
@@ -49,6 +51,168 @@
   font-display: swap;
 }
 
+/*
+ * Metric-matched stand-ins for Lars while it downloads (font-display: swap), so the swap doesn't reflow the page:
+ * Arial (Liberation Sans on Linux, the same metrics) scaled to Lars's average advance and given its vertical
+ * metrics (hhea: ascent 1000, descent 262 per 1000). size-adjust measured over the site's own text: Regular is
+ * 3.8% wider than Arial, Medium 0.6% narrower than Arial Bold. The overrides are divided by size-adjust because
+ * they apply after it.
+ */
+@font-face {
+  font-family: 'Lars Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans');
+  font-weight: normal;
+  font-style: normal;
+  size-adjust: 103.8%;
+  ascent-override: 96.3%;
+  descent-override: 25.2%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Lars Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold');
+  font-weight: bold;
+  font-style: normal;
+  size-adjust: 99.4%;
+  ascent-override: 100.6%;
+  descent-override: 26.6%;
+  line-gap-override: 0%;
+}
+
+/*
+ * The typeface changer's other faces (components/toolbox/Typefaces.tsx). Each is matched to Lars so that switching
+ * never moves anything: size-adjust brings its x-height and caps close to Lars's at the same font-size, and the
+ * ascent/descent overrides give it Lars's vertical metrics (1000/262 per 1000), so the baseline sits at the same
+ * height inside every fixed line-height and `line-height: normal` boxes keep their size. As with the fallback
+ * above, the overrides are divided by size-adjust because they apply after it.
+ *
+ * Geist Mono (SIL OFL, public/fonts/GeistMono-LICENSE.txt): x-height 530 and caps 710 against Lars's 504 and 720,
+ * so 96% splits the difference.
+ */
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-Regular.woff2') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 96%;
+  ascent-override: 104.2%;
+  descent-override: 27.3%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-Medium.woff2') format('woff2');
+  font-weight: bold;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 96%;
+  ascent-override: 104.2%;
+  descent-override: 27.3%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-Italic.woff2') format('woff2');
+  font-weight: normal;
+  font-style: italic;
+  font-display: swap;
+  size-adjust: 96%;
+  ascent-override: 104.2%;
+  descent-override: 27.3%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-MediumItalic.woff2') format('woff2');
+  font-weight: bold;
+  font-style: italic;
+  font-display: swap;
+  size-adjust: 96%;
+  ascent-override: 104.2%;
+  descent-override: 27.3%;
+  line-gap-override: 0%;
+}
+
+/*
+ * Blanco and MonoLisa are licensed fonts that aren't in the repo yet. Until their webfont files are added under
+ * public/fonts (with size-adjust measured like Geist Mono's), each face takes the real font where it's installed
+ * locally and otherwise a stand-in (Georgia-likes for Blanco, Menlo-likes for MonoLisa). Either way it carries
+ * Lars's vertical metrics, so the line boxes, and with them all the site's spacing, stay exactly as they are.
+ */
+@font-face {
+  font-family: 'Blanco';
+  src: local('Blanco'), local('Blanco-Regular'), local('Blanco Regular'), local('Georgia'), local('Times New Roman'), local('Liberation Serif'), local('DejaVu Serif');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+  ascent-override: 100%;
+  descent-override: 26.2%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Blanco';
+  src: local('Blanco Medium'), local('Blanco-Medium'), local('Blanco Bold'), local('Blanco-Bold'), local('Georgia Bold'), local('Georgia-Bold'), local('Times New Roman Bold'), local('Liberation Serif Bold'), local('DejaVu Serif Bold');
+  font-weight: bold;
+  font-style: normal;
+  font-display: swap;
+  ascent-override: 100%;
+  descent-override: 26.2%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'MonoLisa';
+  src: local('MonoLisa'), local('MonoLisa-Regular'), local('MonoLisa Regular'), local('Menlo'), local('Menlo-Regular'), local('Consolas'), local('Liberation Mono'), local('DejaVu Sans Mono');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+  ascent-override: 100%;
+  descent-override: 26.2%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'MonoLisa';
+  src: local('MonoLisa Medium'), local('MonoLisa-Medium'), local('MonoLisa Bold'), local('MonoLisa-Bold'), local('Menlo Bold'), local('Menlo-Bold'), local('Consolas Bold'), local('Liberation Mono Bold'), local('DejaVu Sans Mono Bold');
+  font-weight: bold;
+  font-style: normal;
+  font-display: swap;
+  ascent-override: 100%;
+  descent-override: 26.2%;
+  line-gap-override: 0%;
+}
+
+/*
+ * The site's font, set by the typeface changer as html[data-typeface]. Lars unless the visitor picks another;
+ * the colour palette never changes it. Tracking: Lars keeps its slight -0.5%, the monos get none (never
+ * negative), and Blanco a slight -1%. Line heights are fixed px throughout (styles/site.css), so they stay put.
+ */
+:root {
+  --font-body: 'Lars', 'Lars Fallback', sans-serif;
+  --font-tracking: -0.005em;
+}
+
+:root[data-typeface='geist-mono'] {
+  --font-body: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-tracking: 0em;
+}
+
+:root[data-typeface='blanco'] {
+  --font-body: 'Blanco', Georgia, 'Times New Roman', serif;
+  --font-tracking: -0.01em;
+}
+
+:root[data-typeface='monolisa'] {
+  --font-body: 'MonoLisa', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-tracking: 0em;
+}
+
 body {
-  font-family: 'Lars', sans-serif;
+  font-family: var(--font-body);
 }

@@ -1,16 +1,27 @@
 module.exports = {
     // Hover styles only where a pointer can hover, so taps never leave a stuck hover.
     future: { hoverOnlyWhenSupported: true },
-    darkMode: 'media',
+    // Dark is a palette, never the OS: dark: utilities apply under the dark palettes (styles/tokens.css).
+    darkMode: ['variant', ':is([data-theme="rose-pine-moon"], [data-theme="xbox-neon"]) &'],
     content: [
         "./pages/**/*.{js,ts,jsx,tsx}",
         "./components/**/*.{js,ts,jsx,tsx}",
     ],
     theme: {
         extend: {
+            // The site palette (styles/tokens.css): text-primary, text-secondary, bg-page, bg-fill, bg-nav-fill.
+            colors: {
+                primary: 'var(--color-primary)',
+                secondary: 'var(--color-secondary)',
+                page: 'var(--color-bg)',
+                fill: 'var(--color-fill)',
+                'nav-fill': 'var(--color-nav-fill)',
+                accent: 'var(--color-accent)',
+            },
             fontFamily: {
-                sans: ['Lars', 'sans-serif'],
-                'lars-slant': ['"Lars Slant"', 'Lars', 'sans-serif'],
+                // The typeface changer's choice (styles/fonts.css); Lars by default.
+                sans: ['var(--font-body)'],
+                'lars-slant': ['"Lars Slant"', 'Lars', '"Lars Fallback"', 'sans-serif'],
             },
             spacing: {
                 '128': '32rem',
