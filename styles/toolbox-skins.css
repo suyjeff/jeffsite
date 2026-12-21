@@ -65,8 +65,8 @@
   --y2k-top: #fffcfd;
   --y2k-bottom: #fbf3f7;
   --y2k-glow: color-mix(in oklab, var(--color-accent) 40%, transparent);
-  --y2k-rim: rgb(110 80 100 / 0.26);
-  --y2k-shade: 110 50 85;
+  --y2k-rim: color-mix(in oklab, var(--color-accent-deep) 55%, transparent);
+  --y2k-shade: 200 50 120;
 
   --aq-base: color-mix(in oklab, var(--color-accent) 55%, white);
   --aq-hi: color-mix(in oklab, var(--aq-base) 35%, white);
