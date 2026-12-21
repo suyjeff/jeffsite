@@ -67,7 +67,7 @@ export default function BackMorph({ className }: { className?: string }) {
     const item = svg?.closest<HTMLElement>('.hashnav-item')
     if (!svg || !item) return
     const lines = [...svg.querySelectorAll('line')]
-    const hoverNone = typeof window.matchMedia === 'function' ? window.matchMedia('(hover: none)') : null
+    const hoverNone = typeof window.matchMedia === 'function' ? window.matchMedia('(hover: none), (pointer: coarse)') : null
 
     let x = 0
     let v = 0

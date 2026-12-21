@@ -95,7 +95,7 @@
   opacity: 1;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .hashnav-item:hover .hashnav-icon[data-variant='rest'] {
     opacity: 0;
   }
@@ -126,7 +126,7 @@
 }
 
 /* Off the home page the active drawing is the back arrow. Touch has no hover, so there it's always drawn. */
-@media (hover: none) {
+@media (hover: none), (pointer: coarse) {
   .hashnav:not([data-home]) .hashnav-icon[data-variant='rest'] {
     opacity: 0;
   }

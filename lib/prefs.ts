@@ -40,6 +40,20 @@ export const DEFAULT_PALETTE: Palette = 'mauve'
 
 export const resolvePalette = (palette: Palette | null): Palette => palette ?? DEFAULT_PALETTE
 
+/** The id of the site's theme-color meta in pages/_document.tsx. */
+export const THEME_COLOR_ID = 'site-theme-color'
+
+/**
+ * Each palette's page background (--color-bg in styles/tokens.css, which a test keeps these in step with), for
+ * the `theme-color` meta: the phone's status bar and browser chrome take the page's colour instead of white.
+ */
+export const PALETTE_BG: Record<Palette, string> = {
+  mauve: '#fafafa',
+  'xbox-neon': '#0d100d',
+  pinkpantheress: '#ffe3ef',
+  'rose-pine-moon': '#232136',
+}
+
 /** Read stored prefs defensively: anything missing, malformed or from an older shape falls back to its default. */
 export function parsePrefs(raw: string | null | undefined): Prefs {
   let v: Record<string, unknown> = {}
@@ -60,18 +74,24 @@ export function parsePrefs(raw: string | null | undefined): Prefs {
 
 /**
  * Inline, render-blocking script for <head>: stamps data-theme, data-era and data-typeface on <html> before first
- * paint.
+ * paint, and points the site's theme-color meta (#THEME_COLOR_ID, which must come before it) at the palette's
+ * background. Only that one: a page with its own theme-color (the film room's) keeps it, since the first one in
+ * <head> wins.
  * Built from the constants above so it can't drift from the store.
  */
 export const themeInitScript = `(function(){var d=document.documentElement,p=null,e=null,t=null;try{var s=JSON.parse(localStorage.getItem(${JSON.stringify(
   STORAGE_KEY,
 )})||'{}')||{};if(${JSON.stringify(PALETTES)}.indexOf(s.palette)>-1)p=s.palette;if(${JSON.stringify(
   ERAS,
-)}.indexOf(s.era)>-1)e=s.era;if(${JSON.stringify(TYPEFACES)}.indexOf(s.typeface)>-1)t=s.typeface}catch(_){}d.setAttribute('data-theme',p||${JSON.stringify(
+)}.indexOf(s.era)>-1)e=s.era;if(${JSON.stringify(TYPEFACES)}.indexOf(s.typeface)>-1)t=s.typeface}catch(_){}p=p||${JSON.stringify(
   DEFAULT_PALETTE,
-)});d.setAttribute('data-era',e||${JSON.stringify(DEFAULT_PREFS.era)});d.setAttribute('data-typeface',t||${JSON.stringify(
+)};d.setAttribute('data-theme',p);d.setAttribute('data-era',e||${JSON.stringify(
+  DEFAULT_PREFS.era,
+)});d.setAttribute('data-typeface',t||${JSON.stringify(
   DEFAULT_PREFS.typeface,
-)})})()`
+)});var m=document.getElementById(${JSON.stringify(THEME_COLOR_ID)});if(m)m.setAttribute('content',${JSON.stringify(
+  PALETTE_BG,
+)}[p])})()`
 
 // ---- The store.
 
@@ -82,9 +102,11 @@ const listeners = new Set<() => void>()
 function applyToDocument() {
   if (typeof document === 'undefined') return
   const root = document.documentElement
-  root.setAttribute('data-theme', resolvePalette(state.palette))
+  const palette = resolvePalette(state.palette)
+  root.setAttribute('data-theme', palette)
   root.setAttribute('data-era', state.era)
   root.setAttribute('data-typeface', state.typeface)
+  document.getElementById(THEME_COLOR_ID)?.setAttribute('content', PALETTE_BG[palette])
 }
 
 function readStorage(): Prefs {
