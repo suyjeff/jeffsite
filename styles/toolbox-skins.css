@@ -35,7 +35,10 @@
   --aq-deep: color-mix(in oklab, var(--aq-base) 88%, black);
   --aq-rim: rgb(0 0 0 / 0.42);
   --aq-gloss: 1;
+  /* The soft glow welling up inside the gel on its far side. */
+  --aq-glow: rgb(255 255 255 / 0.6);
   --aq-ink: #262626;
+  --aq-ink-active: var(--color-accent-deep);
   --aq-engrave: 0 1px 0 rgb(255 255 255 / 0.8);
 
   /* Liquid glass after Apple's back/forward capsule (round4/ss5): an almost clear body with the faintest tint, a
@@ -67,17 +70,20 @@
   --y2k-emboss: 0 -1px 0 rgb(0 0 0 / 0.6);
   --y2k-sheen: rgb(255 255 255 / 0.22);
 
-  /* Clear gel on a dark page, not chrome: the page's own dark lifted a little, low-contrast bands, one soft
-   * gloss on the lit side. */
-  --aq-base: color-mix(in oklab, var(--color-bg), white 13%);
-  --aq-hi: color-mix(in oklab, var(--aq-base) 84%, white);
-  --aq-lo: color-mix(in oklab, var(--aq-base) 93%, white);
-  --aq-shade: color-mix(in oklab, var(--aq-base) 94%, black);
-  --aq-deep: color-mix(in oklab, var(--aq-base) 85%, black);
-  --aq-rim: rgb(0 0 0 / 0.5);
-  --aq-gloss: 0.3;
-  --aq-ink: var(--color-primary);
-  --aq-engrave: 0 -1px 0 rgb(0 0 0 / 0.55);
+  /* Tinted gel on a dark page, not grey chrome (round6/jeff-ss1): a body of the palette's own colour, lifted well
+   * off the page; no shaded core, so no bands; one white gloss on the lit side and a glow of the palette's light
+   * on the far side. */
+  --aq-base: color-mix(in oklab, var(--color-secondary) 52%, var(--color-bg));
+  --aq-hi: color-mix(in oklab, var(--aq-base) 78%, var(--color-primary));
+  --aq-lo: color-mix(in oklab, var(--aq-base) 72%, var(--color-primary));
+  --aq-shade: var(--aq-base);
+  --aq-deep: color-mix(in oklab, var(--aq-base) 82%, var(--color-bg));
+  --aq-rim: color-mix(in oklab, var(--color-secondary) 45%, rgb(0 0 0 / 0.6));
+  --aq-gloss: 0.6;
+  --aq-glow: color-mix(in oklab, var(--color-primary) 45%, transparent);
+  --aq-ink: color-mix(in oklab, var(--color-primary) 70%, white);
+  --aq-ink-active: color-mix(in oklab, var(--color-primary) 25%, white);
+  --aq-engrave: 0 -1px 0 rgb(0 0 0 / 0.35);
 
   --lg-tint: rgb(255 255 255 / 0.09);
   --lg-rim: rgb(255 255 255 / 0.85);
@@ -377,6 +383,23 @@
     0 2px 5px color-mix(in oklab, var(--tb-deep) 25%, transparent);
 }
 
+/* On a dark page the deep band across the middle reads as banded metal: the gel stays one clean colour, lit at the
+ * top and glowing at the bottom. */
+:is([data-theme='rose-pine-moon'], [data-theme='xbox-neon'])[data-era='aqua'] .tb-button-face {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--color-accent) 60%, white) 0%,
+    var(--color-accent) 38%,
+    var(--color-accent) 62%,
+    color-mix(in oklab, var(--color-accent) 70%, white) 100%
+  );
+}
+:is([data-theme='rose-pine-moon'], [data-theme='xbox-neon'])[data-era='aqua'] .tb-orb {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.42) 0%, rgb(255 255 255 / 0) 38%, rgb(255 255 255 / 0) 62%, rgb(255 255 255 / 0.35) 100%),
+    var(--tb-face);
+}
+
 [data-era='aqua'] .tb-button-face::before,
 [data-era='aqua'] .tb-orb::before {
   content: '';
@@ -419,7 +442,7 @@
     var(--aq-lo) 100%
   );
   box-shadow:
-    inset -2px 0 4px rgb(255 255 255 / calc(0.6 * var(--aq-gloss))),
+    inset -2px 0 4px var(--aq-glow),
     inset 0 1px 1px #ffffff4d,
     0 1px 2px #00000040,
     0 2px 5px rgb(0 0 0 / 0.12);

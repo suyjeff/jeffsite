@@ -4,6 +4,7 @@ import { sound } from '../../lib/sound'
 import { ToolboxIcon } from './icons'
 import Meter from './Meter'
 import Swatches from './Swatches'
+import ToolsMorph from './ToolsMorph'
 
 /**
  * The toolbox: a button bottom right that reveals a vertical pill of tools above it.
@@ -185,11 +186,15 @@ export default function Toolbox({ springIn }: { springIn: boolean }) {
         onClick={onButton}
       >
         <span className="tb-button-face" aria-hidden="true" />
-        {/* Both glyphs stay mounted and cross-fade: the tools, or the X while a panel is open. */}
-        <span className="tb-button-glyph" data-shown={panel ? undefined : ''}>
+        {/* The tools morph into the X while a panel is open, and back. Under reduced motion the two static glyphs
+            cross-fade instead (styles/toolbox.css shows one or the other). */}
+        <span className="tb-button-glyph tb-button-glyph-morph" data-shown="">
+          <ToolsMorph x={panel !== null} />
+        </span>
+        <span className="tb-button-glyph tb-button-glyph-static" data-shown={panel ? undefined : ''}>
           <ToolboxIcon name="tools" className="tb-button-icon" />
         </span>
-        <span className="tb-button-glyph tb-button-glyph-x" data-shown={panel ? '' : undefined}>
+        <span className="tb-button-glyph tb-button-glyph-static tb-button-glyph-x" data-shown={panel ? '' : undefined}>
           <ToolboxIcon name="x" className="tb-button-icon" />
         </span>
       </button>

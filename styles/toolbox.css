@@ -112,27 +112,31 @@
   --tb-icon-size: 20px;
 }
 
-/* The button's two glyphs share one cell and cross-fade (better-motion's icon swap, quickened): the tools, or the
- * X while a panel is open. The X's 20/solid paths only fill the middle half of their box, so it's drawn in a 24px
- * box (a 12px cross, 1.8px strokes) to sit optically level with the full-bleed wrench. The fade is on this wrapper
- * so the skins keep their own filters (drop shadows) on the icon. */
+/* The button's glyph: the tools, morphing into the X while a panel is open (components/toolbox/ToolsMorph.tsx), its
+ * shape a clip-path in the 20px box instead of the mask. Under reduced motion the morph is hidden and the two static
+ * glyphs share its cell and cross-fade instead. The X's 20/solid paths only fill the middle half of their box, so
+ * it's drawn in a 24px box (a 12px cross, 1.8px strokes) to sit optically level with the full-bleed wrench (the morph
+ * ends on the same 1.2x X). The fade is on the wrapper so the skins keep their own filters (drop shadows) on the
+ * icon. */
 .tb-button-glyph {
   grid-area: 1 / 1;
   display: grid;
   place-items: center;
   opacity: 0;
-  scale: 0.25;
-  filter: blur(4px);
-  transition:
-    opacity 150ms var(--tb-settle),
-    scale 150ms var(--tb-settle),
-    filter 150ms var(--tb-settle);
+  transition: opacity 150ms var(--tb-settle);
 }
 
 .tb-button-glyph[data-shown] {
   opacity: 1;
-  scale: 1;
-  filter: blur(0);
+}
+
+.tb-button-glyph-static {
+  display: none;
+}
+
+.tb-icon-paint-morph {
+  -webkit-mask: none;
+  mask: none;
 }
 
 .tb-button-glyph-x .tb-button-icon {
@@ -486,9 +490,11 @@
   .tb-item:active .tb-icon {
     transform: none;
   }
-  .tb-button-glyph {
-    scale: none;
-    filter: none;
+  .tb-button-glyph-morph {
+    display: none;
+  }
+  .tb-button-glyph-static {
+    display: grid;
   }
   /* The meter only fades: drawn out in full from the start. */
   .tb-meter-glass,
