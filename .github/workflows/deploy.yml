@@ -1,30 +1,39 @@
 name: Deploy to GitHub Pages
 
+# A merge to main publishes the site. It runs the full checks first, so a change that slipped past PR CI still can't
+# ship broken. The job runs in the "production" environment; restrict that environment to the main branch in GitHub
+# (Settings > Environments) so no other branch can deploy.
 on:
   push:
     branches: [main]
 
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://sujeff.com
     permissions:
       contents: write
-      pages: write
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v2
+        uses: actions/setup-node@v4
         with:
-          node-version: "20.9.0"
+          node-version: "22"
+          cache: npm
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build
-        run: npm run build
+      # Builds out/ as part of the checks.
+      - name: Check and build
+        run: bash scripts/check.sh
 
       - name: Deploy
         uses: peaceiris/actions-gh-pages@v3
