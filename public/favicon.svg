@@ -34,7 +34,7 @@
   <circle cx="32" cy="32" r="28.6" fill="none" stroke="url(#lip)" stroke-width="2" />
   <circle cx="32" cy="32" r="30.2" fill="none" stroke="#326c16" stroke-width="1.6" />
   <!-- Pressed in: light on the lower edge, shadow on the upper, the dark well between. -->
-  <g transform="translate(32 32) scale(1.72) translate(-12 -12)">
+  <g transform="translate(32 32) scale(1.55) translate(-12 -12)">
     <use href="#hash" y="1" stroke="#e4ffc2" stroke-opacity=".75" />
     <use href="#hash" y="-.5" stroke="#000" stroke-opacity=".3" />
     <use href="#hash" stroke="url(#well)" />
