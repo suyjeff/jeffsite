@@ -215,6 +215,7 @@ html:has(.clip-focus:not([data-closing])) {
 .clip-focus-text {
   position: absolute;
   color: #fff;
+  overflow-wrap: anywhere;
 }
 
 .clip-focus-text p {
