@@ -163,10 +163,13 @@
   background: var(--color-nav-fill);
 }
 
-/* 6px with Figma's 60% corner smoothing (see styles/hashnav-skins.css). */
+/* The button matches the pill: 6px, with Figma's 60% corner smoothing where corner-shape is supported (see
+ * styles/hashnav-skins.css). */
+[data-era='normal'] .tb-button {
+  border-radius: 6px;
+}
 @supports (corner-shape: squircle) {
-  html:not([data-era]) .tb-pill-surface,
-  [data-era='normal'] .tb-pill-surface {
+  [data-era='normal'] :is(.tb-pill-surface, .tb-button, .tb-button-face) {
     border-radius: 9.6px;
     corner-shape: squircle;
   }

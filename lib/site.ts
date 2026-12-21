@@ -12,6 +12,8 @@ export type RowData = {
   href?: string
   /** Link only the primary half ("Datadog", not ", Product Designer"). */
   linkPrimary?: boolean
+  /** Kept here but not shown for now. */
+  hidden?: boolean
 }
 
 export const footerLinks = [
@@ -70,7 +72,7 @@ export const projects = {
   intro: 'A few side projects that I’ve built in my free time in order to stay sharp and have a little fun.',
   web: [
     // Not built yet, so not a link.
-    { primary: 'DRAYMOND [WIP]', secondary: 'NBA model', value: 'Present' },
+    { primary: 'DRAYMOND [WIP]', secondary: 'NBA model', value: 'Present', hidden: true },
     { primary: 'CeeEmCee', secondary: 'Fantasy Football tool', value: 'Present', href: 'https://ff.sujeff.com' },
   ] satisfies RowData[],
 }
@@ -81,9 +83,10 @@ export const thoughts = {
   title: 'Thoughts',
   intro: 'A collection of writings, old case studies, and things that I find aesthetically interesting.',
   clippings: [
-    { set: 'ralph-lauren', title: 'Ralph Lauren clippings' },
+    // Hidden for now: off the Thoughts page, though /clippings/ralph-lauren still builds.
+    { set: 'ralph-lauren', title: 'Ralph Lauren clippings', hidden: true },
     { set: 'basketball', title: 'Basketball clippings' },
-  ] satisfies { set: ClippingSet; title: string }[],
+  ] satisfies { set: ClippingSet; title: string; hidden?: boolean }[],
   caseStudies: [
     {
       primary: 'Custom Roles',

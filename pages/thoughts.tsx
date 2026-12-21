@@ -15,7 +15,7 @@ export default function ThoughtsPage({ pieces }: { pieces: PieceMeta[] }) {
         ))}
       </Section>
       <Section label="Clippings">
-        {thoughts.clippings.map((c) => (
+        {thoughts.clippings.filter((c) => !c.hidden).map((c) => (
           <ClippingRow key={c.set} set={c.set} title={c.title} />
         ))}
       </Section>

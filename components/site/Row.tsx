@@ -50,7 +50,7 @@ export const Section = ({ label, children }: { label: string; children: ReactNod
 /** A section straight from data. */
 export const RowSection = ({ label, rows }: { label: string; rows: RowData[] }) => (
   <Section label={label}>
-    {rows.map((row, i) => (
+    {rows.filter((row) => !row.hidden).map((row, i) => (
       <Row key={i} {...row} />
     ))}
   </Section>
