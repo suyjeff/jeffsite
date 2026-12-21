@@ -61,6 +61,12 @@
 
 /* PinkPantheress Aqua: a baby-pink gel, not silver, so the chrome keeps its edge on the pink page (round6). */
 [data-theme='pinkpantheress'] {
+  --y2k-top: color-mix(in oklab, var(--color-accent) 18%, white);
+  --y2k-bottom: color-mix(in oklab, var(--color-accent) 42%, white);
+  --y2k-glow: color-mix(in oklab, var(--color-accent) 60%, transparent);
+  --y2k-rim: color-mix(in oklab, var(--color-accent-deep) 70%, white);
+  --y2k-shade: 140 30 85;
+
   --aq-base: color-mix(in oklab, var(--color-accent) 55%, white);
   --aq-hi: color-mix(in oklab, var(--aq-base) 35%, white);
   --aq-lo: color-mix(in oklab, var(--aq-base) 45%, white);
