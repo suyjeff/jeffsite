@@ -75,7 +75,7 @@ export function parsePrefs(raw: string | null | undefined): Prefs {
 /**
  * Inline, render-blocking script for <head>: stamps data-theme, data-era and data-typeface on <html> before first
  * paint, and points the site's theme-color meta (#THEME_COLOR_ID, which must come before it) at the palette's
- * background. Only that one: a page with its own theme-color (the film room's) keeps it, since the first one in
+ * background. Only that one: a page with its own theme-color keeps it, since the first one in
  * <head> wins.
  * Built from the constants above so it can't drift from the store.
  */

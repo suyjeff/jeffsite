@@ -9,7 +9,7 @@ const Document = () => (
   <Html lang="en">
     <Head>
       {/* The browser chrome's colour; the script below sets it to the visitor's palette. A page that sets its own
-          (the film room) puts it earlier in <head>, and the first one wins. */}
+          puts it earlier in <head>, and the first one wins. */}
       <meta id={THEME_COLOR_ID} name="theme-color" content={PALETTE_BG[DEFAULT_PALETTE]} />
       <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       {/* The two faces nearly every page sets text in, fetched alongside the CSS rather than after it. */}

@@ -15,7 +15,7 @@ next-env.d.ts
 # Local secrets
 .env*.local
 
-# Film-room ingest cache (raw feed mirrors)
+# Local caches
 .cache/
 
 # Claude Code: personal settings and machine-specific launch configs
