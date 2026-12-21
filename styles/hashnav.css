@@ -11,19 +11,21 @@
  */
 
 .hashnav {
-  --hashnav-size: 26px;
-  --hashnav-icon-size: 16px;
-  --hashnav-step: 28px;
-  --hashnav-open-height: 112px;
+  /* The same pill as the toolbox's (styles/toolbox.css): 34px wide, 30px rows, 18px glyphs, 2px end padding. */
+  --hashnav-size: 34px;
+  --hashnav-icon-size: 18px;
+  --hashnav-step: 30px;
+  --hashnav-pad: 2px;
+  --hashnav-open-height: calc(4 * var(--hashnav-step) + 2 * var(--hashnav-pad));
   /* Open and close timing: a quick, decisive extension; closing is quicker still. */
   --hashnav-open-ms: 200ms;
   --hashnav-close-ms: 130ms;
   --hashnav-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   position: absolute;
-  /* Left edge 38px outside the column, centred on the 19px title line. */
-  left: -38px;
-  top: -3px;
+  /* The hash's centre 25px outside the column, centred on the 19px title line. */
+  left: -42px;
+  top: -8px;
   width: var(--hashnav-size);
   height: var(--hashnav-size);
   z-index: 30;
@@ -135,7 +137,8 @@
 
 .hashnav-menu {
   position: absolute;
-  top: var(--hashnav-size);
+  /* Rows on the toolbox's pitch: the base is one row plus the top padding. */
+  top: calc(var(--hashnav-pad) + var(--hashnav-step));
   left: 0;
   margin: 0;
   padding: 0;

@@ -63,7 +63,7 @@
  * Materials (--y2k-*, --aq-*, --lg-*) are shared with the toolbox, in styles/toolbox-skins.css. */
 
 [data-era='y2k'] .hashnav {
-  --hashnav-radius: 13px;
+  --hashnav-radius: 17px;
   --hashnav-icon: var(--color-secondary);
   --hashnav-icon-active: var(--color-accent);
 }
@@ -107,7 +107,7 @@
  * Aqua's vertical scroller. Engraved glyphs; active ones take the accent's deep tone. */
 
 [data-era='aqua'] .hashnav {
-  --hashnav-radius: 13px;
+  --hashnav-radius: 17px;
   --hashnav-icon: var(--aq-ink);
   --hashnav-icon-active: var(--aq-ink-active);
 }
@@ -176,7 +176,7 @@
  * lensing where supported ([data-lens], see components/toolbox/LensDefs.tsx). */
 
 [data-era='liquid-glass'] .hashnav {
-  --hashnav-radius: 13px;
+  --hashnav-radius: 17px;
   --hashnav-icon: color-mix(in oklab, var(--color-primary) 72%, var(--color-secondary));
   --hashnav-icon-active: var(--color-primary);
 }
