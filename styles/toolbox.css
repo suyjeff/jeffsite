@@ -112,7 +112,8 @@
   --tb-icon-size: 20px;
 }
 
-/* Unlocked just now: up from its midpoint, faded in quickly, with a little spring. */
+/* Unlocked just now: up from half size at its midpoint, faded in quickly, with a little spring. Never from
+ * scale(0): nothing appears from nothing. */
 .tb[data-spring] .tb-button {
   animation:
     tb-spring-up 420ms var(--tb-spring) both,
@@ -121,7 +122,7 @@
 
 @keyframes tb-spring-up {
   from {
-    transform: scale(0);
+    transform: scale(0.5);
   }
 }
 
@@ -274,8 +275,8 @@
   inset: 0;
   overflow: visible;
   /* A sweep revealing the band clockwise from just before its first stop (CSS conic 0° is up). */
-  -webkit-mask: conic-gradient(from 238deg at 120px 120px, #000 var(--tb-sweep), transparent calc(var(--tb-sweep) + 10deg));
-  mask: conic-gradient(from 238deg at 120px 120px, #000 var(--tb-sweep), transparent calc(var(--tb-sweep) + 10deg));
+  -webkit-mask: conic-gradient(from var(--tb-sweep-from) at 120px 120px, #000 var(--tb-sweep), transparent calc(var(--tb-sweep) + 10deg));
+  mask: conic-gradient(from var(--tb-sweep-from) at 120px 120px, #000 var(--tb-sweep), transparent calc(var(--tb-sweep) + 10deg));
   opacity: 0;
   transition:
     --tb-sweep var(--tb-close-ms) var(--tb-ease),
@@ -284,7 +285,7 @@
 
 .tb-meter[data-open] .tb-meter-glass,
 .tb-meter[data-open] .tb-meter-svg {
-  --tb-sweep: 160deg;
+  --tb-sweep: var(--tb-sweep-open);
   opacity: 1;
   transition-duration: 240ms, 120ms;
 }
@@ -299,15 +300,22 @@
   touch-action: none;
 }
 
+/* Square-ended, so it stops exactly at the thumb's centre; its round start is .tb-meter-fill-cap. */
 .tb-meter-fill {
   fill: none;
-  stroke-linecap: round;
+  stroke-linecap: butt;
   transition: stroke-dasharray 160ms var(--tb-ease);
 }
 
 .tb-meter-sheen {
   fill: none;
   stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.tb-meter-rim {
+  fill: none;
+  stroke-width: 1;
   stroke-linecap: round;
 }
 
@@ -413,7 +421,7 @@
   }
   .tb-meter-glass,
   .tb-meter-svg {
-    --tb-sweep: 160deg;
+    --tb-sweep: var(--tb-sweep-open);
   }
   .tb-meter-knob-turn,
   .tb-meter-fill {

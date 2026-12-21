@@ -13,6 +13,7 @@
  *   --color-accent-deep  its darker partner, for gradients and borders
  *   --color-accent-ink   an icon pressed into the accent (ss1's dark red play triangle)
  *   --color-on-accent    an icon or text standing on the accent (Aqua's white-on-gel)
+ *   --color-shade        the clippings focus view's shade over the (blurred) page: the palette's own darkest
  *
  * Tailwind mirrors the first five as text-primary, text-secondary, bg-page, bg-fill, bg-nav-fill.
  *
@@ -36,6 +37,7 @@
   --color-accent-deep: #e0306e;
   --color-accent-ink: #971a1e;
   --color-on-accent: #ffffff;
+  --color-shade: rgb(24 16 25);
 }
 
 /* PinkPantheress: blush white, baby pink, baby blue (the pink-and-sky Y2K of her covers and visuals). */
@@ -51,6 +53,7 @@
   --color-accent-deep: #f0609f;
   --color-accent-ink: #8c1f55;
   --color-on-accent: #ffffff;
+  --color-shade: rgb(30 10 22);
 }
 
 /* Rosé Pine Moon: base, text, subtle, overlay, overlay, iris, love; the deep is love sunk into base. */
@@ -66,6 +69,7 @@
   --color-accent-deep: color-mix(in oklab, #eb6f92 72%, #232136);
   --color-accent-ink: #232136;
   --color-on-accent: #232136;
+  --color-shade: rgb(16 14 27);
 }
 
 /* Xbox 360: near-black with a green cast, the 360 dashboard's neon lime and Xbox green for the toolbox; text in
@@ -83,4 +87,5 @@
   --color-accent-deep: #107c10;
   --color-accent-ink: #0b3d0b;
   --color-on-accent: #0d100d;
+  --color-shade: rgb(2 12 5);
 }

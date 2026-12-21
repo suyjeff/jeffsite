@@ -100,7 +100,7 @@
   inset: 0;
   z-index: 60;
   outline: none;
-  font-family: 'Lars', sans-serif;
+  font-family: 'Lars', 'Lars Fallback', sans-serif;
   font-size: 15px;
   line-height: 19px;
   letter-spacing: -0.005em;
@@ -121,14 +121,19 @@ html:has(.clip-canvas) {
 }
 
 html:has(.clip-focus:not([data-closing])) {
-  background-color: color-mix(in srgb, rgb(29 20 30) 80%, var(--color-bg));
+  background-color: color-mix(in srgb, var(--color-shade) 88%, var(--color-bg));
 }
 
-/* A dark mauve at 80%: exactly #49424A over the light background, as sampled from the Figma frame. */
+/*
+ * The palette's own darkest at 88%, over the page blurred. The blur radius never changes: only the layer's
+ * opacity animates (ClippingFocus), so the blur is drawn at a fixed size and simply faded in and out.
+ */
 .clip-shade {
   position: absolute;
   inset: 0;
-  background: rgb(29 20 30 / 0.8);
+  background: color-mix(in srgb, var(--color-shade) 88%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   will-change: opacity;
 }
 
@@ -185,7 +190,8 @@ html:has(.clip-focus:not([data-closing])) {
   transform: scale(var(--fit, 1));
 }
 
-/* Leaving: back into the midpoint, a touch quicker than arriving, last-out first-in. */
+/* Leaving: back into the midpoint, quicker than arriving and fast off the mark (ease-out), last-out first-in.
+ * Folded at a third of its size, never scale(0): each picture shrinks into the stack as it fades. */
 .clip-fan-pic {
   position: absolute;
   left: 0;
@@ -193,10 +199,10 @@ html:has(.clip-focus:not([data-closing])) {
   max-width: none;
   object-fit: cover;
   opacity: 0;
-  transform: translate(0, 0) rotate(0deg) scale(0);
+  transform: translate(0, 0) rotate(0deg) scale(0.35);
   transition:
-    transform 200ms cubic-bezier(0.4, 0, 0.6, 1),
-    opacity 180ms linear;
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 150ms linear;
   transition-delay: calc((4 - var(--i)) * 10ms);
 }
 

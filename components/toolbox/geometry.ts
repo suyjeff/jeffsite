@@ -7,13 +7,20 @@
  * left (y2k) and climbs clockwise over the top (liquid glass), as in the spec's sketch.
  */
 
+/** The toolbox button's diameter (styles/toolbox.css --tb-button). */
+export const BUTTON = 44
 /** Centre-line radius of the arc, px from the button's centre. */
 export const ARC_RADIUS = 80
 /** Thickness of the meter's band. */
 export const BAND = 24
-/** The first stop (bottom left) and the last (just past the top). */
-export const ARC_START = 200
-export const ARC_END = 80
+/**
+ * The first stop (just below level, on the left) and the last (just right of straight up), chosen so the band's
+ * round ends sit flush with the button: the start cap's bottom on the button's bottom edge, the end cap's right
+ * side on the button's right edge. Nothing of the meter hangs below the button or past its right side.
+ */
+const FLUSH = (Math.asin((BUTTON / 2 - BAND / 2) / ARC_RADIUS) * 180) / Math.PI
+export const ARC_START = 180 + FLUSH
+export const ARC_END = 90 - FLUSH
 export const STOPS = 4
 export const STEP = (ARC_START - ARC_END) / (STOPS - 1)
 
@@ -66,6 +73,13 @@ export function bandPath(a0: number, a1: number, radius = ARC_RADIUS, width = BA
     `A ${cap} ${cap} 0 0 1 ${p(a0, ro)}`,
     'Z',
   ].join(' ')
+}
+
+/** The round end of a stroke of the given width at angle a, on the side before it (the start cap): a half disc. */
+export function startCapPath(a: number, width: number, radius = ARC_RADIUS, cx = CX, cy = CY): string {
+  const i = polar(a, radius - width / 2, cx, cy)
+  const o = polar(a, radius + width / 2, cx, cy)
+  return `M ${i.x} ${i.y} A ${width / 2} ${width / 2} 0 0 1 ${o.x} ${o.y} Z`
 }
 
 /** The arc's centre line from a0 to a1 (clockwise), for strokes. */

@@ -9,6 +9,9 @@ const Document = () => (
   <Html lang="en">
     <Head>
       <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      {/* The two faces nearly every page sets text in, fetched alongside the CSS rather than after it. */}
+      <link rel="preload" href="/fonts/Lars-Regular.ttf" as="font" type="font/ttf" crossOrigin="anonymous" />
+      <link rel="preload" href="/fonts/Lars-Medium.ttf" as="font" type="font/ttf" crossOrigin="anonymous" />
     </Head>
     <body>
       <Main />

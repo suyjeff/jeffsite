@@ -20,7 +20,7 @@ html {
   padding: var(--pad-top) var(--pad-right) 0 var(--pad-left);
   background: var(--color-bg);
   color: var(--color-primary);
-  font-family: 'Lars', sans-serif;
+  font-family: 'Lars', 'Lars Fallback', sans-serif;
   font-size: 15px;
   line-height: 19px;
   letter-spacing: -0.005em;
@@ -116,8 +116,15 @@ html {
   color: var(--color-secondary);
 }
 
+/* Keeps to one line while it fits; on a phone-narrow column it wraps in place (right-aligned, like the footer's
+ * date) instead of pushing the page sideways. */
 .title-aside {
-  flex: none;
+  flex: 0 1 auto;
+  text-align: right;
+}
+
+.title {
+  min-width: 0;
 }
 
 /* ---- Body text. */
@@ -203,6 +210,12 @@ html {
     background-color: var(--color-fill);
     transition-duration: 0s;
   }
+}
+
+/* Pressed (and the only feedback a tap gets, with the browser's tap flash off): the hover fill, at once. */
+.link:active {
+  background-color: var(--color-fill);
+  transition-duration: 0s;
 }
 
 .link[aria-current='page'] {

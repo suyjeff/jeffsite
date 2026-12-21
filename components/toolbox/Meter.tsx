@@ -15,6 +15,7 @@ import {
   polar,
   stopAngle,
   stopAt,
+  startCapPath,
   stopForKey,
 } from './geometry'
 
@@ -35,6 +36,15 @@ const KNOB = polar(ARC_START, ARC_RADIUS, CX, CY)
 const NOTCHES = ERAS.map((_, i) => polar(stopAngle(i), ARC_RADIUS, CX, CY))
 /** Normal's thumb: a pill-round bar across the band, a little longer than the band is wide so it overhangs. */
 const BAR = { length: BAND + 8, thickness: 8 }
+/** The fill's round start, drawn on its own so the fill itself can end square under the bar (normal). */
+const FILL_CAP = startCapPath(ARC_START, FILL_WIDTH)
+/**
+ * The open sweep (a conic mask, CSS degrees: 0° up, clockwise): from a little before the start cap to a little
+ * past the end cap.
+ */
+const SWEEP_MARGIN = 16
+const SWEEP_FROM = 90 - ARC_START - SWEEP_MARGIN + 360
+const SWEEP_OPEN = ARC_START - ARC_END + SWEEP_MARGIN * 2
 const RI = ARC_RADIUS - BAND / 2
 const RO = ARC_RADIUS + BAND / 2
 
@@ -94,7 +104,16 @@ export default function Meter({ open }: { open: boolean }) {
     <div
       className="tb-meter"
       data-open={open ? '' : undefined}
-      style={{ left: BOX.left, top: BOX.top, width: BOX.width, height: BOX.height }}
+      style={
+        {
+          left: BOX.left,
+          top: BOX.top,
+          width: BOX.width,
+          height: BOX.height,
+          '--tb-sweep-from': `${SWEEP_FROM}deg`,
+          '--tb-sweep-open': `${SWEEP_OPEN}deg`,
+        } as React.CSSProperties
+      }
     >
       {/* The body as an element too, so glass skins can blur what's behind it (SVG can't backdrop-filter). */}
       <div className="tb-meter-glass" style={{ clipPath: `path('${BODY}')` }} aria-hidden="true" />
@@ -125,6 +144,7 @@ export default function Meter({ open }: { open: boolean }) {
         </defs>
         <path className="tb-meter-body tb-meter-hit" d={BODY} />
         <path className="tb-meter-groove" d={TRACK} strokeWidth={FILL_WIDTH} />
+        <path className="tb-meter-fill-cap" d={FILL_CAP} />
         <path
           className="tb-meter-fill"
           d={TRACK}
@@ -133,6 +153,8 @@ export default function Meter({ open }: { open: boolean }) {
         />
         {/* Sheen: a thin light line just inside the outer edge. */}
         <path className="tb-meter-sheen" d={arcPath(ARC_START, ARC_END, RO - 3)} />
+        {/* Liquid glass's specular rim, right on the outer edge. */}
+        <path className="tb-meter-rim" d={arcPath(ARC_START, ARC_END, RO - 0.5)} />
         {NOTCHES.map((p, i) => (
           <circle key={ERAS[i]} className="tb-meter-notch" cx={p.x} cy={p.y} r={2} data-on={i <= index ? '' : undefined} />
         ))}

@@ -163,35 +163,29 @@
 
 [data-era='liquid-glass'] .hashnav-surface {
   background: var(--lg-tint);
-  -webkit-backdrop-filter: blur(10px) saturate(1.8);
-  backdrop-filter: blur(10px) saturate(1.8);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
   box-shadow:
-    inset 1.5px 1.5px 1px -1px var(--lg-rim),
-    inset -1.5px -1.5px 1px -1px var(--lg-rim-lo),
-    inset 0 0 8px rgb(255 255 255 / 0.12),
+    inset 0 1px 6px var(--lg-inner),
     0 0 0 0.5px var(--lg-edge),
-    0 2px 6px var(--lg-shadow),
-    0 10px 28px var(--lg-shadow);
+    0 3px 12px var(--lg-shadow);
 }
 
 [data-era='liquid-glass'][data-lens] .hashnav-surface {
-  -webkit-backdrop-filter: url(#tb-lens) blur(3px) saturate(1.8);
-  backdrop-filter: url(#tb-lens) blur(3px) saturate(1.8);
+  -webkit-backdrop-filter: var(--lg-blur-lens);
+  backdrop-filter: var(--lg-blur-lens);
 }
 
+/* The toolbox's specular rim (styles/toolbox-skins.css): a faint 1px line, lit hard top left and bottom right. */
 [data-era='liquid-glass'] .hashnav-surface::before {
   content: '';
   position: absolute;
   inset: 0;
   padding: 1px;
   border-radius: inherit;
-  background: linear-gradient(
-    135deg,
-    var(--lg-rim) 0%,
-    rgb(255 255 255 / 0) 38%,
-    rgb(255 255 255 / 0) 62%,
-    var(--lg-rim-lo) 100%
-  );
+  background:
+    linear-gradient(135deg, var(--lg-rim) 0%, transparent 28%, transparent 72%, var(--lg-rim) 100%),
+    linear-gradient(var(--lg-rim-lo) 0 0);
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -199,4 +193,5 @@
   mask:
     linear-gradient(#000 0 0) content-box exclude,
     linear-gradient(#000 0 0);
+  pointer-events: none;
 }

@@ -12,6 +12,18 @@
  */
 html {
   scrollbar-gutter: stable;
+  /* No grey flash over a tapped link or button: each has its own press state (.link:active, the hash nav's and
+   * toolbox's :active). No font inflation in landscape. */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Nothing here double-tap-zooms, so a tap fires at once. */
+a,
+button,
+[role='button'] {
+  touch-action: manipulation;
 }
 
 @layer utilities {

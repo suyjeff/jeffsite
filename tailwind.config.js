@@ -19,8 +19,8 @@ module.exports = {
                 accent: 'var(--color-accent)',
             },
             fontFamily: {
-                sans: ['Lars', 'sans-serif'],
-                'lars-slant': ['"Lars Slant"', 'Lars', 'sans-serif'],
+                sans: ['Lars', '"Lars Fallback"', 'sans-serif'],
+                'lars-slant': ['"Lars Slant"', 'Lars', '"Lars Fallback"', 'sans-serif'],
             },
             spacing: {
                 '128': '32rem',

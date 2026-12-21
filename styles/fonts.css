@@ -51,6 +51,35 @@
   font-display: swap;
 }
 
+/*
+ * Metric-matched stand-ins for Lars while it downloads (font-display: swap), so the swap doesn't reflow the page:
+ * Arial (Liberation Sans on Linux, the same metrics) scaled to Lars's average advance and given its vertical
+ * metrics (hhea: ascent 1000, descent 262 per 1000). size-adjust measured over the site's own text: Regular is
+ * 3.8% wider than Arial, Medium 0.6% narrower than Arial Bold. The overrides are divided by size-adjust because
+ * they apply after it.
+ */
+@font-face {
+  font-family: 'Lars Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans');
+  font-weight: normal;
+  font-style: normal;
+  size-adjust: 103.8%;
+  ascent-override: 96.3%;
+  descent-override: 25.2%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Lars Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold');
+  font-weight: bold;
+  font-style: normal;
+  size-adjust: 99.4%;
+  ascent-override: 100.6%;
+  descent-override: 26.6%;
+  line-gap-override: 0%;
+}
+
 body {
-  font-family: 'Lars', sans-serif;
+  font-family: 'Lars', 'Lars Fallback', sans-serif;
 }
