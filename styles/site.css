@@ -94,6 +94,20 @@ html {
   }
 }
 
+/* Phone-narrow screens: the hash nav sits on its own line above the title (styles/hashnav.css) instead of in a left
+ * gutter, so the column takes the full width. */
+@media (max-width: 639.98px) {
+  .site {
+    --pad-left: 20px;
+    --pad-top: 40px;
+  }
+
+  .title-row {
+    /* The hash nav's 34px square, then 8px to the title. */
+    padding-top: 42px;
+  }
+}
+
 /* ---- Title row: hash nav hanging in the left gutter, the title, and a right slot. */
 
 .title-row {

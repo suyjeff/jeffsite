@@ -106,7 +106,8 @@
 }
 
 /* ---- aqua (Mac OS X 10.0–10.4): hovered, a clear gel button; extended, a gel capsule shaded across its width like
- * Aqua's vertical scroller. Engraved glyphs; active ones take the accent's deep tone. */
+ * Aqua's vertical scroller (lit top to bottom when it extends sideways). Engraved glyphs; active ones take the
+ * accent's deep tone. */
 
 [data-era='aqua'] .hashnav {
   --hashnav-radius: 17px;
@@ -143,31 +144,35 @@
   background: linear-gradient(rgb(255 255 255 / calc(0.6 * var(--aq-gloss))), rgb(255 255 255 / 0.06));
 }
 
-[data-era='aqua'] .hashnav[data-open] .hashnav-surface {
-  background: linear-gradient(
-    90deg,
-    var(--aq-hi) 0%,
-    var(--aq-base) 30%,
-    var(--aq-shade) 48%,
-    var(--aq-shade) 58%,
-    var(--aq-base) 82%,
-    var(--aq-lo) 100%
-  );
-  box-shadow:
-    inset -2px 0 4px var(--aq-glow),
-    inset 0 1px 1px #ffffff4d,
-    0 1px 2px #00000040,
-    0 2px 5px rgb(0 0 0 / 0.12);
-}
+/* Extended down the left gutter, the capsule is a vertical scroller: lit across its width. On a phone-narrow screen
+ * it extends sideways instead (styles/hashnav.css) and keeps the bead's top-lit gel, Aqua's horizontal form. */
+@media (min-width: 640px) {
+  [data-era='aqua'] .hashnav[data-open] .hashnav-surface {
+    background: linear-gradient(
+      90deg,
+      var(--aq-hi) 0%,
+      var(--aq-base) 30%,
+      var(--aq-shade) 48%,
+      var(--aq-shade) 58%,
+      var(--aq-base) 82%,
+      var(--aq-lo) 100%
+    );
+    box-shadow:
+      inset -2px 0 4px var(--aq-glow),
+      inset 0 1px 1px #ffffff4d,
+      0 1px 2px #00000040,
+      0 2px 5px rgb(0 0 0 / 0.12);
+  }
 
-[data-era='aqua'] .hashnav[data-open] .hashnav-surface::before {
-  top: 6px;
-  bottom: 6px;
-  left: 1.5px;
-  right: auto;
-  width: 45%;
-  height: auto;
-  background: linear-gradient(90deg, rgb(255 255 255 / calc(0.6 * var(--aq-gloss))), rgb(255 255 255 / 0.04));
+  [data-era='aqua'] .hashnav[data-open] .hashnav-surface::before {
+    top: 6px;
+    bottom: 6px;
+    left: 1.5px;
+    right: auto;
+    width: 45%;
+    height: auto;
+    background: linear-gradient(90deg, rgb(255 255 255 / calc(0.6 * var(--aq-gloss))), rgb(255 255 255 / 0.04));
+  }
 }
 
 [data-era='aqua'] .hashnav-icon {
