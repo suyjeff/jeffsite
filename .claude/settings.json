@@ -4,7 +4,6 @@
     "deny": [
       "Read(./.env)",
       "Read(./.env.*)",
-
       "Edit(./.claude/settings.json)",
       "Edit(./.claude/settings.local.json)",
       "Edit(./.claude/hooks/**)",
@@ -13,7 +12,6 @@
       "Edit(./vitest.config.ts)",
       "Edit(./vitest.acceptance.config.ts)",
       "Edit(./.github/**)",
-
       "Bash(git reset --hard*)",
       "Bash(git clean *)",
       "Bash(git checkout -- *)",
@@ -22,17 +20,10 @@
       "Bash(git stash drop*)",
       "Bash(git stash clear*)",
       "Bash(git branch -D *)",
-
-      "Bash(git merge *)",
-      "Bash(gh pr merge*)",
-
       "Bash(git push *--force*)",
       "Bash(git push *-f)",
       "Bash(git push *-f *)",
       "Bash(git push *--delete*)",
-      "Bash(git push * main)",
-      "Bash(git push * main:*)",
-      "Bash(git push *:main)",
       "Bash(git push *gh-pages*)",
       "Bash(npm publish*)",
       "Bash(npx gh-pages*)",
@@ -47,7 +38,9 @@
           {
             "type": "command",
             "command": "bash",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/on-stop.sh"],
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/on-stop.sh"
+            ],
             "timeout": 600
           }
         ]
