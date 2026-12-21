@@ -21,3 +21,6 @@ next-env.d.ts
 # Claude Code: personal settings and machine-specific launch configs
 .claude/settings.local.json
 .claude/launch.json
+
+# Clipping originals (npm run clippings turns them into public/media/clippings/)
+/clippings-src/

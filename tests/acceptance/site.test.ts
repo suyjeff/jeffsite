@@ -63,8 +63,9 @@ describe('writing', () => {
     expect(read(`writing/${slug}.html`)).toMatch(new RegExp(`<title[^>]*>${escapeRegExp(escapeHtml(title))}</title>`))
   })
 
-  it('lists every piece on /writing', () => {
-    const index = read('writing.html')
+  // The writing index is part of Thoughts now; /writing forwards there.
+  it('lists every piece on /thoughts', () => {
+    const index = read('thoughts.html')
     for (const { slug } of pieces) expect(index).toContain(`href="/writing/${slug}"`)
   })
 })

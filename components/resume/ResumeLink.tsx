@@ -4,9 +4,9 @@ import { genieRows, PERSPECTIVE, quadMatrix, Rect, STRIPS, Tilt } from './genie'
 import { resumeArt, resumeLines, resumePdf, resumeSize } from './resumeText'
 
 // How long the page takes to come out of the link, and to go back in. Closing is the quicker of the two.
-const OPEN_MS = 560
-const CLOSE_MS = 430
-const FADE_MS = 180
+const OPEN_MS = 440
+const CLOSE_MS = 340
+const FADE_MS = 150
 const SETTLE_FROM = 0.35
 const SETTLE_EPS = 0.04
 // The opening's duration in units of its full-speed time: the linear stretch plus the exponential settle.
@@ -49,7 +49,7 @@ const rectOf = (el: Element): Rect => {
 }
 
 /**
- * The footer's Resumé link. A plain click lifts the resumé out of the link onto the page as a sheet of paper;
+ * The Resumé link on the about page. A plain click lifts the resumé out of the link onto the page as a sheet of paper;
  * clicking the shade, the close button or Escape sends it back in. Modified clicks (new tab, download) and
  * no-JS visits still get the PDF.
  */
@@ -412,6 +412,7 @@ export default function ResumeLink({ className, children }: { className?: string
         aria-label="Resumé"
         tabIndex={-1}
         data-phase={phase}
+        data-sound="none"
         onPointerMove={onPointerMove}
         onPointerLeave={() => aimTilt(0, 0)}
         onPointerDown={onPointerDown}
@@ -498,6 +499,7 @@ export default function ResumeLink({ className, children }: { className?: string
         onFocus={loadArt}
         onTouchStart={loadArt}
         aria-haspopup="dialog"
+        data-sound="loading"
         style={{ display: 'inline-block' }}
       >
         {children}
