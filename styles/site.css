@@ -155,6 +155,15 @@ html {
   margin-top: 8px;
 }
 
+/* A longer intro (the clipping pages) is set like a writing piece. */
+.prose-block.is-long {
+  line-height: 24px;
+}
+
+.prose-block.is-long > * + * {
+  margin-top: 16px;
+}
+
 .piece-body {
   margin-top: 24px;
   padding-bottom: 96px;
