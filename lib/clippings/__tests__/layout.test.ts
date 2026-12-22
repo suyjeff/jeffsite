@@ -3,13 +3,11 @@ import {
   FAN_MAX,
   GAP,
   MAX_HEIGHT,
-  bounds,
-  clampPan,
+  STAGGER,
   fanSize,
-  fitsFrame,
   formatAdded,
   packClippings,
-  restingX,
+  packedHeight,
   tileSize,
   type Rect,
 } from '../layout'
@@ -72,8 +70,23 @@ describe('packClippings', () => {
     for (let n = 1; n < sizes.length; n++) expect(packClippings(sizes.slice(0, n))).toEqual(rects.slice(0, n))
   })
 
-  it('staggers side-by-side neighbours instead of lining their tops up', () => {
-    expect(rects[1].y).not.toBe(rects[0].y)
+  it('staggers the two columns instead of lining their tops up', () => {
+    expect(rects[1].y - rects[0].y).toBe(STAGGER)
+  })
+
+  it('stays two pictures wide however many there are, both columns against the centre line', () => {
+    for (const r of packClippings([...sizes, ...sizes, ...sizes]))
+      expect([r.x, r.x + r.w]).toContain(r.x > 0 ? GAP / 2 : -GAP / 2)
+  })
+
+  it('puts each picture at the bottom of the shorter column', () => {
+    rects.forEach((r, i) => {
+      const before = rects.slice(0, i)
+      const bottom = (side: Rect[]) => Math.max(0, ...side.map((p) => p.y + p.h))
+      const mine = bottom(before.filter((p) => p.x > 0 === r.x > 0))
+      const other = bottom(before.filter((p) => p.x > 0 !== r.x > 0))
+      if (mine && other) expect(mine, `picture ${i}`).toBeLessThanOrEqual(other)
+    })
   })
 
   it('handles an empty set', () => {
@@ -81,71 +94,13 @@ describe('packClippings', () => {
   })
 })
 
-describe('clampPan', () => {
-  const big = bounds([{ x: -300, y: 0, w: 1400, h: 1200 }])
-  const view = { width: 1000, height: 600 }
-
-  it('leaves a pan inside the range alone', () => {
-    expect(clampPan({ x: -300, y: -100 }, big, view)).toEqual({ x: -300, y: -100 })
+describe('packedHeight', () => {
+  it('reaches the bottom of the longer column', () => {
+    expect(packedHeight([{ x: 8, y: 0, w: 300, h: 200 }, { x: -308, y: 24, w: 300, h: 300 }])).toBe(324)
   })
 
-  it('stops the top of a tall cluster from coming down past where the canvas starts', () => {
-    expect(clampPan({ x: 0, y: 200 }, big, view).y).toBe(0)
-  })
-
-  it('stops a big cluster once its far edges are just inside the view', () => {
-    // maxY 1200 can rise until it sits 40px above the bottom (600 - 40); maxX 1100 until 40px inside the right edge.
-    expect(clampPan({ x: -5000, y: -5000 }, big, view)).toEqual({ x: 500 - 40 - 1100, y: 600 - 40 - 1200 })
-    // minX -300 can come right until it sits 40px inside the left edge.
-    expect(clampPan({ x: 5000, y: 0 }, big, view).x).toBe(-500 + 40 + 300)
-  })
-
-  it('lets a small cluster move around inside the view but not leave it', () => {
-    const small = bounds([{ x: 8, y: 0, w: 300, h: 300 }])
-    expect(clampPan({ x: -200, y: 100 }, small, view)).toEqual({ x: -200, y: 100 })
-    expect(clampPan({ x: 5000, y: 5000 }, small, view)).toEqual({ x: 500 - 40 - 308, y: 600 - 40 - 300 })
-    expect(clampPan({ x: -5000, y: -5000 }, small, view)).toEqual({ x: -500 + 40 - 8, y: 0 })
-  })
-})
-
-describe('fitsFrame', () => {
-  const five = bounds(packClippings(sizes.slice(0, 5)))
-
-  it('fits five pictures on a laptop screen', () => {
-    expect(fitsFrame(five, { width: 1200, height: 800 })).toBe(true)
-  })
-
-  it('stops fitting once the set is wider than the canvas or taller than the screen', () => {
-    const w = five.maxX - five.minX
-    const h = five.maxY - five.minY
-    expect(fitsFrame(five, { width: w, height: h })).toBe(true)
-    expect(fitsFrame(five, { width: w - 1, height: h })).toBe(false)
-    expect(fitsFrame(five, { width: w, height: h - 1 })).toBe(false)
-  })
-
-  it('outgrows the frame as the set grows', () => {
-    expect(fitsFrame(bounds(packClippings(sizes)), { width: 1200, height: 800 })).toBe(false)
-  })
-
-  it('fits an empty set', () => {
-    expect(fitsFrame(bounds([]), { width: 0, height: 0 })).toBe(true)
-  })
-})
-
-describe('restingX', () => {
-  it('leaves a cluster where it was laid out when it already clears the edges', () => {
-    expect(restingX(bounds([{ x: 8, y: 0, w: 300, h: 300 }]), 1000)).toBe(0)
-  })
-
-  it('nudges a cluster that hangs off one edge back in, 40px from it', () => {
-    const box = bounds([{ x: -300, y: 0, w: 900, h: 300 }])
-    expect(restingX(box, 1000)).toBe(500 - 40 - 600)
-    expect(restingX(bounds([{ x: -900, y: 0, w: 600, h: 300 }]), 1000)).toBe(-500 + 40 + 900)
-  })
-
-  it('splits the room evenly when there is less than 40px either side', () => {
-    const box = bounds([{ x: 0, y: 0, w: 960, h: 300 }])
-    expect(restingX(box, 980)).toBe(490 - 10 - 960)
+  it('is zero for an empty set', () => {
+    expect(packedHeight([])).toBe(0)
   })
 })
 

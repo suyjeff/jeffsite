@@ -3,68 +3,39 @@
  * (components/clippings/). Positions come from lib/clippings/layout.ts.
  */
 
-/* ---- The canvas, full-bleed under the description. While the set fits one frame it sits still, as tall as its
- * pictures (--clip-height, from ClippingCanvas), and the page scrolls as usual. Once the set outgrows the frame
- * ([data-pan]) it takes the rest of the screen, the page itself doesn't scroll, and the pictures are panned. */
+/* ---- The canvas, full-bleed under the description: two columns either side of its centre line, as tall as its
+ * pictures (--clip-height, from ClippingCanvas), in the page's own scroll. */
 
 .site:has(.clip-canvas) .site-below {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  /* The canvas's clip edge sits 16px under the description; its pictures begin 40px under it. */
-  margin-top: 16px;
-}
-
-.site:has(.clip-canvas[data-pan]) {
-  height: 100vh;
-  height: 100dvh;
-}
-
-.site:has(.clip-canvas[data-pan]) .site-below {
-  /* The canvas takes what's left of the screen. Only a phone so short that the intro nearly fills it keeps this
-     floor and lets the page scroll instead (the canvas then hands vertical wheel and touch to the page). */
-  min-height: 160px;
+  /* The pictures begin 40px under the description. */
+  margin-top: 40px;
 }
 
 .clip-canvas {
+  /* Shrinks the whole layout where two full-size columns don't fit. */
+  --clip-scale: 1;
   position: relative;
-  flex: none;
-  height: var(--clip-height);
-  overflow: hidden;
+  /* 40px of room under the last picture. */
+  height: calc(var(--clip-height) * var(--clip-scale) + 40px);
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
 
-.clip-canvas[data-pan] {
-  flex: 1 1 auto;
-  height: auto;
-  cursor: grab;
-  touch-action: none;
+/* Two of the widest pictures and their gap are 676px. */
+@media (max-width: 755.98px) {
+  .clip-canvas {
+    --clip-scale: 0.85;
+  }
 }
 
-/* The page itself scrolls (a very short screen): vertical touch scrolls it, sideways still pans. */
-.clip-canvas[data-page-scrolls] {
-  touch-action: pan-y;
-}
-
-.clip-canvas.is-grabbing,
-.clip-canvas.is-grabbing * {
-  cursor: grabbing;
-}
-
-/* The plane everything sits on: its origin is the canvas's centre line, 24px down (40px under the text). */
+/* What the pictures are placed from: the canvas's centre line, at its top. */
 .clip-plane {
   position: absolute;
   left: 50%;
-  top: 24px;
+  top: 0;
   width: 0;
   height: 0;
-  will-change: transform;
-}
-
-.clip-plane.is-gliding {
-  transition: transform 240ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .clip-tile {
@@ -75,10 +46,12 @@
   /* The dominant colour and a 16px blur hold the spot until the picture arrives. */
   background-size: cover;
   background-position: center;
-  left: var(--x);
-  top: var(--y);
-  width: var(--w);
-  height: var(--h);
+  left: calc(var(--x) * var(--clip-scale));
+  top: calc(var(--y) * var(--clip-scale));
+  width: calc(var(--w) * var(--clip-scale));
+  height: calc(var(--h) * var(--clip-scale));
+  /* Tabbing to a picture scrolls it clear of the screen's edge. */
+  scroll-margin: 40px;
   cursor: pointer;
 }
 
@@ -103,13 +76,13 @@
 }
 
 /* Pressed: the tile gives a little at once and springs back on release, so a tap is answered before the focus
- * view opens. Not on a canvas that pans, where a press is as likely the start of a drag. */
+ * view opens. */
 @media (prefers-reduced-motion: no-preference) {
-  .clip-canvas:not([data-pan]) .clip-tile {
+  .clip-tile {
     transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
   }
 
-  .clip-canvas:not([data-pan]) .clip-tile:active {
+  .clip-tile:active {
     transform: scale(0.98);
     transition-duration: 0s;
   }
@@ -122,7 +95,7 @@
 }
 
 /* ---- Phone-narrow screens: a single column of pictures, the column's width, in the page's own scroll. Each tile
- * holds its picture's shape before it loads, and a tap still opens the focus view. Nothing pans. */
+ * holds its picture's shape before it loads, and a tap still opens the focus view. */
 
 @media (max-width: 639.98px) {
   .site:has(.clip-canvas) .site-below {
@@ -133,7 +106,6 @@
 
   .clip-canvas {
     height: auto;
-    overflow: visible;
   }
 
   .clip-plane {
@@ -143,7 +115,6 @@
     gap: 16px;
     width: auto;
     height: auto;
-    will-change: auto;
   }
 
   .clip-tile {
@@ -291,9 +262,5 @@ html:has(.clip-focus:not([data-closing])) {
   .clip-fan[data-open] .clip-fan-pic {
     transform: translate(var(--x), var(--y)) rotate(var(--r));
     transition: opacity 160ms linear;
-  }
-
-  .clip-plane.is-gliding {
-    transition: none;
   }
 }
