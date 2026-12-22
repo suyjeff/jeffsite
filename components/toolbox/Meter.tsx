@@ -56,8 +56,8 @@ const SWEEP_CLOSED = CAP_DEG
 const SWEEP_OPEN = ARC_START - ARC_END + CAP_DEG * 2
 const RI = ARC_RADIUS - BAND / 2
 const RO = ARC_RADIUS + BAND / 2
-/** Liquid glass's rim catches the light where the outer edge faces it most (up and to the left), fading off. */
-const RIM_HOT = polar((ARC_START + ARC_END) / 2, RO, CX, CY)
+/** Liquid glass's rim, lit from above and below: what the body and itself moved 1px down (or up) don't share. */
+const RIM = [1, -1].map((dy) => `${BODY} ${bandPath(ARC_START, ARC_END, ARC_RADIUS, BAND, CX, CY + dy)}`)
 
 /**
  * The time machine's curved meter: a band on the arc around the toolbox button with one notch per era (in
@@ -154,10 +154,9 @@ export default function Meter({ open }: { open: boolean }) {
             <stop offset={(RI + 4 + FILL_WIDTH * 0.58) / (RO - 4)} className="tb-stop-fill-deep" />
             <stop offset={1} className="tb-stop-fill-out" />
           </radialGradient>
-          <radialGradient id="tb-meter-rim" gradientUnits="userSpaceOnUse" cx={RIM_HOT.x} cy={RIM_HOT.y} r={ARC_RADIUS}>
-            <stop offset={0} className="tb-stop-rim-hi" />
-            <stop offset={1} className="tb-stop-rim-lo" />
-          </radialGradient>
+          <clipPath id="tb-meter-shape">
+            <path d={BODY} />
+          </clipPath>
           <mask id="tb-meter-grow" maskUnits="userSpaceOnUse" x={0} y={0} width={BOX.width} height={BOX.height}>
             <path className="tb-meter-grow" d={TRACK} strokeWidth={GROW_WIDTH} />
           </mask>
@@ -177,8 +176,12 @@ export default function Meter({ open }: { open: boolean }) {
           />
           {/* Sheen: a thin light line just inside the outer edge. */}
           <path className="tb-meter-sheen" d={arcPath(ARC_START, ARC_END, RO - 3)} />
-          {/* Liquid glass's specular rim, right on the outer edge. */}
-          <path className="tb-meter-rim" d={arcPath(ARC_START, ARC_END, RO - 0.5)} />
+          {/* Liquid glass's lit rim, only the slivers inside the band. */}
+          <g className="tb-meter-rim" clipPath="url(#tb-meter-shape)">
+            {RIM.map((d) => (
+              <path key={d} d={d} fillRule="evenodd" />
+            ))}
+          </g>
           {NOTCHES.map((p, i) => (
             <circle key={ERAS[i]} className="tb-meter-notch" cx={p.x} cy={p.y} r={2} data-on={i <= index ? '' : undefined} />
           ))}

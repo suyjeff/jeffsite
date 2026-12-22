@@ -7,8 +7,8 @@
  *                  debossed grey icons
  *   aqua           Mac OS X 10.0–10.4 Aqua: the accent as a gel capsule (Jeff's .ff-aqua), clear gel
  *                  scroller-style pill, engraved icons
- *   liquid-glass   Apple's Liquid Glass (WWDC25 / iOS 26): translucent, blurred and saturated backdrop, bright
- *                  specular rims, accent-tinted glass for the button; lensing where the browser can
+ *   liquid-glass   Apple's Liquid Glass, matched to the real material: a clear, slightly bright body, a rim lit
+ *                  from above and below, accent-tinted for the button; refraction where the browser can
  *                  (components/toolbox/LensDefs.tsx sets [data-lens])
  *
  * The button reads --tb-tone / --tb-deep (the palette's accent); each orb sets them from its own palette, so
@@ -41,19 +41,23 @@
   --aq-ink-active: var(--color-accent-deep);
   --aq-engrave: 0 1px 0 rgb(255 255 255 / 0.8);
 
-  /* Liquid glass after Apple's back/forward capsule (round4/ss5): an almost clear body with the faintest tint, a
-   * hairline rim lit hard at top left and bottom right and faint elsewhere, a whisper of inner shade. */
-  --lg-tint: rgb(255 255 255 / 0.28);
-  --lg-blur: blur(6px) saturate(1.5);
-  --lg-blur-lens: url(#tb-lens) blur(2px) saturate(1.5);
-  --lg-rim: rgb(255 255 255 / 1);
-  --lg-rim-lo: rgb(255 255 255 / 0.3);
-  /* The meter's long outer rim: one soft hot spot where it faces the light, not a lit line all the way along. */
-  --lg-meter-rim-hi: rgb(255 255 255 / 1);
-  --lg-meter-rim-lo: rgb(255 255 255 / 0.6);
+  /* Liquid glass, matched to measurements of Apple's own material (the clear variant on macOS 27, which looks the same
+   * in light and dark): a light blur, a flat lift in brightness, and a little extra saturation. */
+  --lg-tint: rgb(255 255 255 / 0.125);
+  --lg-optics: blur(1.25px) saturate(1.11) brightness(1.093);
+  /* The rim. Light comes from straight above and below, so each lit line is an inset shadow moved up or down: widest
+   * where the edge faces the light, gone where it turns side-on. Two crisp lines and a soft glow inside them. */
+  --lg-rim:
+    inset 0 1.5px 0 -1px rgb(255 255 255 / 0.23), inset 0 -1.5px 0 -1px rgb(255 255 255 / 0.23),
+    inset 0 2.5px 0 -1.5px rgb(255 255 255 / 0.2), inset 0 -2.5px 0 -1.5px rgb(255 255 255 / 0.2),
+    inset 0 5px 4px -4px rgb(255 255 255 / 0.14), inset 0 -5px 4px -4px rgb(255 255 255 / 0.14);
+  /* Outside: a hairline, darker where the edge is side-on to the light, and a soft shadow. */
   --lg-edge: rgb(0 0 0 / 0.12);
-  --lg-inner: rgb(0 0 0 / 0.05);
+  --lg-side: rgb(0 0 0 / 0.15);
   --lg-shadow: rgb(0 0 0 / 0.07);
+  --lg-outer:
+    0 0 0 0.5px var(--lg-edge), 1px 0 0 -0.5px var(--lg-side), -1px 0 0 -0.5px var(--lg-side),
+    0 3px 12px var(--lg-shadow);
   /* How much of the palette's accent the glass takes, and the glyph on it. */
   --lg-accent-tint: 18%;
   --lg-accent-ink: color-mix(in oklab, var(--color-accent-deep) 70%, var(--color-primary));
@@ -104,14 +108,7 @@
   --aq-ink-active: color-mix(in oklab, var(--color-primary) 25%, white);
   --aq-engrave: 0 -1px 0 rgb(0 0 0 / 0.35);
 
-  --lg-tint: rgb(255 255 255 / 0.09);
-  --lg-rim: rgb(255 255 255 / 0.85);
-  --lg-rim-lo: rgb(255 255 255 / 0.12);
-  /* On a dark page a white line reads as a glare: keep it to the faint rim the capsule has (round4/ss5). */
-  --lg-meter-rim-hi: rgb(255 255 255 / 0.3);
-  --lg-meter-rim-lo: rgb(255 255 255 / 0.08);
-  --lg-edge: rgb(0 0 0 / 0.45);
-  --lg-inner: rgb(0 0 0 / 0.18);
+  --lg-side: rgb(0 0 0 / 0.62);
   --lg-shadow: rgb(0 0 0 / 0.3);
   --lg-accent-tint: 22%;
   --lg-accent-ink: var(--color-accent);
@@ -190,8 +187,7 @@
 .tb-meter-fill-cap {
   fill: var(--color-accent);
 }
-.tb-meter-sheen,
-.tb-meter-rim {
+.tb-meter-sheen {
   stroke: none;
 }
 .tb-meter-rim {
@@ -555,67 +551,36 @@
 
 /* ================================================================== liquid glass (iOS 26, after round4/ss5) */
 
-[data-era='liquid-glass'] .tb-pill-surface,
-[data-era='liquid-glass'] .tb-button-face,
-[data-era='liquid-glass'] .tb-orb {
+[data-era='liquid-glass'] :is(.tb-pill-surface, .tb-button-face, .tb-orb) {
   border-radius: 999px;
   background: var(--lg-tint);
-  -webkit-backdrop-filter: var(--lg-blur);
-  backdrop-filter: var(--lg-blur);
-  box-shadow:
-    inset 0 1px 6px var(--lg-inner),
-    0 0 0 0.5px var(--lg-edge),
-    0 3px 12px var(--lg-shadow);
+  -webkit-backdrop-filter: var(--lg-optics);
+  backdrop-filter: var(--lg-optics);
+  box-shadow: var(--lg-rim), var(--lg-outer);
 }
 
-/* Lensing: the rim bends what's behind it (Chromium only, see LensDefs). */
-[data-era='liquid-glass'][data-lens] .tb-pill-surface,
-[data-era='liquid-glass'][data-lens] .tb-button-face,
-[data-era='liquid-glass'][data-lens] .tb-orb,
+/* Refraction: the edge bends what's behind it (Chromium only, see LensDefs), one map per shape. */
+[data-era='liquid-glass'][data-lens] .tb-button-face {
+  --lg-lens: url(#lg-lens-button);
+}
+[data-era='liquid-glass'][data-lens] .tb-orb {
+  --lg-lens: url(#lg-lens-orb);
+}
+[data-era='liquid-glass'][data-lens] .tb-pill-surface {
+  --lg-lens: url(#lg-lens-pill);
+}
 [data-era='liquid-glass'][data-lens] .tb-meter-glass {
-  -webkit-backdrop-filter: var(--lg-blur-lens);
-  backdrop-filter: var(--lg-blur-lens);
+  --lg-lens: url(#lg-lens-meter);
+}
+[data-era='liquid-glass'][data-lens] :is(.tb-pill-surface, .tb-button-face, .tb-orb, .tb-meter-glass) {
+  -webkit-backdrop-filter: var(--lg-lens) var(--lg-optics);
+  backdrop-filter: var(--lg-lens) var(--lg-optics);
 }
 
-/* The specular rim: one crisp 1px line all the way round, faint, lit hard where the light lands (top left) and
- * where it leaves (bottom right). Masked to a ring so it works on any radius. */
-[data-era='liquid-glass'] .tb-pill-surface::before,
-[data-era='liquid-glass'] .tb-button-face::before,
-[data-era='liquid-glass'] .tb-orb::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  padding: 1px;
-  border-radius: inherit;
-  background: conic-gradient(
-    var(--lg-rim-lo) 0deg,
-    var(--lg-rim-lo) 100deg,
-    var(--lg-rim) 135deg,
-    var(--lg-rim-lo) 170deg,
-    var(--lg-rim-lo) 280deg,
-    var(--lg-rim) 315deg,
-    var(--lg-rim-lo) 350deg
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-  pointer-events: none;
-}
-/* On the tall pill the corners, not the conic's diagonals, catch the light. */
-[data-era='liquid-glass'] .tb-pill-surface::before {
-  background:
-    linear-gradient(135deg, var(--lg-rim) 0%, transparent 22%, transparent 78%, var(--lg-rim) 100%),
-    linear-gradient(var(--lg-rim-lo) 0 0);
-}
-
-/* The button: the same glass, just tinted with the accent; the glyph in the accent's ink. */
+/* The button: the same glass under a wash of the accent; the glyph in the accent's ink. */
 [data-era='liquid-glass'] .tb-button-face {
-  background: color-mix(in oklab, var(--color-accent) var(--lg-accent-tint), var(--lg-tint));
+  --lg-wash: color-mix(in oklab, var(--color-accent) var(--lg-accent-tint), transparent);
+  background: linear-gradient(var(--lg-wash) 0 0), var(--lg-tint);
 }
 [data-era='liquid-glass'] .tb-button-icon {
   --tb-icon-fill: var(--lg-accent-ink);
@@ -640,25 +605,18 @@
 }
 
 [data-era='liquid-glass'] .tb-meter-glass {
-  -webkit-backdrop-filter: var(--lg-blur);
-  backdrop-filter: var(--lg-blur);
+  -webkit-backdrop-filter: var(--lg-optics);
+  backdrop-filter: var(--lg-optics);
 }
 [data-era='liquid-glass'] .tb-meter-body {
   fill: var(--lg-tint);
-  stroke: var(--lg-rim-lo);
+  stroke: var(--lg-edge);
   stroke-width: 1px;
-  filter: drop-shadow(0 0 0.5px var(--lg-edge)) drop-shadow(0 3px 10px var(--lg-shadow));
 }
-/* The outer edge faces the light: its rim is the lit one, brightest at the middle of the curve. */
+/* The same light from above and below as --lg-rim, as slivers of the band (components/toolbox/Meter.tsx). */
 [data-era='liquid-glass'] .tb-meter-rim {
   display: inline;
-  stroke: url(#tb-meter-rim);
-}
-[data-era='liquid-glass'] .tb-stop-rim-hi {
-  stop-color: var(--lg-meter-rim-hi);
-}
-[data-era='liquid-glass'] .tb-stop-rim-lo {
-  stop-color: var(--lg-meter-rim-lo);
+  fill: rgb(255 255 255 / 0.32);
 }
 [data-era='liquid-glass'] .tb-meter-groove {
   fill: none;
@@ -697,6 +655,37 @@
   filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.22)) drop-shadow(0 0 0.5px rgb(0 0 0 / 0.2));
 }
 
+/* The real material, where WebKit will draw it: Apple's own Liquid Glass, refraction and rim included. WebKit only
+ * parses this inside a WKWebView whose app turned on the private `useSystemAppearance` preference; Safari and every
+ * other browser fail the @supports and keep the glass above.
+ * The material fills everything its element's layer paints, so an outer shadow or outline on it would swell the
+ * glass to fit. The edge and shadow go on ::before instead, on a layer of its own (will-change), and the orbs' focus
+ * ring sits inside. The shape comes from border-radius, so the meter's curved band stays hand-made. */
+@supports (-apple-visual-effect: -apple-system-glass-material-clear) {
+  [data-era='liquid-glass'] :is(.tb-pill-surface, .tb-button-face, .tb-orb) {
+    -apple-visual-effect: -apple-system-glass-material-clear;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: none;
+    box-shadow: none;
+  }
+  [data-era='liquid-glass'] :is(.tb-pill-surface, .tb-button-face, .tb-orb)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: var(--lg-outer);
+    pointer-events: none;
+    will-change: transform;
+  }
+  [data-era='liquid-glass'] .tb-button-face {
+    background: var(--lg-wash);
+  }
+  [data-era='liquid-glass'] .tb-orb:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
 /* ================================================================== hover: lighter, brighter */
 
 @media (hover: hover) and (pointer: fine) {
@@ -705,7 +694,7 @@
     filter: brightness(1.06);
   }
   [data-era='liquid-glass'] .tb-button:hover .tb-button-face {
-    background: color-mix(in oklab, var(--color-accent) calc(var(--lg-accent-tint) + 10%), var(--lg-tint));
+    --lg-wash: color-mix(in oklab, var(--color-accent) calc(var(--lg-accent-tint) + 10%), transparent);
   }
   [data-era='y2k'] .tb-item:not([aria-disabled='true']):hover .tb-icon-paint,
   [data-era='aqua'] .tb-item:not([aria-disabled='true']):hover .tb-icon-paint {
