@@ -65,7 +65,10 @@ export default function ClippingFan({ set, open }: { set: ClippingSet; open: boo
     const host = document.getElementById('gutter-right')
     setFit(host ? Math.min(1, host.clientWidth / SPAN) : 1)
     // Mount closed first, then open on the next frame, so the transition runs from the origin.
-    const raf = requestAnimationFrame(() => requestAnimationFrame(() => setOut(true)))
+    // `raf` follows the pending frame, so leaving between the two cancels the second and the fan can't open late.
+    let raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(() => setOut(true))
+    })
     return () => cancelAnimationFrame(raf)
   }, [open, items])
 
