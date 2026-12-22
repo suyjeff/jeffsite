@@ -58,8 +58,8 @@ export const RowSection = ({ label, rows }: { label: string; rows: RowData[] }) 
 )
 
 /** The paragraphs under a page title. */
-export const Intro = ({ children }: { children: string | string[] }) => (
-  <div className="prose-block">
+export const Intro = ({ children, long }: { children: string | string[]; long?: boolean }) => (
+  <div className={long ? 'prose-block is-long' : 'prose-block'}>
     {(Array.isArray(children) ? children : [children]).map((p, i) => (
       <p key={i}>{p}</p>
     ))}

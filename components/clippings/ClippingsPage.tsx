@@ -16,7 +16,7 @@ export default function ClippingsPage({ set }: { set: ClippingSet }) {
       footer={false}
       below={items.length ? <ClippingCanvas clippings={items} /> : undefined}
     >
-      {intro.length ? <Intro>{intro}</Intro> : null}
+      {intro.length ? <Intro long>{intro}</Intro> : null}
     </Layout>
   )
 }
