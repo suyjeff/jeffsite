@@ -1,26 +1,12 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
+import { LENSES, lensMap, lensScale } from './lens'
 
 /**
- * Liquid glass's lensing: an SVG displacement filter that bends the backdrop near a glass element's edges, used as
- * `backdrop-filter: url(#tb-lens) …`. Only Chromium renders SVG filters in backdrop-filter, so the filter is
- * mounted and `data-lens` set on <html> only there; elsewhere the glass skins fall back to blur, saturation and
- * their specular highlights.
- *
- * The map is neutral grey in the middle (no displacement) with red rising left→right and blue top→bottom at the
- * rim, stretched to each element's box: edges pull the backdrop inward, like the curved rim of a lens.
+ * Liquid glass's refraction: one SVG displacement filter per glass shape (lens.ts), used by the skins as
+ * `backdrop-filter: url(#lg-lens-…) …`. Only Chromium renders SVG filters in backdrop-filter. Safari says it
+ * supports them, then drops the whole backdrop-filter, so this can't be an @supports: the filters are mounted and
+ * `data-lens` set on <html> only in Chromium, and elsewhere the glass is the same without the bend.
  */
-
-const MAP = `data:image/svg+xml,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" preserveAspectRatio="none">` +
-    `<defs><linearGradient id="r" x2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#f00"/></linearGradient>` +
-    `<linearGradient id="b" y2="1" x2="0"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#00f"/></linearGradient>` +
-    `<filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter></defs>` +
-    `<rect width="100" height="100" fill="#000"/>` +
-    `<rect width="100" height="100" fill="url(#r)"/>` +
-    `<rect width="100" height="100" fill="url(#b)" style="mix-blend-mode:screen"/>` +
-    `<rect x="14" y="14" width="72" height="72" rx="36" fill="#808080" filter="url(#s)"/>` +
-    `</svg>`,
-)}`
 
 export const isChromium = () =>
   typeof navigator !== 'undefined' &&
@@ -28,30 +14,53 @@ export const isChromium = () =>
     (b) => b.brand === 'Chromium',
   )
 
+/** The maps as images, drawn once: null where there's no canvas to draw them on. */
+let maps: string[] | null = null
+function drawMaps(): string[] | null {
+  if (maps) return maps
+  const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+  maps = LENSES.map((lens) => {
+    const { width, height, data } = lensMap(lens)
+    canvas.width = width
+    canvas.height = height
+    const image = ctx.createImageData(width, height)
+    image.data.set(data)
+    ctx.putImageData(image, 0, 0)
+    return canvas.toDataURL()
+  })
+  return maps
+}
+
 export default function LensDefs() {
-  const [on, setOn] = React.useState(false)
+  const [hrefs, setHrefs] = useState<string[] | null>(null)
   useEffect(() => {
-    if (!isChromium()) return
-    setOn(true)
+    if (isChromium()) setHrefs(drawMaps())
+  }, [])
+  // Only once the filters are in the page: a url() that points nowhere would drop the blur too.
+  useEffect(() => {
+    if (!hrefs) return
     const root = document.documentElement
     root.setAttribute('data-lens', '')
     return () => root.removeAttribute('data-lens')
-  }, [])
-  if (!on) return null
+  }, [hrefs])
+  if (!hrefs) return null
   return (
     <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" focusable="false">
-      <filter
-        id="tb-lens"
-        x="0"
-        y="0"
-        width="1"
-        height="1"
-        primitiveUnits="objectBoundingBox"
-        colorInterpolationFilters="sRGB"
-      >
-        <feImage href={MAP} x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="map" />
-        <feDisplacementMap in="SourceGraphic" in2="map" scale="-0.18" xChannelSelector="R" yChannelSelector="B" />
-      </filter>
+      {LENSES.map((lens, i) => (
+        // The map fills the filter's region, so it stretches with a pill that's still growing.
+        <filter key={lens.id} id={lens.id} x="0" y="0" width="1" height="1" colorInterpolationFilters="sRGB">
+          <feImage href={hrefs[i]} preserveAspectRatio="none" result="map" />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="map"
+            scale={lensScale(lens)}
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
+      ))}
     </svg>
   )
 }

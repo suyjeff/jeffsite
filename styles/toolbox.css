@@ -385,12 +385,6 @@
   stroke-linecap: round;
 }
 
-.tb-meter-rim {
-  fill: none;
-  stroke-width: 1;
-  stroke-linecap: round;
-}
-
 .tb-meter-knob-turn {
   /* Same duration and curve as the fill, so the knob never runs ahead of (or past) the band it fills. */
   transition: transform 160ms var(--tb-ease);

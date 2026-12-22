@@ -179,8 +179,8 @@
   filter: drop-shadow(var(--aq-engrave));
 }
 
-/* ---- liquid glass (iOS 26): hovered, a clear glass bead and capsule, blurred and saturated backdrop, specular rim;
- * lensing where supported ([data-lens], see components/toolbox/LensDefs.tsx). */
+/* ---- liquid glass (iOS 26): hovered, a bead and capsule of the toolbox's glass (styles/toolbox-skins.css);
+ * refraction where supported ([data-lens], see components/toolbox/LensDefs.tsx). */
 
 [data-era='liquid-glass'] .hashnav {
   --hashnav-radius: 17px;
@@ -190,37 +190,38 @@
 
 [data-era='liquid-glass'] .hashnav-surface {
   background: var(--lg-tint);
-  -webkit-backdrop-filter: var(--lg-blur);
-  backdrop-filter: var(--lg-blur);
-  box-shadow:
-    inset 0 1px 6px var(--lg-inner),
-    0 0 0 0.5px var(--lg-edge),
-    0 3px 12px var(--lg-shadow);
+  -webkit-backdrop-filter: var(--lg-optics);
+  backdrop-filter: var(--lg-optics);
+  box-shadow: var(--lg-rim), var(--lg-outer);
 }
 
 [data-era='liquid-glass'][data-lens] .hashnav-surface {
-  -webkit-backdrop-filter: var(--lg-blur-lens);
-  backdrop-filter: var(--lg-blur-lens);
+  --lg-lens: url(#lg-lens-orb);
+  -webkit-backdrop-filter: var(--lg-lens) var(--lg-optics);
+  backdrop-filter: var(--lg-lens) var(--lg-optics);
+}
+[data-era='liquid-glass'][data-lens] .hashnav[data-open] .hashnav-surface {
+  --lg-lens: url(#lg-lens-nav);
 }
 
-/* The toolbox's specular rim (styles/toolbox-skins.css): a faint 1px line, lit hard top left and bottom right. */
-[data-era='liquid-glass'] .hashnav-surface::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  padding: 1px;
-  border-radius: inherit;
-  background:
-    linear-gradient(135deg, var(--lg-rim) 0%, transparent 28%, transparent 72%, var(--lg-rim) 100%),
-    linear-gradient(var(--lg-rim-lo) 0 0);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-  pointer-events: none;
+/* The real material in the few web views that allow it (see styles/toolbox-skins.css). */
+@supports (-apple-visual-effect: -apple-system-glass-material-clear) {
+  [data-era='liquid-glass'] .hashnav-surface {
+    -apple-visual-effect: -apple-system-glass-material-clear;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: none;
+    box-shadow: none;
+  }
+  [data-era='liquid-glass'] .hashnav-surface::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: var(--lg-outer);
+    pointer-events: none;
+    will-change: transform;
+  }
 }
 
 @supports (corner-shape: squircle) {
