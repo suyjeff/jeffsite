@@ -8,8 +8,8 @@
  *   1. Drop the original (jpg, png, webp, gif…) into clippings-src/<set>/, e.g. clippings-src/basketball/.
  *      That folder is gitignored: originals stay on your machine, only the small copies are committed.
  *   2. Add an entry to content/clippings/<set>.json: id, file (the original's filename), alt (what the picture
- *      shows, for screen readers), caption (optional), added (YYYY-MM-DD). New entries go at the end, and the
- *      canvas gives them the next free spot without moving the others.
+ *      shows, for screen readers), caption (optional), added (YYYY-MM-DD). New entries go at the end, and
+ *      each goes to the bottom of the shorter column without moving the others.
  *   3. Run `npm run clippings`.
  *   4. Commit content/clippings/ and public/media/clippings/.
  * To remove one, delete its entry and run the script: its files are pruned.
