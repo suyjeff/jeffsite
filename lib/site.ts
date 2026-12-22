@@ -114,7 +114,10 @@ export const clippingTitle = (set: ClippingSet) => thoughts.clippings.find((c) =
 
 /** The paragraphs under a clipping page's title. The pictures themselves are in content/clippings/. */
 export const clippingIntro: Record<ClippingSet, string[]> = {
-  'ralph-lauren': [],
+  'ralph-lauren': [
+    'I don’t think it’s possible to be interested in clothes and not love Ralph Lauren. Rarely do my friends visit the Polo stores or talk about their latest offerings, yet the little pony shows up in all of their wardrobes. More than any other brand, Ralph Lauren embodies American style. Perhaps it’s due to their deep ties to the roots of modern American fashion. Maybe it’s their extensive catalog, which effortlessly dresses folks in the Wild West, Ivy League universities, ski resorts, and your average city block. For me, it was through the vast repository of old Ralph Lauren advertisements—think the Big Shirt, Polo Bear, and Tyson Beckford—that I found a deep love of their classic chinos and Oxford button-downs.',
+    'Whatever it is, everybody wears Ralph Lauren. This is a collection of my favorite clippings of the brand that I’ve found across the web.',
+  ],
   basketball: [
     'For how young it is, NBA internet culture has always surprised me with its deep archive of memes, clips, and reaction GIFs. The league’s legends have always shaped the broader culture, but no other sport turns its players’ candid moments into lasting internet canon the way basketball does.',
     'This is a collection of my favorite clippings from the NBA.',
