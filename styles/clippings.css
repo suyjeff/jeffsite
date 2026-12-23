@@ -3,8 +3,9 @@
  * (components/clippings/). Positions come from lib/clippings/layout.ts.
  */
 
-/* ---- The canvas, full-bleed under the description: two columns either side of its centre line, as tall as its
- * pictures (--clip-height, from ClippingCanvas), in the page's own scroll. */
+/* ---- The canvas, full-bleed under the description: two columns either side of its centre line, in the page's own
+ * scroll. The clippings are floats: each is as wide as its half of the canvas (its margin makes up the rest) and
+ * clears the ones before it on its side, so both columns stack at their real heights, however a card's text sets. */
 
 .site:has(.clip-canvas) .site-below {
   /* The pictures begin 40px under the description. */
@@ -15,8 +16,8 @@
   /* Shrinks the whole layout where two full-size columns don't fit. */
   --clip-scale: 1;
   position: relative;
-  /* 40px of room under the last picture. */
-  height: calc(var(--clip-height) * var(--clip-scale) + 40px);
+  /* With the last clipping's margin, 40px of room under it. */
+  padding-bottom: calc(40px - 16px * var(--clip-scale));
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -29,29 +30,55 @@
   }
 }
 
-/* What the pictures are placed from: the canvas's centre line, at its top. */
 .clip-plane {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  width: 0;
-  height: 0;
+  display: flow-root;
+  width: calc(680px * var(--clip-scale));
+  margin-inline: auto;
 }
 
 .clip-tile {
-  position: absolute;
+  position: relative;
   display: block;
   padding: 0;
   border: 0;
   /* The dominant colour and a 16px blur hold the spot until the picture arrives. */
   background-size: cover;
   background-position: center;
-  left: calc(var(--x) * var(--clip-scale));
-  top: calc(var(--y) * var(--clip-scale));
+  margin-bottom: calc(16px * var(--clip-scale));
   width: calc(var(--w) * var(--clip-scale));
   height: calc(var(--h) * var(--clip-scale));
   /* Tabbing to a picture scrolls it clear of the screen's edge. */
   scroll-margin: 40px;
+  cursor: pointer;
+}
+
+/* Half the canvas, less 8px of the gap between the columns. */
+.clip-tile[data-side='left'] {
+  float: left;
+  clear: left;
+  margin-left: calc((332px - var(--w)) * var(--clip-scale));
+}
+
+.clip-tile[data-side='right'] {
+  float: right;
+  clear: right;
+  margin-right: calc((332px - var(--w)) * var(--clip-scale));
+}
+
+/* The left column starts lower (STAGGER in lib/clippings/layout.ts). */
+.clip-tile[data-stagger] {
+  margin-top: calc(24px * var(--clip-scale));
+}
+
+div.clip-tile {
+  height: auto;
+}
+
+/* A card's button: all of it but its link, which sits above. */
+.clip-open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   cursor: pointer;
 }
 
@@ -64,13 +91,14 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .clip-tile:hover {
+  .clip-tile:hover:not(:has(.clip-source:hover)) {
     outline: 2px solid #37f033;
     outline-offset: 0;
   }
 }
 
-.site .clip-tile:focus-visible {
+.site .clip-tile:focus-visible,
+.site .clip-open:focus-visible {
   outline: 2px solid #37f033;
   outline-offset: 0;
 }
@@ -82,7 +110,7 @@
     transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
   }
 
-  .clip-tile:active {
+  .clip-tile:active:not(:has(.clip-source:active)) {
     transform: scale(0.98);
     transition-duration: 0s;
   }
@@ -92,6 +120,103 @@
 .clip-tile[data-lifted] {
   /* Not visibility: it stays clickable, so a click on it mid-close sends the picture back up. */
   opacity: 0;
+}
+
+.clip-tile[data-lifted] .clip-source {
+  pointer-events: none;
+}
+
+/* ---- A snippet's or link's card (ClippingCard). Everything is in em of the 15px text, so --k enlarges the whole
+ * card for the focus view and shrinks it for the fan-out without moving a line break. */
+
+.clip-card {
+  /* What a hovered link inside is filled with (.link in styles/site.css). */
+  --color-fill: var(--color-card-fill);
+  margin: 0;
+  padding: 0.8em;
+  background: var(--color-card);
+  color: var(--color-primary);
+  font-family: var(--font-body);
+  font-size: calc(15px * var(--k, 1));
+  line-height: 1.2667;
+  /* Set again here: inherited, it would stay sized for the page's text. */
+  letter-spacing: var(--font-tracking);
+  font-synthesis: var(--font-synthesis);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.clip-card blockquote,
+.clip-card p {
+  margin: 0;
+}
+
+/* Opening quotation marks hang outside the text. */
+.clip-card blockquote p,
+.clip-cite-quoted {
+  text-indent: calc(var(--font-hang) * -1);
+}
+
+.clip-card cite {
+  font-family: var(--font-cite);
+  font-style: italic;
+  font-synthesis: style;
+}
+
+.clip-card blockquote p + p {
+  margin-top: 0.5333em;
+}
+
+.clip-cite,
+.clip-card-note {
+  color: var(--color-card-secondary);
+  font-size: 0.9333em;
+  line-height: 1.2857;
+}
+
+.clip-card .clip-cite,
+.clip-card .clip-card-note {
+  margin-top: 0.8571em;
+}
+
+.clip-source {
+  position: relative;
+  z-index: 2;
+}
+
+.clip-card-icon {
+  display: block;
+  width: 1.6em;
+  height: 1.6em;
+  margin-bottom: 0.5333em;
+}
+
+svg.clip-card-icon {
+  color: var(--color-card-icon);
+}
+
+.clip-site {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8em;
+}
+
+.clip-site span {
+  min-width: 0;
+}
+
+.clip-site svg {
+  flex: none;
+  width: 1.0667em;
+  height: 1.0667em;
+}
+
+/* A taller target than the line of text. */
+.clip-site::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
 }
 
 /* ---- Phone-narrow screens: a single column of pictures, the column's width, in the page's own scroll. Each tile
@@ -105,22 +230,19 @@
   }
 
   .clip-canvas {
-    height: auto;
+    padding-bottom: 0;
   }
 
   .clip-plane {
-    position: static;
     display: flex;
     flex-direction: column;
     gap: 16px;
     width: auto;
-    height: auto;
   }
 
-  .clip-tile {
-    position: relative;
-    left: auto;
-    top: auto;
+  .clip-tile.clip-tile {
+    float: none;
+    margin: 0;
     width: 100%;
     height: auto;
     aspect-ratio: var(--aspect);
@@ -176,6 +298,17 @@ html:has(.clip-focus:not([data-closing])) {
   overflow: hidden;
   transform-origin: 0 0;
   will-change: transform;
+}
+
+/* A snippet too long for the screen. */
+.clip-focus-pic[data-scrolls] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.clip-focus-pic[data-scrolls]:focus-visible {
+  outline: 2px solid #37f033;
+  outline-offset: 0;
 }
 
 .clip-focus-media {

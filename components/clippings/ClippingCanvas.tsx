@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Clipping } from '../../lib/clippings'
-import { packClippings, packedHeight, tileSize } from '../../lib/clippings/layout'
+import { cardSize, packClippings, tileSize } from '../../lib/clippings/layout'
+import ClippingCard from './ClippingCard'
 import ClippingMedia from './ClippingMedia'
 import ClippingFocus from './ClippingFocus'
 
@@ -8,12 +9,14 @@ import ClippingFocus from './ClippingFocus'
 const NARROW = '(max-width: 639.98px)'
 
 /**
- * A clipping page's pictures: two columns that grow down (lib/clippings/layout) in the page's own scroll. Clicking
- * a picture opens it (ClippingFocus). On a phone-narrow screen they're a single column (styles/clippings.css).
+ * A clipping page's pictures, snippets and links: two columns that grow down (lib/clippings/layout) in the page's
+ * own scroll. Clicking one opens it (ClippingFocus), except on a card's own link, which goes to its site. On a
+ * phone-narrow screen they're a single column (styles/clippings.css).
  */
 export default function ClippingCanvas({ clippings }: { clippings: Clipping[] }) {
-  const rects = useMemo(() => packClippings(clippings.map((c) => tileSize(c))), [clippings])
-  const tileRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const rects = useMemo(() => packClippings(clippings.map((c) => (c.kind === 'picture' ? tileSize(c) : cardSize(c)))), [clippings])
+  const firstLeft = rects.findIndex((r) => r.x < 0)
+  const tileRefs = useRef<(HTMLElement | null)[]>([])
   const [focused, setFocused] = useState<{ index: number; closing: boolean } | null>(null)
 
   const close = useCallback(() => setFocused((f) => (f ? { ...f, closing: true } : f)), [])
@@ -29,34 +32,55 @@ export default function ClippingCanvas({ clippings }: { clippings: Clipping[] })
   }, [])
   useEffect(() => {
     if (focused || restore.current === null) return
-    tileRefs.current[restore.current]?.focus({ preventScroll: true })
+    const tile = tileRefs.current[restore.current]
+    ;(tile?.querySelector<HTMLElement>('.clip-open') ?? tile)?.focus({ preventScroll: true })
     restore.current = null
   }, [focused])
 
   return (
-    <div
-      className="clip-canvas"
-      data-sound="none"
-      style={{ ['--clip-height' as string]: `${packedHeight(rects)}px` }}
-    >
+    <div className="clip-canvas" data-sound="none">
       <div className="clip-plane">
         {clippings.map((c, i) => {
           const r = rects[i]
+          const tile = {
+            className: 'clip-tile',
+            'data-side': r.x < 0 ? 'left' : 'right',
+            'data-stagger': i === firstLeft ? '' : undefined,
+            'data-lifted': focused?.index === i ? '' : undefined,
+          }
+          const opener = {
+            type: 'button' as const,
+            'aria-label': c.alt,
+            'data-sound': 'attention',
+            // Clicking the same clipping while it's closing sends it back up; any other opens fresh.
+            onClick: () => setFocused({ index: i, closing: false }),
+          }
+          if (c.kind !== 'picture') {
+            return (
+              // The button lies over the card and under its link: a link can't be inside a button.
+              <div
+                key={c.id}
+                ref={(el) => {
+                  tileRefs.current[i] = el
+                }}
+                {...tile}
+                style={{ '--w': `${r.w}px` } as React.CSSProperties}
+              >
+                <button className="clip-open" {...opener} />
+                <ClippingCard clipping={c} />
+              </div>
+            )
+          }
           return (
             <button
               key={c.id}
               ref={(el) => {
                 tileRefs.current[i] = el
               }}
-              type="button"
-              className="clip-tile"
-              aria-label={c.alt}
-              data-sound="attention"
-              data-lifted={focused?.index === i ? '' : undefined}
+              {...tile}
+              {...opener}
               style={
                 {
-                  '--x': `${r.x}px`,
-                  '--y': `${r.y}px`,
                   '--w': `${r.w}px`,
                   '--h': `${r.h}px`,
                   '--aspect': `${c.width} / ${c.height}`,
@@ -64,8 +88,6 @@ export default function ClippingCanvas({ clippings }: { clippings: Clipping[] })
                   backgroundImage: `url(${c.lqip})`,
                 } as React.CSSProperties
               }
-              // Clicking the same picture while it's closing sends it back up; any other opens fresh.
-              onClick={() => setFocused({ index: i, closing: false })}
             >
               <ClippingMedia clipping={c} width={r.w} sizes={`${NARROW} calc(100vw - 40px), ${r.w}px`} />
             </button>

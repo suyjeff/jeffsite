@@ -7,7 +7,6 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import matter from 'gray-matter'
 import { describe, expect, it } from 'vitest'
-import { isPicture } from '../../lib/clippings/source'
 import { clippingSets } from '../../lib/clippings'
 import { resumeArt, resumePdf } from '../../components/resume/resumeText'
 
@@ -59,11 +58,14 @@ describe('the built site', () => {
 })
 
 describe('clippings', () => {
-  it.each(Object.entries(clippingSets))('shows every picture in clippings/%s', (set, items) => {
-    const files = readdirSync(path.join(root, 'clippings', set)).filter(isPicture)
+  it.each(Object.entries(clippingSets))('shows everything in clippings/%s', (set, items) => {
+    const files = readdirSync(path.join(root, 'clippings', set)).filter((f) => !f.startsWith('.') && f !== 'captions.md')
     expect(items.map((c) => c.file).sort()).toEqual(files.sort())
     const html = read(`clippings/${set}.html`)
     expect(items.filter((c) => !html.includes(`aria-label="${escapeHtml(c.alt)}"`)).map((c) => c.file)).toEqual([])
+    // A snippet's or link's card goes to where it came from.
+    const hrefs = items.flatMap((c) => (c.kind === 'text' ? (c.source.href ?? []) : c.kind === 'link' ? c.href : []))
+    expect(hrefs.filter((href) => !html.includes(`href="${escapeHtml(href)}"`))).toEqual([])
   })
 })
 
