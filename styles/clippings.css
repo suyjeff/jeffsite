@@ -128,14 +128,15 @@ div.clip-tile {
   pointer-events: none;
 }
 
-/* ---- A snippet's or link's card (ClippingCard). Everything is in em of the 15px text, so --k enlarges the whole
- * card for the focus view and shrinks it for the fan-out without moving a line break. */
+/* ---- A snippet's or link's card (ClippingCard). Everything but the padding is in em of the 15px text, so --k
+ * enlarges it for the focus view and shrinks it for the fan-out. The padding (CARD_PADDING in
+ * lib/clippings/layout.ts) is always 16px, except in the fan-out's miniature. */
 
 .clip-card {
   /* What a hovered link inside is filled with (.link in styles/site.css). */
   --color-fill: var(--color-card-fill);
   margin: 0;
-  padding: 1.0667em;
+  padding: 16px;
   background: var(--color-card);
   color: var(--color-primary);
   font-family: var(--font-body);
@@ -146,6 +147,10 @@ div.clip-tile {
   font-synthesis: var(--font-synthesis);
   text-align: left;
   overflow-wrap: anywhere;
+}
+
+.clip-fan-pic .clip-card {
+  padding: calc(16px * var(--k));
 }
 
 .clip-card blockquote,
@@ -300,6 +305,33 @@ html:has(.clip-focus:not([data-closing])) {
   overflow: hidden;
   transform-origin: 0 0;
   will-change: transform;
+}
+
+/* A card in the focus view: its box, and its text in place inside the padding. ClippingFocus grows them separately. */
+.clip-focus-pic:has(> .clip-focus-face) {
+  overflow: visible;
+  will-change: auto;
+}
+
+.clip-focus-face,
+.clip-focus-body {
+  position: absolute;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.clip-focus-face {
+  inset: 0;
+  background: var(--color-card);
+}
+
+.clip-focus-body {
+  inset: 16px 16px auto;
+}
+
+.clip-focus-body .clip-card {
+  padding: 0;
+  background: none;
 }
 
 /* A snippet too long for the screen. */
