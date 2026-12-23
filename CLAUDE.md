@@ -11,6 +11,7 @@ My personal site, sujeff.com: Next.js (pages router) as a static export, Tailwin
 - The pieces in `writing/*.md` are mine and in my voice. The lowercase and loose punctuation are deliberate. Don't change the wording, including typos, unless I ask. Layout, components and frontmatter are fair game. Each piece needs a `title` and a `date` (`YYYY-MM-DD`). The acceptance tests check both.
 - `/fantasy` only forwards links people already shared to ff.sujeff.com, keeping the query and hash. Keep it working. The app itself lives in the separate `fantasy` repo.
 - `public/resume/page.svg` and `components/resume/resumeText.ts` are generated from the résumé PDF by `npm run resume`, which needs poppler. Regenerate them rather than editing them by hand, because the viewer's invisible text layer has to line up with the art. When the PDF's file name changes, update it in `package.json`.
+- Clippings are the files in `clippings/<set>/`: I add one by dropping a picture there, and `scripts/clippings.ts` does the rest before every build. `clippings/README.md` has the naming, caption and date rules. `content/clippings/generated/` and `public/media/clippings/` are its output, not committed. The originals are public, because the repo is.
 - `case-studies/` is a 2024 placeholder. Nothing links to it and it doesn't use `Layout`, so ask before building on it.
 - The footer's "Last updated" month in `components/Layout.tsx` is set by hand. Bump it when the content changes.
 

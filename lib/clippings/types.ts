@@ -1,8 +1,8 @@
-/** What Jeff writes for each clipping in content/clippings/<set>.json. */
+/** What a picture in clippings/<set>/ and its optional entry in captions.md say about it (see source.ts). */
 export type ClippingEntry = {
-  /** Stable name for the clipping; also the start of its asset filenames. */
+  /** The file name as a slug; also the start of its asset filenames. */
   id: string
-  /** The original's filename in clippings-src/<set>/. */
+  /** The picture's filename in clippings/<set>/. */
   file: string
   /** What the picture shows, for screen readers. */
   alt: string

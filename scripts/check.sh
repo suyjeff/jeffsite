@@ -13,6 +13,10 @@ if [ ! -f node_modules/.package-lock.json ] || [ package-lock.json -nt node_modu
   npm ci --no-audit --no-fund
 fi
 
+# Web copies of the pictures in clippings/, which the tests and the build read.
+step "clippings"
+npx tsx scripts/clippings.ts
+
 step "unit tests"
 npx vitest run
 
