@@ -135,7 +135,7 @@ div.clip-tile {
   /* What a hovered link inside is filled with (.link in styles/site.css). */
   --color-fill: var(--color-card-fill);
   margin: 0;
-  padding: 0.8em;
+  padding: 1.0667em;
   background: var(--color-card);
   color: var(--color-primary);
   font-family: var(--font-body);
