@@ -64,7 +64,8 @@ site's address without `www.`, like `nytimes.com.png`. Without one it shows a pe
 
 ## Add a caption
 
-For a snippet or a link, add a `caption:` line to its details. It can also have an `added:` line, as below.
+For a snippet or a link, add a `caption:` line to its details. It can also have an `added:` line for a date other than
+the day the file was added.
 
 For a picture, open `captions.md` in the same folder and add the picture's file name with the caption under it:
 

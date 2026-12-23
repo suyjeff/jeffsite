@@ -215,7 +215,9 @@ export default function ClippingFocus({
 
   const onClick = (e: React.MouseEvent) => {
     // A card's link goes to its site, and dragging over a snippet to select it isn't a click.
-    if ((e.target as Element).closest('a[href]') || !window.getSelection()?.isCollapsed) return
+    const selection = window.getSelection()
+    const selecting = selection && !selection.isCollapsed && rootRef.current!.contains(selection.anchorNode)
+    if ((e.target as Element).closest('a[href]') || selecting) return
     onClose()
   }
 

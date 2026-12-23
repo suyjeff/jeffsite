@@ -58,9 +58,12 @@ const git = (...args: string[]) => spawnSync('git', ['--literal-pathspecs', ...a
 /** Shows up on the run's summary page in GitHub Actions, and as a plain line anywhere else. */
 const warn = (message: string) => console.log(process.env.GITHUB_ACTIONS ? `::warning::${message}` : `  note: ${message}`)
 
-/** When the commit that added a file was made, following renames, or now for a file that isn't committed yet. */
+/**
+ * When the commit that added a file was made, following renames, or now for a file that isn't committed yet. Snippets
+ * and links aren't followed: two from the same source are alike enough for git to take one for a copy of the other.
+ */
 function addedAt(file: string): string {
-  const commits = git('log', '--follow', '--diff-filter=A', '--format=%aI', '--', rel(file))
+  const commits = git('log', ...(isNote(path.basename(file)) ? [] : ['--follow']), '--diff-filter=A', '--format=%aI', '--', rel(file))
   if (commits) return commits.split('\n').pop()!
   const now = new Date()
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString()
@@ -79,8 +82,13 @@ function entriesFor(set: string): { entries: ClippingEntry[]; notes: Map<string,
   const notes = new Map(
     files.filter(isNote).map((f) => [f, parseNote(fs.readFileSync(path.join(dir, f), 'utf8'), `clippings/${set}/${f}`)]),
   )
-  const known = [...[...notes].map(([name, { alt, caption, added }]) => ({ name, alt, caption, added })), ...captions]
-  const { entries, unused } = listClippings(files, known, (f) => addedAt(path.join(dir, f)))
+  const known = [...[...notes].map(([name, { alt, caption }]) => ({ name, alt, caption })), ...captions]
+  const { entries, unused } = listClippings(files, known, (f) => {
+    const time = addedAt(path.join(dir, f))
+    const day = notes.get(f)?.added
+    // Keeping the time when the day agrees puts the newest of a day's clippings last.
+    return !day || time.startsWith(day) ? time : day
+  })
   for (const name of unused) warn(`clippings/${set}/captions.md has an entry for "${name}", but no picture has that name`)
   return { entries, notes }
 }

@@ -26,7 +26,7 @@ export function curl(s: string): string {
   return s
     .replace(/(^|[\s([{—–‘“])"/g, '$1“')
     .replace(/"/g, '”')
-    .replace(/'(?=\d0s)/g, '’')
+    .replace(/'(?=\d\ds?\b)/g, '’')
     .replace(/(^|[\s([{—–“])'/g, '$1‘')
     .replace(/'/g, '’')
 }
@@ -49,8 +49,8 @@ export function parseNote(markdown: string, where: string): Note {
     const [, name, value] = line.match(/^\s*([a-z]+):\s*(.*?)\s*$/i) ?? fail(`can't read the line "${line.trim()}"`)
     const key = name.toLowerCase()
     if (!FIELDS.includes(key)) fail(`"${name}" isn't one of ${FIELDS.join(', ')}`)
-    // Quotes around a whole value are YAML's habit, not part of it.
-    const bare = value.replace(/^(["'])(.*)\1$/, '$2')
+    // One pair of quotes around a whole value is YAML's habit, not part of it.
+    const bare = value.replace(/^(["'])((?:(?!\1).)*)\1$/, '$2')
     if (bare) f[key] = bare
   }
 

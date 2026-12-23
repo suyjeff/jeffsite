@@ -5,7 +5,9 @@
 
 /* ---- The canvas, full-bleed under the description: two columns either side of its centre line, in the page's own
  * scroll. The clippings are floats: each is as wide as its half of the canvas (its margin makes up the rest) and
- * clears the ones before it on its side, so both columns stack at their real heights, however a card's text sets. */
+ * clears the ones before it on its side, so both columns stack at their real heights, however a card's text sets.
+ * A float can't start above an earlier one on the other side, though, so where a card turns out taller than expected
+ * ClippingCanvas closes the gap that leaves. */
 
 .site:has(.clip-canvas) .site-below {
   /* The pictures begin 40px under the description. */

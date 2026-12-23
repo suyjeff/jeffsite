@@ -59,7 +59,9 @@ describe('the built site', () => {
 
 describe('clippings', () => {
   it.each(Object.entries(clippingSets))('shows everything in clippings/%s', (set, items) => {
-    const files = readdirSync(path.join(root, 'clippings', set)).filter((f) => !f.startsWith('.') && f !== 'captions.md')
+    // Git has no empty folders: with its last clipping gone, a set's folder is too.
+    const dir = path.join(root, 'clippings', set)
+    const files = (existsSync(dir) ? readdirSync(dir) : []).filter((f) => !f.startsWith('.') && f !== 'captions.md')
     expect(items.map((c) => c.file).sort()).toEqual(files.sort())
     const html = read(`clippings/${set}.html`)
     expect(items.filter((c) => !html.includes(`aria-label="${escapeHtml(c.alt)}"`)).map((c) => c.file)).toEqual([])

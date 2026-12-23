@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Clipping } from '../../lib/clippings'
 import { cardSize, packClippings, tileSize } from '../../lib/clippings/layout'
 import ClippingCard from './ClippingCard'
@@ -7,6 +7,23 @@ import ClippingFocus from './ClippingFocus'
 
 /** Phone-narrow screens (styles/site.css) get a single column of pictures in the page's own scroll. */
 const NARROW = '(max-width: 639.98px)'
+
+/** The pages are also rendered at build time, where React warns about layout effects. */
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
+
+/** Pull each tile up to the one above it in its column. */
+function closeGaps(tiles: HTMLElement[]) {
+  for (const el of tiles) el.style.marginTop = ''
+  if (window.matchMedia(NARROW).matches) return
+  const bottoms: Record<string, number> = {}
+  for (const el of tiles) {
+    const side = el.dataset.side!
+    const gap = el.offsetTop - (bottoms[side] ?? el.offsetTop)
+    // Whole pixels: anything less is rounding.
+    if (gap > 1) el.style.marginTop = `${-gap}px`
+    bottoms[side] = el.offsetTop + el.offsetHeight + parseFloat(getComputedStyle(el).marginBottom)
+  }
+}
 
 /**
  * A clipping page's pictures, snippets and links: two columns that grow down (lib/clippings/layout) in the page's
@@ -18,6 +35,16 @@ export default function ClippingCanvas({ clippings }: { clippings: Clipping[] })
   const firstLeft = rects.findIndex((r) => r.x < 0)
   const tileRefs = useRef<(HTMLElement | null)[]>([])
   const [focused, setFocused] = useState<{ index: number; closing: boolean } | null>(null)
+
+  // Only cards can leave a gap (see styles/clippings.css): pictures are exactly as tall as the packing took them to be.
+  useIsomorphicLayoutEffect(() => {
+    if (clippings.every((c) => c.kind === 'picture')) return
+    const tiles = tileRefs.current.slice(0, clippings.length).filter((el): el is HTMLElement => el !== null)
+    const observer = new ResizeObserver(() => closeGaps(tiles))
+    tiles.forEach((el) => observer.observe(el))
+    closeGaps(tiles)
+    return () => observer.disconnect()
+  }, [clippings])
 
   const close = useCallback(() => setFocused((f) => (f ? { ...f, closing: true } : f)), [])
   // Back to the picture it came from once it's visible again, without the browser scrolling anything.

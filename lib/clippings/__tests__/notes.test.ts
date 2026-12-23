@@ -32,6 +32,10 @@ describe('parseNote', () => {
     expect(n).toMatchObject({ paragraphs: ['“Yes,” she said, “no.”', 'Second.'], source: { title: 'A Book', whole: true } })
   })
 
+  it('only drops quotation marks that are a pair around the whole value', () => {
+    expect(note('type: article\ntitle: "Heroes" and "Villains"', 'B')).toMatchObject({ source: { title: '“Heroes” and “Villains”' } })
+  })
+
   it('names a link after its site unless it has a title', () => {
     expect(note('type: link\nlink: https://www.example.com/x', 'Made by someone')).toEqual({
       kind: 'link', alt: 'example.com', name: 'example.com', href: 'https://www.example.com/x', note: 'Made by someone',
@@ -60,6 +64,7 @@ describe('parseNote', () => {
 describe('typography', () => {
   it('curls quotation marks and apostrophes', () => {
     expect(curl(`"Don't," he said ('really'), "in the '90s"`)).toBe('“Don’t,” he said (‘really’), “in the ’90s”')
+    expect(curl("the '96 Bulls and '03 draft")).toBe('the ’96 Bulls and ’03 draft')
   })
 
   it('writes dates out as far as they are known', () => {
