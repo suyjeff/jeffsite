@@ -2,6 +2,7 @@ import type { ClippingSet } from '../site'
 import type { Clipping, PictureClipping, Variant } from './types'
 import basketball from '../../content/clippings/generated/basketball.json'
 import ralphLauren from '../../content/clippings/generated/ralph-lauren.json'
+import stuffILike from '../../content/clippings/generated/stuff-i-like.json'
 
 export type { CardClipping, Clipping, PictureClipping, Variant } from './types'
 
@@ -9,6 +10,7 @@ export type { CardClipping, Clipping, PictureClipping, Variant } from './types'
 export const clippingSets: Record<ClippingSet, Clipping[]> = {
   basketball: basketball.items as Clipping[],
   'ralph-lauren': ralphLauren.items as Clipping[],
+  'stuff-i-like': stuffILike.items as Clipping[],
 }
 
 export const srcSet = (variants: Variant[]) => variants.map((v) => `${v.src} ${v.w}w`).join(', ')
