@@ -149,6 +149,12 @@ div.clip-tile {
   overflow-wrap: anywhere;
 }
 
+/* A link's card, and its box in the focus view. */
+.clip-card-link {
+  --color-card: var(--color-link-card);
+  --color-card-fill: var(--color-link-card-fill);
+}
+
 .clip-fan-pic .clip-card {
   padding: calc(16px * var(--k));
 }
@@ -193,37 +199,13 @@ div.clip-tile {
 
 .clip-card-icon {
   display: block;
-  width: 1.6em;
-  height: 1.6em;
+  width: 1.0667em;
+  height: 1.0667em;
   margin-bottom: 0.5333em;
 }
 
 svg.clip-card-icon {
   color: var(--color-card-icon);
-}
-
-.clip-site {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.8em;
-}
-
-.clip-site span {
-  min-width: 0;
-}
-
-.clip-site svg {
-  flex: none;
-  width: 1.0667em;
-  height: 1.0667em;
-}
-
-/* A taller target than the line of text. */
-.clip-site::after {
-  content: '';
-  position: absolute;
-  inset: -4px 0;
 }
 
 /* ---- Phone-narrow screens: a single column of pictures, the column's width, in the page's own scroll. Each tile

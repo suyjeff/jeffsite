@@ -328,7 +328,7 @@ const FocusCard = React.forwardRef<HTMLDivElement, { clipping: CardClipping; fra
   ({ clipping, frame: { k, scrolls, ...box } }, ref) => (
     <div
       ref={ref}
-      className="clip-focus-pic"
+      className={clipping.kind === 'link' ? 'clip-focus-pic clip-card-link' : 'clip-focus-pic'}
       data-scrolls={scrolls ? '' : undefined}
       {...(scrolls ? { tabIndex: 0, role: 'region', 'aria-label': clipping.alt } : {})}
       style={{ ...box, ['--k' as string]: k }}

@@ -1,5 +1,4 @@
 import React, { type ReactNode } from 'react'
-import { ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline'
 import type { CardClipping } from '../../lib/clippings'
 import { citedTitle, formatPublished, nested } from '../../lib/clippings/cite'
 import type { Source } from '../../lib/clippings/types'
@@ -21,16 +20,9 @@ export default function ClippingCard({ clipping: c, inert }: { clipping: CardCli
 
   if (c.kind === 'link') {
     return (
-      <div className="clip-card">
+      <div className="clip-card clip-card-link">
         {c.icon ? <img className="clip-card-icon" src={c.icon} alt="" draggable={false} /> : <Pentagon />}
-        {link(
-          c.href,
-          'clip-source clip-site',
-          <>
-            <span>{c.name}</span>
-            <ArrowTopRightOnSquareIcon aria-hidden="true" />
-          </>,
-        )}
+        <p>{link(c.href, 'clip-source', c.name)}</p>
         {c.note ? <p className="clip-card-note">{c.note}</p> : null}
       </div>
     )
@@ -76,7 +68,7 @@ function Citation({ source: s }: { source: Source }) {
   )
 }
 
-/** The Figma frame's polygon: a regular pentagon in a 24px circle. */
+/** The Figma frame's polygon: a regular pentagon. */
 const Pentagon = () => (
   <svg className="clip-card-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <path d="M12 0 23.413 8.292 19.053 21.708H4.947L.587 8.292Z" />

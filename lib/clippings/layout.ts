@@ -50,7 +50,7 @@ export function tileSize({ width, height }: Size): { w: number; h: number } {
 /** A card's width on the canvas and about how tall it is there, from the measurements in styles/clippings.css. */
 export function cardSize(c: CardClipping): { w: number; h: number } {
   const lines = (text: string, perLine: number) => Math.ceil(text.length / perLine)
-  if (c.kind === 'link') return { w: BASE_WIDTH, h: 51 + CARD_PADDING * 2 + (c.note ? 12 + lines(c.note, 40) * 18 : 0) }
+  if (c.kind === 'link') return { w: BASE_WIDTH, h: 43 + CARD_PADDING * 2 + (c.note ? 12 + lines(c.note, 40) * 18 : 0) }
   const { source: s } = c
   const byline = [s.author, s.publication, s.published && formatPublished(s.published)].filter(Boolean).join(', ')
   const body = c.paragraphs.reduce((sum, p) => sum + lines(p, 38) * 19, (c.paragraphs.length - 1) * 8)
