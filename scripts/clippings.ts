@@ -1,5 +1,5 @@
 /**
- * Turns the pictures in clippings/<set>/ into the small web pictures the clipping pages load. It runs before every
+ * Turns the files in clippings/<set>/ into what the clipping pages load. It runs before every
  * build (scripts/check.sh) and `npm run dev`, so adding a clipping only takes adding a file; clippings/README.md
  * says how. Nothing it writes is committed.
  *
@@ -7,7 +7,9 @@
  *   npm run clippings -- --force  rebuild everything
  *
  * A picture's description comes from its file name and its date from the commit that added it, unless
- * clippings/<set>/captions.md says otherwise (see lib/clippings/source.ts).
+ * clippings/<set>/captions.md says otherwise (see lib/clippings/source.ts). Snippets and links are .md files that
+ * carry their own details (lib/clippings/notes.ts) and go straight into the manifest, a link with its favicon from
+ * clippings/favicons/ if there is one.
  *
  * For each picture the script writes, to public/media/clippings/<set>/:
  *   - still WebPs at the sizes the site shows it: the canvas tile at 1x and 2x, and the focus view at 2x
@@ -25,12 +27,14 @@ import fs from 'node:fs'
 import path from 'node:path'
 import sharp from 'sharp'
 import { FOCUS_WIDTH, tileSize } from '../lib/clippings/layout'
+import { isNote, parseNote, type Note } from '../lib/clippings/notes'
 import { isPicture, listClippings, parseCaptions } from '../lib/clippings/source'
-import type { Clipping, ClippingEntry, ClippingManifest, Variant } from '../lib/clippings/types'
+import type { CardClipping, Clipping, ClippingEntry, ClippingManifest, PictureClipping, Variant } from '../lib/clippings/types'
 import { thoughts } from '../lib/site'
 
 const ROOT = path.resolve(__dirname, '..')
 const SRC = path.join(ROOT, 'clippings')
+const FAVICONS = path.join(SRC, 'favicons')
 const GENERATED = path.join(ROOT, 'content/clippings/generated')
 // Not public/clippings/: a folder there would shadow the /clippings/<set> pages on GitHub Pages.
 const PUBLIC = path.join(ROOT, 'public/media/clippings')
@@ -54,32 +58,67 @@ const git = (...args: string[]) => spawnSync('git', ['--literal-pathspecs', ...a
 /** Shows up on the run's summary page in GitHub Actions, and as a plain line anywhere else. */
 const warn = (message: string) => console.log(process.env.GITHUB_ACTIONS ? `::warning::${message}` : `  note: ${message}`)
 
-/** When the commit that added a file was made, following renames, or now for a file that isn't committed yet. */
+/**
+ * When the commit that added a file was made, following renames, or now for a file that isn't committed yet. Snippets
+ * and links aren't followed: two from the same source are alike enough for git to take one for a copy of the other.
+ */
 function addedAt(file: string): string {
-  const commits = git('log', '--follow', '--diff-filter=A', '--format=%aI', '--', rel(file))
+  const commits = git('log', ...(isNote(path.basename(file)) ? [] : ['--follow']), '--diff-filter=A', '--format=%aI', '--', rel(file))
   if (commits) return commits.split('\n').pop()!
   const now = new Date()
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString()
 }
 
-/** The set's clippings in page order, from the files in its folder and its captions.md. */
-function entriesFor(set: string): ClippingEntry[] {
+/** The set's clippings in page order, from the files in its folder and its captions.md, and what each .md file holds. */
+function entriesFor(set: string): { entries: ClippingEntry[]; notes: Map<string, Note> } {
   const dir = path.join(SRC, set)
   const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => !f.startsWith('.') && f !== 'captions.md') : []
-  const unsupported = files.filter((f) => !isPicture(f))
+  const unsupported = files.filter((f) => !isPicture(f) && !isNote(f))
   if (unsupported.length) {
-    throw new Error(`clippings/${set}/ can only hold JPG, PNG, WebP, GIF and AVIF pictures. Convert or remove: ${unsupported.join(', ')}`)
+    throw new Error(`clippings/${set}/ can only hold JPG, PNG, WebP, GIF and AVIF pictures, and .md files for snippets and links. Convert or remove: ${unsupported.join(', ')}`)
   }
   const captionsFile = path.join(dir, 'captions.md')
   const captions = parseCaptions(fs.existsSync(captionsFile) ? fs.readFileSync(captionsFile, 'utf8') : '', `clippings/${set}/captions.md`)
-  const { entries, unused } = listClippings(files, captions, (f) => addedAt(path.join(dir, f)))
+  const notes = new Map(
+    files.filter(isNote).map((f) => [f, parseNote(fs.readFileSync(path.join(dir, f), 'utf8'), `clippings/${set}/${f}`)]),
+  )
+  const known = [...[...notes].map(([name, { alt, caption }]) => ({ name, alt, caption })), ...captions]
+  const { entries, unused } = listClippings(files, known, (f) => {
+    const time = addedAt(path.join(dir, f))
+    const day = notes.get(f)?.added
+    // Keeping the time when the day agrees puts the newest of a day's clippings last.
+    return !day || time.startsWith(day) ? time : day
+  })
   for (const name of unused) warn(`clippings/${set}/captions.md has an entry for "${name}", but no picture has that name`)
-  return entries
+  return { entries, notes }
 }
 
-const allFiles = (c: Clipping) => [...c.stills, ...(c.animated ?? []), ...(c.video ? [c.video] : [])].map((v) => fileOf(v.src))
+/** A site's favicon, saved in clippings/favicons/ under its address, at the 24px the card shows it (2x). */
+async function faviconFor(href: string): Promise<string | undefined> {
+  const host = new URL(href).hostname.replace(/^www\./, '')
+  const file = fs.existsSync(FAVICONS) ? fs.readdirSync(FAVICONS).find((f) => f.replace(/\.[a-z0-9]+$/i, '') === host) : undefined
+  if (!file) return undefined
+  const icon = await sharp(path.join(FAVICONS, file), { density: 300 })
+    .resize(48, 48, { fit: 'contain', background: 'transparent' })
+    .webp({ lossless: true })
+    .toBuffer()
+    .catch((err) => {
+      throw new Error(`clippings/favicons/${file} can't be read as a picture: ${err instanceof Error ? err.message : err}`)
+    })
+  return `data:image/webp;base64,${icon.toString('base64')}`
+}
 
-async function build(set: string, entry: ClippingEntry, original: string, hash: string): Promise<Clipping> {
+/** A snippet or link: everything the page needs is in its file. */
+async function card(entry: ClippingEntry, note: Note): Promise<CardClipping> {
+  if (note.kind === 'text') return { ...entry, kind: 'text', paragraphs: note.paragraphs, source: note.source }
+  const icon = await faviconFor(note.href)
+  if (!icon) console.log(`  ${entry.id}: no favicon in clippings/favicons/, so it shows the pentagon`)
+  return { ...entry, kind: 'link', href: note.href, name: note.name, note: note.note, icon }
+}
+
+const allFiles = (c: Clipping) => (c.kind !== 'picture' ? [] : [...c.stills, ...(c.animated ?? []), ...(c.video ? [c.video] : [])]).map((v) => fileOf(v.src))
+
+async function build(set: string, entry: ClippingEntry, original: string, hash: string): Promise<PictureClipping> {
   const meta = await sharp(original, { animated: true }).metadata()
   // Phone photos are often stored sideways with a note on which way is up; autoOrient is the size once turned.
   const { width } = meta.autoOrient
@@ -100,8 +139,9 @@ async function build(set: string, entry: ClippingEntry, original: string, hash: 
   const color = '#' + [dominant.r, dominant.g, dominant.b].map((v) => v.toString(16).padStart(2, '0')).join('')
   const lqip = await sharp(original).autoOrient().resize({ width: 16 }).webp({ quality: 40 }).toBuffer()
 
-  const out: Clipping = {
+  const out: PictureClipping = {
     ...entry,
+    kind: 'picture',
     hash,
     width,
     height,
@@ -143,20 +183,26 @@ async function main() {
   }
   const sets = thoughts.clippings.map((c) => c.set as string)
   for (const dir of fs.readdirSync(SRC, { withFileTypes: true })) {
-    if (dir.isDirectory() && !sets.includes(dir.name)) warn(`clippings/${dir.name}/ has no page on the site, so its pictures aren't shown`)
+    if (dir.isDirectory() && dir.name !== path.basename(FAVICONS) && !sets.includes(dir.name)) warn(`clippings/${dir.name}/ has no page on the site, so its clippings aren't shown`)
   }
   let before = 0
   let after = 0
 
   for (const set of sets) {
-    const items = entriesFor(set)
+    const { entries: items, notes } = entriesFor(set)
     const manifestFile = path.join(GENERATED, `${set}.json`)
-    const previous = new Map((readJson<ClippingManifest>(manifestFile)?.items ?? []).map((c) => [c.id, c]))
+    const previous = new Map((readJson<ClippingManifest>(manifestFile)?.items ?? []).flatMap((c) => (c.kind === 'picture' ? [[c.id, c] as const] : [])))
     fs.mkdirSync(path.join(PUBLIC, set), { recursive: true })
     const built: Clipping[] = []
     console.log(`${set}: ${items.length} clipping${items.length === 1 ? '' : 's'}`)
 
     for (const entry of items) {
+      const note = notes.get(entry.file)
+      if (note) {
+        built.push(await card(entry, note))
+        console.log(`  ${entry.id}: ${note.kind}`)
+        continue
+      }
       const original = path.join(SRC, set, entry.file)
       const prev = previous.get(entry.id)
       const prevIntact = prev && allFiles(prev).every((f) => fs.existsSync(f))

@@ -1,7 +1,8 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { srcSet, type Clipping } from '../../lib/clippings'
-import { FOCUS_WIDTH, formatAdded } from '../../lib/clippings/layout'
+import { srcSet, type CardClipping, type Clipping, type PictureClipping } from '../../lib/clippings'
+import { BASE_WIDTH, FOCUS_WIDTH, formatAdded } from '../../lib/clippings/layout'
+import ClippingCard from './ClippingCard'
 import { prefersReducedMotion } from './ClippingMedia'
 
 /** Fast, and the same curve both ways: closing plays the opening backwards from wherever it is. */
@@ -14,6 +15,8 @@ const TEXT_GAP = 12
 const EDGE = 24
 
 type Frame = { left: number; top: number; width: number; height: number }
+/** A card's frame also has how much its text is enlarged, and whether it's too long for the screen and scrolls. */
+type CardFrame = Frame & { k: number; scrolls: boolean }
 
 /** How tall the caption and date set at this width: laid out once, off-screen, with the real styles. */
 function textHeight(c: Clipping, width: number): number {
@@ -41,7 +44,7 @@ function textHeight(c: Clipping, width: number): number {
   return Math.ceil(h) + TEXT_GAP
 }
 
-function frameFor(c: Clipping): Frame {
+function pictureFrame(c: PictureClipping): Frame {
   const vw = window.innerWidth
   const vh = window.innerHeight
   const aspect = c.width / c.height
@@ -53,15 +56,49 @@ function frameFor(c: Clipping): Frame {
   const width = fit(room)
   room = textHeight(c, width)
   const height = Math.round(width / aspect)
-  // Centred on the screen, nudged up if the text underneath wouldn't fit.
-  const top = Math.max(EDGE, Math.min((vh - height) / 2, vh - EDGE - room - height))
-  return { left: Math.round((vw - width) / 2), top: Math.round(top), width, height }
+  return { ...place(width, height, room), width, height }
+}
+
+/** Centred on the screen, nudged up if the text underneath wouldn't fit. */
+function place(width: number, height: number, room: number): { left: number; top: number } {
+  const top = Math.max(EDGE, Math.min((window.innerHeight - height) / 2, window.innerHeight - EDGE - room - height))
+  return { left: Math.round((window.innerWidth - width) / 2), top: Math.round(top) }
 }
 
 /**
- * The focus view: a shade over the page, the picture grown from its tile to the middle of the screen, and its
- * caption and date underneath. Everything moves on the compositor (transform and opacity only), as Web
- * Animations, so closing (click anywhere, Escape) just reverses them from wherever they are, even mid-open.
+ * A card grows like a picture, text and all, so its lines break where they did on the canvas. A long one grows less
+ * to fit the screen, but never sets smaller than it was there: past that it scrolls.
+ */
+function cardFrame(c: Clipping, tile: HTMLElement): CardFrame {
+  const base = parseFloat(getComputedStyle(tile).width)
+  const widest = Math.min(FOCUS_WIDTH / BASE_WIDTH, (window.innerWidth - EDGE * 2) / base)
+  const roomAt = (k: number) => window.innerHeight - EDGE * 2 - textHeight(c, base * k)
+  const fit = Math.min(widest, roomAt(widest) / tile.offsetHeight)
+  const k = Math.max(Math.min(1, widest), fit)
+  const width = base * k
+  const natural = cardHeight(tile, width, k)
+  const height = Math.min(natural, Math.max(120, roomAt(k)))
+  return { ...place(width, height, textHeight(c, width)), width, height, k, scrolls: natural > height + 1 }
+}
+
+/** How tall the tile's card sets at this width and enlargement, laid out off-screen like textHeight. */
+function cardHeight(tile: HTMLElement, width: number, k: number): number {
+  const probe = document.createElement('div')
+  probe.className = 'clip-focus'
+  probe.setAttribute('aria-hidden', 'true')
+  probe.style.cssText = `visibility:hidden;pointer-events:none;inset:auto;left:-9999px;top:0;width:${width}px`
+  probe.style.setProperty('--k', String(k))
+  probe.append(tile.querySelector('.clip-card')!.cloneNode(true))
+  document.body.append(probe)
+  const h = probe.getBoundingClientRect().height
+  probe.remove()
+  return Math.ceil(h)
+}
+
+/**
+ * The focus view: a shade over the page, the picture or card grown from its tile to the middle of the screen, and
+ * its caption and date underneath. Everything moves on the compositor (transform and opacity only), as Web
+ * Animations, so closing (click anywhere but a card's link, Escape) just reverses them from wherever they are, even mid-open.
  * The picture starts as the tile's own loaded image and the sharper one fades in over it once decoded.
  * Reduced motion: it all fades, nothing travels.
  */
@@ -78,8 +115,7 @@ export default function ClippingFocus({
   onClose: () => void
   onClosed: () => void
 }) {
-  const [frame, setFrame] = useState<Frame | null>(null)
-  const [sharp, setSharp] = useState(false)
+  const [frame, setFrame] = useState<Frame | CardFrame | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const shadeRef = useRef<HTMLDivElement>(null)
   const picRef = useRef<HTMLDivElement>(null)
@@ -90,15 +126,15 @@ export default function ClippingFocus({
     const media = tile.querySelector<HTMLImageElement | HTMLVideoElement>('img, video')
     if (media instanceof HTMLImageElement) return { src: media.currentSrc || media.src, time: 0 }
     if (media instanceof HTMLVideoElement) return { src: media.poster, time: media.currentTime }
-    return { src: clipping.stills[0].src, time: 0 }
+    return { src: clipping.kind === 'picture' ? clipping.stills[0].src : '', time: 0 }
   })
 
   useLayoutEffect(() => {
-    setFrame(frameFor(clipping))
-    const onResize = () => setFrame(frameFor(clipping))
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [clipping])
+    const measure = () => setFrame(clipping.kind === 'picture' ? pictureFrame(clipping) : cardFrame(clipping, tile))
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [clipping, tile])
 
   // Open: once the frame is laid out, run the animations from the tile.
   useLayoutEffect(() => {
@@ -165,12 +201,25 @@ export default function ClippingFocus({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
-      // Nothing inside to tab to; keep focus here until it closes.
-      else if (e.key === 'Tab') e.preventDefault()
+      if (e.key !== 'Tab') return
+      // Focus stays in here until it closes: on a card's link and the card itself if it scrolls, or on the view.
+      e.preventDefault()
+      const stops = Array.from(rootRef.current!.querySelectorAll<HTMLElement>('a[href], [tabindex="0"]'))
+      const at = stops.indexOf(document.activeElement as HTMLElement)
+      const next = at < 0 ? (e.shiftKey ? stops.length - 1 : 0) : (at + (e.shiftKey ? -1 : 1) + stops.length) % stops.length
+      stops[next]?.focus()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
+
+  const onClick = (e: React.MouseEvent) => {
+    // A card's link goes to its site, and dragging over a snippet to select it isn't a click.
+    const selection = window.getSelection()
+    const selecting = selection && !selection.isCollapsed && rootRef.current!.contains(selection.anchorNode)
+    if ((e.target as Element).closest('a[href]') || selecting) return
+    onClose()
+  }
 
   const added = `Added ${formatAdded(clipping.added)}`
 
@@ -183,53 +232,18 @@ export default function ClippingFocus({
       aria-label={clipping.alt}
       tabIndex={-1}
       data-closing={closing ? '' : undefined}
-      onClick={onClose}
+      onClick={onClick}
     >
       <div ref={shadeRef} className="clip-shade" />
       {frame ? (
         <>
-          <div
-            ref={picRef}
-            className="clip-focus-pic"
-            style={{ ...frame, backgroundColor: clipping.color }}
-          >
-            {base.src ? <img className="clip-focus-media" src={base.src} alt="" draggable={false} /> : null}
-            {clipping.video ? (
-              <video
-                className="clip-focus-media"
-                src={clipping.video.src}
-                muted
-                loop
-                playsInline
-                autoPlay={!prefersReducedMotion()}
-                aria-hidden
-                data-ready={sharp ? '' : undefined}
-                onLoadedData={(e) => {
-                  e.currentTarget.currentTime = base.time
-                  setSharp(true)
-                }}
-              />
-            ) : (
-              <img
-                className="clip-focus-media"
-                srcSet={srcSet(clipping.animated ?? clipping.stills)}
-                sizes={`${frame.width}px`}
-                src={clipping.stills[clipping.stills.length - 1].src}
-                alt=""
-                draggable={false}
-                data-ready={sharp ? '' : undefined}
-                ref={(img) => {
-                  if (img?.complete && img.naturalWidth && !sharp) setSharp(true)
-                }}
-                onLoad={(e) => {
-                  e.currentTarget.decode().then(
-                    () => setSharp(true),
-                    () => setSharp(true),
-                  )
-                }}
-              />
-            )}
-          </div>
+          {clipping.kind === 'picture' ? (
+            <div ref={picRef} className="clip-focus-pic" style={{ ...frame, backgroundColor: clipping.color }}>
+              <FocusPicture clipping={clipping} base={base} width={frame.width} />
+            </div>
+          ) : (
+            <FocusCard ref={picRef} clipping={clipping} frame={frame as CardFrame} />
+          )}
           <div
             ref={textRef}
             className="clip-focus-text"
@@ -244,3 +258,71 @@ export default function ClippingFocus({
     document.body,
   )
 }
+
+/** The tile's own image or first frame, with the sharper picture (or the video) fading in over it once it's ready. */
+function FocusPicture({
+  clipping,
+  base,
+  width,
+}: {
+  clipping: PictureClipping
+  base: { src: string; time: number }
+  width: number
+}) {
+  const [sharp, setSharp] = useState(false)
+  return (
+    <>
+      {base.src ? <img className="clip-focus-media" src={base.src} alt="" draggable={false} /> : null}
+      {clipping.video ? (
+        <video
+          className="clip-focus-media"
+          src={clipping.video.src}
+          muted
+          loop
+          playsInline
+          autoPlay={!prefersReducedMotion()}
+          aria-hidden
+          data-ready={sharp ? '' : undefined}
+          onLoadedData={(e) => {
+            e.currentTarget.currentTime = base.time
+            setSharp(true)
+          }}
+        />
+      ) : (
+        <img
+          className="clip-focus-media"
+          srcSet={srcSet(clipping.animated ?? clipping.stills)}
+          sizes={`${width}px`}
+          src={clipping.stills[clipping.stills.length - 1].src}
+          alt=""
+          draggable={false}
+          data-ready={sharp ? '' : undefined}
+          ref={(img) => {
+            if (img?.complete && img.naturalWidth && !sharp) setSharp(true)
+          }}
+          onLoad={(e) => {
+            e.currentTarget.decode().then(
+              () => setSharp(true),
+              () => setSharp(true),
+            )
+          }}
+        />
+      )}
+    </>
+  )
+}
+
+const FocusCard = React.forwardRef<HTMLDivElement, { clipping: CardClipping; frame: CardFrame }>(
+  ({ clipping, frame: { k, scrolls, ...box } }, ref) => (
+    <div
+      ref={ref}
+      className="clip-focus-pic"
+      data-scrolls={scrolls ? '' : undefined}
+      {...(scrolls ? { tabIndex: 0, role: 'region', 'aria-label': clipping.alt } : {})}
+      style={{ ...box, ['--k' as string]: k }}
+    >
+      <ClippingCard clipping={clipping} />
+    </div>
+  ),
+)
+FocusCard.displayName = 'FocusCard'

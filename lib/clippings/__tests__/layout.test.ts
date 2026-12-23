@@ -7,7 +7,6 @@ import {
   fanSize,
   formatAdded,
   packClippings,
-  packedHeight,
   tileSize,
   type Rect,
 } from '../layout'
@@ -94,16 +93,6 @@ describe('packClippings', () => {
   })
 })
 
-describe('packedHeight', () => {
-  it('reaches the bottom of the longer column', () => {
-    expect(packedHeight([{ x: 8, y: 0, w: 300, h: 200 }, { x: -308, y: 24, w: 300, h: 300 }])).toBe(324)
-  })
-
-  it('is zero for an empty set', () => {
-    expect(packedHeight([])).toBe(0)
-  })
-})
-
 describe('formatAdded', () => {
   it('writes the date out the way the focus view shows it', () => {
     expect(formatAdded('2026-12-20')).toBe('Sunday, December 20th, 2026')
@@ -126,13 +115,13 @@ describe('extreme aspect ratios', () => {
   })
   it('the fan fits every picture inside its box', () => {
     for (const s of [{ width: 1000, height: 6000 }, { width: 6000, height: 200 }, { width: 1080, height: 1350 }]) {
-      const f = fanSize(s)
+      const f = fanSize(tileSize(s))
       expect(f.w).toBeLessThanOrEqual(FAN_MAX.w)
       expect(f.h).toBeLessThanOrEqual(FAN_MAX.h)
     }
   })
   it('leaves ordinary pictures at half their tile', () => {
     const t = tileSize({ width: 1080, height: 1080 })
-    expect(fanSize({ width: 1080, height: 1080 })).toEqual({ w: Math.round(t.w / 2), h: Math.round(t.h / 2) })
+    expect(fanSize(t)).toEqual({ w: Math.round(t.w / 2), h: Math.round(t.h / 2) })
   })
 })

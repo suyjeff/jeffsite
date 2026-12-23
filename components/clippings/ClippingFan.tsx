@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
 import type { ClippingSet } from '../../lib/site'
 import { clippingSets, stillFor, type Clipping } from '../../lib/clippings'
-import { fanSize } from '../../lib/clippings/layout'
+import { BASE_WIDTH, cardSize, fanSize, tileSize } from '../../lib/clippings/layout'
 import { GutterPortal } from '../site/SiteShell'
+import ClippingCard from './ClippingCard'
 
 /** How many pictures fan out. */
 const COUNT = 5
@@ -17,9 +18,13 @@ const SLOTS = [
   { x: -85, y: 49, r: -3 },
   { x: 27, y: 134, r: 3 },
 ]
+/** A set with a single clipping shows it in the middle. */
+const ALONE = { x: 0, y: 0, r: -3 }
 /** The collage's width (slot spread plus a picture); a narrower gutter shrinks it, under MIN_FIT it hides. */
 const SPAN = 360
 const MIN_FIT = 0.6
+
+const sizeOf = (c: Clipping) => fanSize(c.kind === 'picture' ? tileSize(c) : cardSize(c))
 
 function pick(items: Clipping[]): Clipping[] {
   const pool = [...items]
@@ -31,7 +36,7 @@ function pick(items: Clipping[]): Clipping[] {
 }
 
 /**
- * The pictures that fan out into the right gutter while a clippings row on /thoughts is hovered or focused:
+ * The clippings that fan out into the right gutter while a clippings row on /thoughts is hovered or focused:
  * five at random, growing from nothing at the gutter's midpoint to half their canvas size, tilted like a
  * collage, and shrinking back into that point as they fade when the row is left. ClippingRow keeps this mounted
  * and flips `open`; CSS transitions do the motion, so a quick in-and-out just turns around. Nothing loads until
@@ -57,8 +62,9 @@ export default function ClippingFan({ set, open }: { set: ClippingSet; open: boo
       // Preload at the size shown, so they arrive together.
       const dpr = window.devicePixelRatio || 1
       draw.forEach((c) => {
+        if (c.kind !== 'picture') return
         const img = new Image()
-        img.src = stillFor(c, fanSize(c).w, dpr).src
+        img.src = stillFor(c, sizeOf(c).w, dpr).src
       })
       setShown(draw)
     }
@@ -78,8 +84,28 @@ export default function ClippingFan({ set, open }: { set: ClippingSet; open: boo
     <GutterPortal>
       <div className="clip-fan" data-open={out ? '' : undefined} style={{ ['--fit' as string]: fit }} aria-hidden>
         {shown.map((c, i) => {
-          const { w: width, h: height } = fanSize(c)
-          const slot = SLOTS[i]
+          const { w: width, h: height } = sizeOf(c)
+          const slot = shown.length === 1 ? ALONE : SLOTS[i]
+          const place = {
+            width,
+            marginLeft: -width / 2,
+            marginTop: -height / 2,
+            '--x': `${slot.x}px`,
+            '--y': `${slot.y}px`,
+            '--r': `${slot.r}deg`,
+            '--i': i,
+          } as React.CSSProperties
+          if (c.kind !== 'picture') {
+            return (
+              <div
+                key={`${c.id}-${i}`}
+                className="clip-fan-pic"
+                style={{ ...place, ['--k' as string]: width / BASE_WIDTH }}
+              >
+                <ClippingCard clipping={c} inert />
+              </div>
+            )
+          }
           const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1
           return (
             <img
@@ -91,19 +117,7 @@ export default function ClippingFan({ set, open }: { set: ClippingSet; open: boo
               height={height}
               decoding="async"
               draggable={false}
-              style={
-                {
-                  width,
-                  height,
-                  marginLeft: -width / 2,
-                  marginTop: -height / 2,
-                  backgroundColor: c.color,
-                  '--x': `${slot.x}px`,
-                  '--y': `${slot.y}px`,
-                  '--r': `${slot.r}deg`,
-                  '--i': i,
-                } as React.CSSProperties
-              }
+              style={{ ...place, height, backgroundColor: c.color }}
             />
           )
         })}

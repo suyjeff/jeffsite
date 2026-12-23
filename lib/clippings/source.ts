@@ -1,5 +1,6 @@
 /**
- * Reads a clippings/<set>/ folder: which pictures it holds, in what order, and what captions.md says about them.
+ * Reads a clippings/<set>/ folder: what it holds, in what order, and what captions.md says about the pictures (the
+ * snippets and links carry their own details, see notes.ts).
  * Pure, so it's tested (see __tests__/source.test.ts); scripts/clippings.ts does the reading and the resizing.
  */
 import type { ClippingEntry } from './types'
@@ -56,15 +57,15 @@ export function parseCaptions(markdown: string, where = 'captions.md'): Caption[
     })
 }
 
-function isDate(s: string): boolean {
+export function isDate(s: string): boolean {
   const d = new Date(`${s}T00:00:00Z`)
   return /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(d.getTime()) && d.toISOString().startsWith(s)
 }
 
 /**
- * The page's clippings, oldest first, so a new picture goes at the end without moving the others. `addedAt` gives the
- * ISO time a file was added, for pictures whose date isn't in captions.md. Pictures dated there on the same day keep
- * the order they have there; ones added at the same moment go by name.
+ * The page's clippings, oldest first, so a new one goes at the end without moving the others. `captions` has what's
+ * known about each file, and `addedAt` gives the ISO time a file was added, for the ones with no date there. Files
+ * dated there on the same day keep the order they have there; ones added at the same moment go by name.
  */
 export function listClippings(files: string[], captions: Caption[], addedAt: (file: string) => string) {
   const used = new Set<Caption>()

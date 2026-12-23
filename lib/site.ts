@@ -77,7 +77,7 @@ export const projects = {
   ] satisfies RowData[],
 }
 
-export type ClippingSet = 'ralph-lauren' | 'basketball'
+export type ClippingSet = 'ralph-lauren' | 'basketball' | 'stuff-i-like'
 
 export const thoughts = {
   title: 'Thoughts',
@@ -85,6 +85,7 @@ export const thoughts = {
   clippings: [
     { set: 'ralph-lauren', title: 'Ralph Lauren clippings' },
     { set: 'basketball', title: 'Basketball clippings' },
+    { set: 'stuff-i-like', title: 'Stuff I like' },
   ] as { set: ClippingSet; title: string; hidden?: boolean }[],
   caseStudies: [
     {
@@ -112,7 +113,7 @@ export const thoughts = {
 
 export const clippingTitle = (set: ClippingSet) => thoughts.clippings.find((c) => c.set === set)!.title
 
-/** The paragraphs under a clipping page's title. The pictures themselves are in clippings/<set>/. */
+/** The paragraphs under a clipping page's title. The clippings themselves are in clippings/<set>/. */
 export const clippingIntro: Record<ClippingSet, string[]> = {
   'ralph-lauren': [
     'I don’t think it’s possible to be interested in clothes and not love Ralph Lauren. My friends rarely visit the Polo stores, yet the little pony shows up in all of their wardrobes. More than any other brand, Ralph Lauren embodies American style, with a catalog that effortlessly dresses folks in the Wild West, Ivy League universities, ski resorts, and your average city block. For me, it was the old advertisements—think the Big Shirt, Polo Bear, and Tyson Beckford—that sparked a deep love of their classic chinos and Oxford button-downs.',
@@ -122,4 +123,5 @@ export const clippingIntro: Record<ClippingSet, string[]> = {
     'For how young it is, NBA internet culture has always surprised me with its deep archive of memes, clips, and reaction GIFs. The league’s legends have always shaped the broader culture, but no other sport turns its players’ candid moments into lasting internet canon the way basketball does.',
     'This is a collection of my favorite clippings from the NBA.',
   ],
+  'stuff-i-like': [],
 }

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react'
-import { srcSet, type Clipping } from '../../lib/clippings'
+import { srcSet, type PictureClipping } from '../../lib/clippings'
 
 export const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -17,7 +17,7 @@ export default function ClippingMedia({
   sizes,
   className = 'clip-media',
 }: {
-  clipping: Clipping
+  clipping: PictureClipping
   width: number
   /** Load now instead of when it nears the screen. */
   eager?: boolean

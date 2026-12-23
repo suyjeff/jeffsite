@@ -2,11 +2,17 @@
  * Where each clipping sits on a clipping page's canvas. Pure, so it's tested (see __tests__/layout.test.ts) and
  * shared with scripts/clippings.ts, which sizes the web assets from `tileSize`.
  *
- * Two columns, either side of the canvas's centre line, 16px between pictures. Pictures are placed in content-file
+ * Two columns, either side of the canvas's centre line, 16px between clippings. They are placed in content-file
  * order, each one at the bottom of the shorter column, so a set only ever grows down and the page scrolls. The left
  * column starts STAGGER lower, which keeps the pair staggered. A placement only depends on the pictures before it,
  * so adding a clipping never moves the ones already there.
+ *
+ * A card (a snippet or a link) is as tall as its text sets in the visitor's typeface, which isn't known here, so
+ * `cardSize` estimates it. That only decides which column each clipping goes in; styles/clippings.css stacks the
+ * columns at their real heights.
  */
+import { citedTitle, formatPublished } from './cite'
+import type { CardClipping } from './types'
 
 export const GAP = 16
 /** How much lower the left column starts than the right one. */
@@ -15,7 +21,7 @@ export const STAGGER = 24
 export const BASE_WIDTH = 306
 export const MIN_WIDTH = 280
 export const MAX_WIDTH = 330
-/** The enlarged picture in the focus view, and the fan-out on /thoughts (a share of the tile). */
+/** The enlarged clipping in the focus view, and the fan-out on /thoughts (a share of the tile). */
 export const FOCUS_WIDTH = 459
 export const FAN_SCALE = 0.5
 
@@ -39,9 +45,18 @@ export function tileSize({ width, height }: Size): { w: number; h: number } {
   return { w, h: Math.max(1, Math.round(w / aspect)) }
 }
 
-/** A picture's size in the /thoughts fan-out: FAN_SCALE of its tile, fitted inside FAN_MAX. */
-export function fanSize(size: Size): { w: number; h: number } {
-  const { w, h } = tileSize(size)
+/** A card's width on the canvas and about how tall it is there, from the measurements in styles/clippings.css. */
+export function cardSize(c: CardClipping): { w: number; h: number } {
+  const lines = (text: string, perLine: number) => Math.ceil(text.length / perLine)
+  if (c.kind === 'link') return { w: BASE_WIDTH, h: 75 + (c.note ? 12 + lines(c.note, 42) * 18 : 0) }
+  const { source: s } = c
+  const byline = [s.author, s.publication, s.published && formatPublished(s.published)].filter(Boolean).join(', ')
+  const body = c.paragraphs.reduce((sum, p) => sum + lines(p, 39) * 19, (c.paragraphs.length - 1) * 8)
+  return { w: BASE_WIDTH, h: 24 + body + 12 + (lines(citedTitle(s), 42) + lines(byline, 42)) * 18 }
+}
+
+/** A tile's size in the /thoughts fan-out: FAN_SCALE of it, fitted inside FAN_MAX. */
+export function fanSize({ w, h }: { w: number; h: number }): { w: number; h: number } {
   const k = Math.min(FAN_SCALE, FAN_MAX.w / w, FAN_MAX.h / h)
   return { w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k)) }
 }
@@ -64,11 +79,6 @@ export function packClippings(sizes: { w: number; h: number }[]): Rect[] {
     left += h + GAP
     return rect
   })
-}
-
-/** How far down the lowest picture reaches (0 when there are none). */
-export function packedHeight(rects: Rect[]): number {
-  return Math.max(0, ...rects.map((r) => r.y + r.h))
 }
 
 /** "Sunday, December 20th, 2026" from "2026-12-20", read as a calendar date (no time zone shift). */

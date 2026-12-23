@@ -255,23 +255,33 @@
   --font-body: 'Lars', 'Lars Fallback', sans-serif;
   --font-tracking: -0.005em;
   --font-synthesis: none;
+  /* Titles in a clipping's source: Lars's only italic is Medium, too heavy beside Regular, so Regular is slanted. */
+  --font-cite: 'Lars Slant', var(--font-body);
+  /* The width of an opening quotation mark, which hangs outside a snippet's text. */
+  --font-hang: 0.317em;
 }
 
 :root[data-typeface='geist-mono'] {
   --font-body: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   --font-tracking: 0em;
+  --font-cite: var(--font-body);
+  --font-hang: 0.576em;
 }
 
 :root[data-typeface='blanco'] {
   --font-synthesis: style;
   --font-body: 'Blanco', 'Blanco Fallback', serif;
   --font-tracking: -0.01em;
+  --font-cite: var(--font-body);
+  --font-hang: 0.456em;
 }
 
 :root[data-typeface='monolisa'] {
   --font-synthesis: style;
   --font-body: 'MonoLisa', ui-monospace, 'SF Mono', Menlo, monospace;
   --font-tracking: 0em;
+  --font-cite: var(--font-body);
+  --font-hang: 0.615em;
 }
 
 body {
