@@ -22,5 +22,6 @@ next-env.d.ts
 .claude/settings.local.json
 .claude/launch.json
 
-# Clipping originals (npm run clippings turns them into public/media/clippings/)
-/clippings-src/
+# Built from clippings/ by scripts/clippings.ts before every build
+/content/clippings/generated/
+/public/media/clippings/

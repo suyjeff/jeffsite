@@ -1,29 +1,23 @@
 /**
- * Turns clipping originals into the small web pictures the clipping pages load.
+ * Turns the pictures in clippings/<set>/ into the small web pictures the clipping pages load. It runs before every
+ * build (scripts/check.sh) and `npm run dev`, so adding a clipping only takes adding a file; clippings/README.md
+ * says how. Nothing it writes is committed.
  *
  *   npm run clippings             build what's new or changed
  *   npm run clippings -- --force  rebuild everything
  *
- * Adding a clipping:
- *   1. Drop the original (jpg, png, webp, gif…) into clippings-src/<set>/, e.g. clippings-src/basketball/.
- *      That folder is gitignored: originals stay on your machine, only the small copies are committed.
- *   2. Add an entry to content/clippings/<set>.json: id, file (the original's filename), alt (what the picture
- *      shows, for screen readers), caption (optional), added (YYYY-MM-DD). New entries go at the end, and
- *      each goes to the bottom of the shorter column without moving the others.
- *   3. Run `npm run clippings`.
- *   4. Commit content/clippings/ and public/media/clippings/.
- * To remove one, delete its entry and run the script: its files are pruned.
+ * A picture's description comes from its file name and its date from the commit that added it, unless
+ * clippings/<set>/captions.md says otherwise (see lib/clippings/source.ts).
  *
  * For each picture the script writes, to public/media/clippings/<set>/:
  *   - still WebPs at the sizes the site shows it: the canvas tile at 1x and 2x, and the focus view at 2x
- *     (never wider than the original);
+ *     (never wider than the original). They carry no metadata, so no camera or location data;
  *   - for an animation (gif, animated webp): an H.264 MP4 if ffmpeg is installed, which is a fraction of the
  *     size of a gif, otherwise an animated WebP at 1x and 2x tile size (sharp alone). The stills are its poster.
  * and to content/clippings/generated/<set>.json the manifest the site reads: each picture's size, dominant
  * colour and a tiny blurred placeholder, so the canvas reserves its space and never shifts while loading.
  * Filenames carry a hash of the original, so an unchanged picture is skipped (and a changed one never shows a
- * stale cached copy). An entry whose original isn't in the drop folder keeps its committed files, so the script
- * runs fine on a checkout without the originals.
+ * stale cached copy).
  */
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
@@ -31,12 +25,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 import sharp from 'sharp'
 import { FOCUS_WIDTH, tileSize } from '../lib/clippings/layout'
+import { isPicture, listClippings, parseCaptions } from '../lib/clippings/source'
 import type { Clipping, ClippingEntry, ClippingManifest, Variant } from '../lib/clippings/types'
+import { thoughts } from '../lib/site'
 
 const ROOT = path.resolve(__dirname, '..')
-const CONTENT = path.join(ROOT, 'content/clippings')
-const GENERATED = path.join(CONTENT, 'generated')
-const SRC = path.join(ROOT, 'clippings-src')
+const SRC = path.join(ROOT, 'clippings')
+const GENERATED = path.join(ROOT, 'content/clippings/generated')
 // Not public/clippings/: a folder there would shadow the /clippings/<set> pages on GitHub Pages.
 const PUBLIC = path.join(ROOT, 'public/media/clippings')
 
@@ -54,25 +49,41 @@ function readJson<T>(file: string): T | null {
   return fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, 'utf8')) as T) : null
 }
 
-function check(set: string, items: ClippingEntry[]) {
-  const ids = new Set<string>()
-  for (const item of items) {
-    const where = `content/clippings/${set}.json, "${item.id ?? '?'}"`
-    if (!item.id || !/^[a-z0-9-]+$/.test(item.id)) throw new Error(`${where}: id must be lowercase letters, digits and dashes`)
-    if (ids.has(item.id)) throw new Error(`${where}: id used twice`)
-    ids.add(item.id)
-    if (!item.file) throw new Error(`${where}: missing "file"`)
-    if (!item.alt?.trim()) throw new Error(`${where}: missing "alt" (describe the picture for screen readers)`)
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(item.added ?? '')) throw new Error(`${where}: "added" must be YYYY-MM-DD`)
+const git = (...args: string[]) => spawnSync('git', ['--literal-pathspecs', ...args], { cwd: ROOT, encoding: 'utf8' }).stdout?.trim() ?? ''
+
+/** Shows up on the run's summary page in GitHub Actions, and as a plain line anywhere else. */
+const warn = (message: string) => console.log(process.env.GITHUB_ACTIONS ? `::warning::${message}` : `  note: ${message}`)
+
+/** When the commit that added a file was made, following renames, or now for a file that isn't committed yet. */
+function addedAt(file: string): string {
+  const commits = git('log', '--follow', '--diff-filter=A', '--format=%aI', '--', rel(file))
+  if (commits) return commits.split('\n').pop()!
+  const now = new Date()
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString()
+}
+
+/** The set's clippings in page order, from the files in its folder and its captions.md. */
+function entriesFor(set: string): ClippingEntry[] {
+  const dir = path.join(SRC, set)
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => !f.startsWith('.') && f !== 'captions.md') : []
+  const unsupported = files.filter((f) => !isPicture(f))
+  if (unsupported.length) {
+    throw new Error(`clippings/${set}/ can only hold JPG, PNG, WebP, GIF and AVIF pictures. Convert or remove: ${unsupported.join(', ')}`)
   }
+  const captionsFile = path.join(dir, 'captions.md')
+  const captions = parseCaptions(fs.existsSync(captionsFile) ? fs.readFileSync(captionsFile, 'utf8') : '', `clippings/${set}/captions.md`)
+  const { entries, unused } = listClippings(files, captions, (f) => addedAt(path.join(dir, f)))
+  for (const name of unused) warn(`clippings/${set}/captions.md has an entry for "${name}", but no picture has that name`)
+  return entries
 }
 
 const allFiles = (c: Clipping) => [...c.stills, ...(c.animated ?? []), ...(c.video ? [c.video] : [])].map((v) => fileOf(v.src))
 
 async function build(set: string, entry: ClippingEntry, original: string, hash: string): Promise<Clipping> {
   const meta = await sharp(original, { animated: true }).metadata()
-  const width = meta.width!
-  const height = meta.pageHeight ?? meta.height!
+  // Phone photos are often stored sideways with a note on which way is up; autoOrient is the size once turned.
+  const { width } = meta.autoOrient
+  const height = meta.pageHeight ?? meta.autoOrient.height
   const frames = meta.pages ?? 1
   const tile = tileSize({ width, height })
   const widths = [...new Set([tile.w, tile.w * 2, FOCUS_WIDTH * 2].map((w) => Math.min(w, width)))].sort((a, b) => a - b)
@@ -81,13 +92,13 @@ async function build(set: string, entry: ClippingEntry, original: string, hash: 
   const stills: Variant[] = []
   for (const w of widths) {
     const name = `${base}-${w}.webp`
-    await sharp(original).resize({ width: w }).webp({ quality: QUALITY, effort: 6 }).toFile(publicPath(set, name))
+    await sharp(original).autoOrient().resize({ width: w }).webp({ quality: QUALITY, effort: 6 }).toFile(publicPath(set, name))
     stills.push({ w, src: url(set, name) })
   }
 
   const { dominant } = await sharp(original).stats()
   const color = '#' + [dominant.r, dominant.g, dominant.b].map((v) => v.toString(16).padStart(2, '0')).join('')
-  const lqip = await sharp(original).resize({ width: 16 }).webp({ quality: 40 }).toBuffer()
+  const lqip = await sharp(original).autoOrient().resize({ width: 16 }).webp({ quality: 40 }).toBuffer()
 
   const out: Clipping = {
     ...entry,
@@ -127,16 +138,18 @@ async function build(set: string, entry: ClippingEntry, original: string, hash: 
 
 async function main() {
   fs.mkdirSync(GENERATED, { recursive: true })
-  const sets = fs
-    .readdirSync(CONTENT)
-    .filter((f) => f.endsWith('.json'))
-    .map((f) => f.replace(/\.json$/, ''))
+  if (git('rev-parse', '--is-shallow-repository') === 'true') {
+    warn('this clone has no full history, so some clippings may show the wrong date (git fetch --unshallow fixes it)')
+  }
+  const sets = thoughts.clippings.map((c) => c.set as string)
+  for (const dir of fs.readdirSync(SRC, { withFileTypes: true })) {
+    if (dir.isDirectory() && !sets.includes(dir.name)) warn(`clippings/${dir.name}/ has no page on the site, so its pictures aren't shown`)
+  }
   let before = 0
   let after = 0
 
   for (const set of sets) {
-    const { items } = readJson<{ items: ClippingEntry[] }>(path.join(CONTENT, `${set}.json`))!
-    check(set, items)
+    const items = entriesFor(set)
     const manifestFile = path.join(GENERATED, `${set}.json`)
     const previous = new Map((readJson<ClippingManifest>(manifestFile)?.items ?? []).map((c) => [c.id, c]))
     fs.mkdirSync(path.join(PUBLIC, set), { recursive: true })
@@ -147,19 +160,18 @@ async function main() {
       const original = path.join(SRC, set, entry.file)
       const prev = previous.get(entry.id)
       const prevIntact = prev && allFiles(prev).every((f) => fs.existsSync(f))
-      if (!fs.existsSync(original)) {
-        if (!prev || !prevIntact) throw new Error(`${rel(original)} is missing, and "${entry.id}" has no built files to keep`)
-        built.push({ ...prev, ...entry })
-        continue
-      }
       before += size(original)
       const hash = createHash('sha1').update(fs.readFileSync(original)).digest('hex').slice(0, 8)
       if (!force && prev?.hash === hash && prevIntact) {
-        built.push({ ...prev, ...entry })
+        built.push({ ...prev, caption: undefined, ...entry })
         console.log(`  ${entry.id}: unchanged`)
         continue
       }
-      built.push(await build(set, entry, original, hash))
+      built.push(
+        await build(set, entry, original, hash).catch((err) => {
+          throw new Error(`${rel(original)} can't be read as a picture: ${err instanceof Error ? err.message : err}`)
+        }),
+      )
       console.log(`  ${entry.id}: built`)
     }
 

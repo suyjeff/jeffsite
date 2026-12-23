@@ -1,6 +1,8 @@
 {
   "scripts": {
+    "predev": "npm run clippings",
     "dev": "next dev --webpack",
+    "prebuild": "npm run clippings",
     "build": "next build --webpack",
     "start": "next start",
     "export": "next export",

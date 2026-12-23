@@ -112,7 +112,7 @@ export const thoughts = {
 
 export const clippingTitle = (set: ClippingSet) => thoughts.clippings.find((c) => c.set === set)!.title
 
-/** The paragraphs under a clipping page's title. The pictures themselves are in content/clippings/. */
+/** The paragraphs under a clipping page's title. The pictures themselves are in clippings/<set>/. */
 export const clippingIntro: Record<ClippingSet, string[]> = {
   'ralph-lauren': [
     'I don’t think it’s possible to be interested in clothes and not love Ralph Lauren. My friends rarely visit the Polo stores, yet the little pony shows up in all of their wardrobes. More than any other brand, Ralph Lauren embodies American style, with a catalog that effortlessly dresses folks in the Wild West, Ivy League universities, ski resorts, and your average city block. For me, it was the old advertisements—think the Big Shirt, Polo Bear, and Tyson Beckford—that sparked a deep love of their classic chinos and Oxford button-downs.',

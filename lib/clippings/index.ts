@@ -5,7 +5,7 @@ import ralphLauren from '../../content/clippings/generated/ralph-lauren.json'
 
 export type { Clipping, Variant } from './types'
 
-/** Each set's clippings, as `npm run clippings` built them (content/clippings/generated/). */
+/** Each set's clippings, as scripts/clippings.ts built them from clippings/<set>/. */
 export const clippingSets: Record<ClippingSet, Clipping[]> = {
   basketball: basketball.items as Clipping[],
   'ralph-lauren': ralphLauren.items as Clipping[],
