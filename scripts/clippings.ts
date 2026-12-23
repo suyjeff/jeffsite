@@ -93,7 +93,7 @@ function entriesFor(set: string): { entries: ClippingEntry[]; notes: Map<string,
   return { entries, notes }
 }
 
-/** A site's favicon, saved in clippings/favicons/ under its address, at the 24px the card shows it (2x). */
+/** A site's favicon, saved in clippings/favicons/ under its address, big enough for the focus view on a 2x screen. */
 async function faviconFor(href: string): Promise<string | undefined> {
   const host = new URL(href).hostname.replace(/^www\./, '')
   const file = fs.existsSync(FAVICONS) ? fs.readdirSync(FAVICONS).find((f) => f.replace(/\.[a-z0-9]+$/i, '') === host) : undefined

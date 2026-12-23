@@ -15,6 +15,7 @@
  *   --color-on-accent    an icon or text standing on the accent (Aqua's white-on-gel)
  *   --color-card         a snippet's or link's card on a clipping page, its text in primary
  *   --color-card-fill    the fill behind a hovered link on a card
+ *   --color-link-card, --color-link-card-fill  the same two for a link's card, which is lighter in mauve
  *   --color-card-secondary  a card's smaller text: clears 4.5:1 on the card and on that fill
  *   --color-card-icon    the pentagon that stands in for a missing favicon
  *   --color-shade        the clippings focus view's shade over the (blurred) page: the palette's own darkest
@@ -46,6 +47,8 @@
   --color-card-fill: #c6bdc7;
   --color-card-secondary: #4f4451;
   --color-card-icon: #79697b;
+  --color-link-card: #e4e0e1;
+  --color-link-card-fill: #d7d0d7;
 }
 
 /* PinkPantheress: blush white, baby pink, baby blue (the pink-and-sky Y2K of her covers and visuals). */
@@ -66,6 +69,8 @@
   --color-card-fill: #ffafd0;
   --color-card-secondary: #861b56;
   --color-card-icon: #9c2a66;
+  --color-link-card: var(--color-card);
+  --color-link-card-fill: var(--color-card-fill);
 }
 
 /* Rosé Pine Moon: base, text, subtle, overlay, overlay, iris, love; the deep is love sunk into base. */
@@ -86,6 +91,8 @@
   --color-card-fill: #4a4566;
   --color-card-secondary: #bcb8d3;
   --color-card-icon: #908caa;
+  --color-link-card: var(--color-card);
+  --color-link-card-fill: var(--color-card-fill);
 }
 
 /* Xbox 360: near-black with a green cast, the 360 dashboard's neon lime and Xbox green for the toolbox; text in
@@ -108,4 +115,6 @@
   --color-card-fill: #17432a;
   --color-card-secondary: #2fc062;
   --color-card-icon: #22a650;
+  --color-link-card: var(--color-card);
+  --color-link-card-fill: var(--color-card-fill);
 }
