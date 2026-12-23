@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { srcSet, type CardClipping, type Clipping, type PictureClipping } from '../../lib/clippings'
-import { BASE_WIDTH, FOCUS_WIDTH, formatAdded } from '../../lib/clippings/layout'
+import { BASE_WIDTH, CARD_PADDING, FOCUS_WIDTH, formatAdded } from '../../lib/clippings/layout'
 import ClippingCard from './ClippingCard'
 import { prefersReducedMotion } from './ClippingMedia'
 
@@ -66,16 +66,19 @@ function place(width: number, height: number, room: number): { left: number; top
 }
 
 /**
- * A card grows like a picture, text and all, so its lines break where they did on the canvas. A long one grows less
- * to fit the screen, but never sets smaller than it was there: past that it scrolls.
+ * A card grows like a picture, but its padding stays put: the text grows by exactly as much as the room inside the
+ * padding, so its lines break where they did on the canvas. A long one grows less to fit the screen, but never sets
+ * smaller than it was there: past that it scrolls.
  */
 function cardFrame(c: Clipping, tile: HTMLElement): CardFrame {
   const base = parseFloat(getComputedStyle(tile).width)
-  const widest = Math.min(FOCUS_WIDTH / BASE_WIDTH, (window.innerWidth - EDGE * 2) / base)
-  const roomAt = (k: number) => window.innerHeight - EDGE * 2 - textHeight(c, base * k)
-  const fit = Math.min(widest, roomAt(widest) / tile.offsetHeight)
+  const padding = CARD_PADDING * 2
+  const widthAt = (k: number) => (base - padding) * k + padding
+  const widest = (Math.min((base * FOCUS_WIDTH) / BASE_WIDTH, window.innerWidth - EDGE * 2) - padding) / (base - padding)
+  const roomAt = (k: number) => window.innerHeight - EDGE * 2 - textHeight(c, widthAt(k))
+  const fit = Math.min(widest, (roomAt(widest) - padding) / (tile.offsetHeight - padding))
   const k = Math.max(Math.min(1, widest), fit)
-  const width = base * k
+  const width = widthAt(k)
   const natural = cardHeight(tile, width, k)
   const height = Math.min(natural, Math.max(120, roomAt(k)))
   return { ...place(width, height, textHeight(c, width)), width, height, k, scrolls: natural > height + 1 }
@@ -142,17 +145,25 @@ export default function ClippingFocus({
     const t = tile.getBoundingClientRect()
     const timing: KeyframeAnimationOptions = { duration: DURATION, easing: EASING, fill: 'both' }
     const fade = [{ opacity: 0 }, { opacity: 1 }]
+    const from = (scale: string) => [
+      { transform: `translate(${t.left - frame.left}px, ${t.top - frame.top}px) scale(${scale})` },
+      { transform: 'translate(0px, 0px) scale(1)' },
+    ]
+    const pic = picRef.current!
+    const face = pic.querySelector('.clip-focus-face')
+    const body = pic.querySelector('.clip-focus-body')
     const fly = prefersReducedMotion()
-      ? fade
-      : [
-          {
-            transform: `translate(${t.left - frame.left}px, ${t.top - frame.top}px) scale(${t.width / frame.width})`,
-          },
-          { transform: 'none' },
-        ]
+      ? [pic.animate(fade, timing)]
+      : face && body
+        ? // The box and the text inside its padding each grow at their own rate, so the padding holds all the way.
+          [
+            face.animate(from(`${t.width / frame.width}, ${t.height / frame.height}`), timing),
+            body.animate(from(`${(t.width - CARD_PADDING * 2) / (frame.width - CARD_PADDING * 2)}`), timing),
+          ]
+        : [pic.animate(from(`${t.width / frame.width}`), timing)]
     anims.current = [
       shadeRef.current!.animate(fade, timing),
-      picRef.current!.animate(fly, timing),
+      ...fly,
       textRef.current!.animate(fade, timing),
     ]
     rootRef.current!.focus({ preventScroll: true })
@@ -312,6 +323,7 @@ function FocusPicture({
   )
 }
 
+/** The card's box and its text, apart so they can grow separately. One that scrolls opens at the size it was, whole. */
 const FocusCard = React.forwardRef<HTMLDivElement, { clipping: CardClipping; frame: CardFrame }>(
   ({ clipping, frame: { k, scrolls, ...box } }, ref) => (
     <div
@@ -321,7 +333,16 @@ const FocusCard = React.forwardRef<HTMLDivElement, { clipping: CardClipping; fra
       {...(scrolls ? { tabIndex: 0, role: 'region', 'aria-label': clipping.alt } : {})}
       style={{ ...box, ['--k' as string]: k }}
     >
-      <ClippingCard clipping={clipping} />
+      {scrolls ? (
+        <ClippingCard clipping={clipping} />
+      ) : (
+        <>
+          <div className="clip-focus-face" />
+          <div className="clip-focus-body">
+            <ClippingCard clipping={clipping} />
+          </div>
+        </>
+      )}
     </div>
   ),
 )

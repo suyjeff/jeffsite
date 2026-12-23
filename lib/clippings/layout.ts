@@ -24,6 +24,8 @@ export const MAX_WIDTH = 330
 /** The enlarged clipping in the focus view, and the fan-out on /thoughts (a share of the tile). */
 export const FOCUS_WIDTH = 459
 export const FAN_SCALE = 0.5
+/** A card's padding (styles/clippings.css), which stays the same however much its text is enlarged. */
+export const CARD_PADDING = 16
 
 export type Size = { width: number; height: number }
 export type Rect = { x: number; y: number; w: number; h: number }
@@ -48,11 +50,11 @@ export function tileSize({ width, height }: Size): { w: number; h: number } {
 /** A card's width on the canvas and about how tall it is there, from the measurements in styles/clippings.css. */
 export function cardSize(c: CardClipping): { w: number; h: number } {
   const lines = (text: string, perLine: number) => Math.ceil(text.length / perLine)
-  if (c.kind === 'link') return { w: BASE_WIDTH, h: 75 + (c.note ? 12 + lines(c.note, 42) * 18 : 0) }
+  if (c.kind === 'link') return { w: BASE_WIDTH, h: 51 + CARD_PADDING * 2 + (c.note ? 12 + lines(c.note, 40) * 18 : 0) }
   const { source: s } = c
   const byline = [s.author, s.publication, s.published && formatPublished(s.published)].filter(Boolean).join(', ')
-  const body = c.paragraphs.reduce((sum, p) => sum + lines(p, 39) * 19, (c.paragraphs.length - 1) * 8)
-  return { w: BASE_WIDTH, h: 24 + body + 12 + (lines(citedTitle(s), 42) + lines(byline, 42)) * 18 }
+  const body = c.paragraphs.reduce((sum, p) => sum + lines(p, 38) * 19, (c.paragraphs.length - 1) * 8)
+  return { w: BASE_WIDTH, h: CARD_PADDING * 2 + body + 12 + (lines(citedTitle(s), 40) + lines(byline, 40)) * 18 }
 }
 
 /** A tile's size in the /thoughts fan-out: FAN_SCALE of it, fitted inside FAN_MAX. */
