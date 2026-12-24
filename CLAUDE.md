@@ -17,7 +17,7 @@ My personal site, sujeff.com: Next.js (pages router) as a static export, Tailwin
 
 ## UI work
 
-Changes to how the site looks or moves go through the design skills in `.claude/skills/`: start with `better-interface`, and use `interface-review` on a diff. The site follows the system's light or dark theme, so every colour needs its `dark:` pair. Motion has to respect reduced motion; `styles/globals.css` shows the pattern.
+Changes to how the site looks or moves go through the design skills: start with `interfaces:better-interface`, and use `interfaces:interface-review` on a diff. They come from the `interfaces` plugin on my claude.ai account, not this repo (on my Mac the same skills have no prefix), so if they aren't available, say so instead of adding copies here. The site follows the system's light or dark theme, so every colour needs its `dark:` pair. Motion has to respect reduced motion; `styles/globals.css` shows the pattern.
 
 ## Commits
 
