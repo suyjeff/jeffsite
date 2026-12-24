@@ -5,12 +5,12 @@ import type { Source } from '../../lib/clippings/types'
 import TextLink from '../site/TextLink'
 
 /**
- * A snippet or a link, drawn the same on the canvas, in the focus view and in the fan-out (`--k` sizes it, see
- * styles/clippings.css). Its source is the one thing on it that leaves the site; `inert` draws that as plain text.
+ * A snippet or a link, drawn the same on the canvas and in the focus view (`--k` sizes it, see styles/clippings.css). Its
+ * source is the one thing on it that leaves the site.
  */
-export default function ClippingCard({ clipping: c, inert }: { clipping: CardClipping; inert?: boolean }) {
+export default function ClippingCard({ clipping: c }: { clipping: CardClipping }) {
   const link = (href: string | undefined, className: string, children: ReactNode) =>
-    href && !inert ? (
+    href ? (
       <TextLink href={href} className={className} draggable={false}>
         {children}
       </TextLink>

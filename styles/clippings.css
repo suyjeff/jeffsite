@@ -129,8 +129,7 @@ div.clip-tile {
 }
 
 /* ---- A snippet's or link's card (ClippingCard). Everything but the padding is in em of the 15px text, so --k
- * enlarges it for the focus view and shrinks it for the fan-out. The padding (CARD_PADDING in
- * lib/clippings/layout.ts) is always 16px, except in the fan-out's miniature. */
+ * enlarges it for the focus view. The padding (CARD_PADDING in lib/clippings/layout.ts) is always 16px. */
 
 .clip-card {
   /* What a hovered link inside is filled with (.link in styles/site.css). */
@@ -153,10 +152,6 @@ div.clip-tile {
 .clip-card-link {
   --color-card: var(--color-link-card);
   --color-card-fill: var(--color-link-card-fill);
-}
-
-.clip-fan-pic .clip-card {
-  padding: calc(16px * var(--k));
 }
 
 .clip-card blockquote,
