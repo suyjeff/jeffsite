@@ -1,9 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import type { ClippingSet } from '../../lib/site'
-import { clippingSets, stillFor, type Clipping } from '../../lib/clippings'
-import { BASE_WIDTH, cardSize, fanSize, tileSize } from '../../lib/clippings/layout'
+import { clippingSets, stillFor, type PictureClipping } from '../../lib/clippings'
+import { fanSize, tileSize } from '../../lib/clippings/layout'
 import { GutterPortal } from '../site/SiteShell'
-import ClippingCard from './ClippingCard'
 
 /** How many pictures fan out. */
 const COUNT = 5
@@ -18,15 +17,15 @@ const SLOTS = [
   { x: -85, y: 49, r: -3 },
   { x: 27, y: 134, r: 3 },
 ]
-/** A set with a single clipping shows it in the middle. */
+/** A set with a single picture shows it in the middle. */
 const ALONE = { x: 0, y: 0, r: -3 }
 /** The collage's width (slot spread plus a picture); a narrower gutter shrinks it, under MIN_FIT it hides. */
 const SPAN = 360
 const MIN_FIT = 0.6
 
-const sizeOf = (c: Clipping) => fanSize(c.kind === 'picture' ? tileSize(c) : cardSize(c))
+const sizeOf = (c: PictureClipping) => fanSize(tileSize(c))
 
-function pick(items: Clipping[]): Clipping[] {
+function pick(items: PictureClipping[]): PictureClipping[] {
   const pool = [...items]
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
@@ -36,15 +35,15 @@ function pick(items: Clipping[]): Clipping[] {
 }
 
 /**
- * The clippings that fan out into the right gutter while a clippings row on /thoughts is hovered or focused:
+ * The pictures (never text snippets or links) that fan out into the right gutter while a clippings row on /thoughts is hovered or focused:
  * five at random, growing from nothing at the gutter's midpoint to half their canvas size, tilted like a
  * collage, and shrinking back into that point as they fade when the row is left. ClippingRow keeps this mounted
  * and flips `open`; CSS transitions do the motion, so a quick in-and-out just turns around. Nothing loads until
- * the first hover, an empty set shows nothing, and it's hidden on touch screens and in a too-narrow gutter.
+ * the first hover, a set without pictures shows nothing, and it's hidden on touch screens and in a too-narrow gutter.
  */
 export default function ClippingFan({ set, open }: { set: ClippingSet; open: boolean }) {
-  const items = clippingSets[set]
-  const [shown, setShown] = useState<Clipping[] | null>(null)
+  const items = useMemo(() => clippingSets[set].filter((c): c is PictureClipping => c.kind === 'picture'), [set])
+  const [shown, setShown] = useState<PictureClipping[] | null>(null)
   const [fit, setFit] = useState(1)
   const [out, setOut] = useState(false)
   const lastClose = useRef(0)
@@ -62,7 +61,6 @@ export default function ClippingFan({ set, open }: { set: ClippingSet; open: boo
       // Preload at the size shown, so they arrive together.
       const dpr = window.devicePixelRatio || 1
       draw.forEach((c) => {
-        if (c.kind !== 'picture') return
         const img = new Image()
         img.src = stillFor(c, sizeOf(c).w, dpr).src
       })
@@ -95,17 +93,6 @@ export default function ClippingFan({ set, open }: { set: ClippingSet; open: boo
             '--r': `${slot.r}deg`,
             '--i': i,
           } as React.CSSProperties
-          if (c.kind !== 'picture') {
-            return (
-              <div
-                key={`${c.id}-${i}`}
-                className="clip-fan-pic"
-                style={{ ...place, ['--k' as string]: width / BASE_WIDTH }}
-              >
-                <ClippingCard clipping={c} inert />
-              </div>
-            )
-          }
           const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1
           return (
             <img
