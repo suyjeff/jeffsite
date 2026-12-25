@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { srcSet, type CardClipping, type Clipping, type PictureClipping } from '../../lib/clippings'
 import { BASE_WIDTH, CARD_PADDING, FOCUS_WIDTH, formatAdded } from '../../lib/clippings/layout'
 import ClippingCard from './ClippingCard'
-import { prefersReducedMotion } from './ClippingMedia'
+import { prefersReducedMotion } from '../../lib/motion'
 
 /** Fast, and the same curve both ways: closing plays the opening backwards from wherever it is. */
 const DURATION = 220
@@ -18,15 +18,24 @@ type Frame = { left: number; top: number; width: number; height: number }
 /** A card's frame also has how much its text is enlarged, and whether it's too long for the screen and scrolls. */
 type CardFrame = Frame & { k: number; scrolls: boolean }
 
-/** How tall the caption and date set at this width: laid out once, off-screen, with the real styles. */
-function textHeight(c: Clipping, width: number): number {
+/** How tall something sets at this width in the focus view: laid out once, off-screen, with the real styles. */
+function heightOf(content: Node, width: number, k = 1): number {
   const probe = document.createElement('div')
   probe.className = 'clip-focus'
   probe.setAttribute('aria-hidden', 'true')
-  probe.style.cssText = 'visibility:hidden;pointer-events:none;inset:auto;left:-9999px;top:0'
+  probe.style.cssText = `visibility:hidden;pointer-events:none;inset:auto;left:-9999px;top:0;width:${width}px;--k:${k}`
+  probe.append(content)
+  document.body.append(probe)
+  const h = probe.getBoundingClientRect().height
+  probe.remove()
+  return Math.ceil(h)
+}
+
+/** The room the caption and date take under a clipping this wide. */
+function textHeight(c: Clipping, width: number): number {
   const text = document.createElement('div')
   text.className = 'clip-focus-text'
-  text.style.width = `${width}px`
+  text.style.position = 'static'
   for (const [line, cls] of [
     [c.caption, ''],
     [`Added ${formatAdded(c.added)}`, 'clip-focus-date'],
@@ -37,11 +46,7 @@ function textHeight(c: Clipping, width: number): number {
     p.textContent = line
     text.append(p)
   }
-  probe.append(text)
-  document.body.append(probe)
-  const h = text.getBoundingClientRect().height
-  probe.remove()
-  return Math.ceil(h) + TEXT_GAP
+  return heightOf(text, width) + TEXT_GAP
 }
 
 function pictureFrame(c: PictureClipping): Frame {
@@ -79,23 +84,9 @@ function cardFrame(c: Clipping, tile: HTMLElement): CardFrame {
   const fit = Math.min(widest, (roomAt(widest) - padding) / (tile.offsetHeight - padding))
   const k = Math.max(Math.min(1, widest), fit)
   const width = widthAt(k)
-  const natural = cardHeight(tile, width, k)
+  const natural = heightOf(tile.querySelector('.clip-card')!.cloneNode(true), width, k)
   const height = Math.min(natural, Math.max(120, roomAt(k)))
   return { ...place(width, height, textHeight(c, width)), width, height, k, scrolls: natural > height + 1 }
-}
-
-/** How tall the tile's card sets at this width and enlargement, laid out off-screen like textHeight. */
-function cardHeight(tile: HTMLElement, width: number, k: number): number {
-  const probe = document.createElement('div')
-  probe.className = 'clip-focus'
-  probe.setAttribute('aria-hidden', 'true')
-  probe.style.cssText = `visibility:hidden;pointer-events:none;inset:auto;left:-9999px;top:0;width:${width}px`
-  probe.style.setProperty('--k', String(k))
-  probe.append(tile.querySelector('.clip-card')!.cloneNode(true))
-  document.body.append(probe)
-  const h = probe.getBoundingClientRect().height
-  probe.remove()
-  return Math.ceil(h)
 }
 
 /**
@@ -129,7 +120,7 @@ export default function ClippingFocus({
     const media = tile.querySelector<HTMLImageElement | HTMLVideoElement>('img, video')
     if (media instanceof HTMLImageElement) return { src: media.currentSrc || media.src, time: 0 }
     if (media instanceof HTMLVideoElement) return { src: media.poster, time: media.currentTime }
-    return { src: clipping.kind === 'picture' ? clipping.stills[0].src : '', time: 0 }
+    return { src: '', time: 0 }
   })
 
   useLayoutEffect(() => {
@@ -172,13 +163,8 @@ export default function ClippingFocus({
   // Close (or re-open mid-close): play the same animations the other way from where they are.
   useEffect(() => {
     const list = anims.current
-    if (!list.length) {
-      // Closed before it ever drew: nothing to play back.
-      if (closing) onClosed()
-      return
-    }
     for (const a of list) {
-      const forward = (a.playbackRate ?? 1) > 0
+      const forward = a.playbackRate > 0
       if (closing === forward) {
         a.reverse()
         a.updatePlaybackRate(closing ? -CLOSE_SPEED : 1)

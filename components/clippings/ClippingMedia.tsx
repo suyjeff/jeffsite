@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { srcSet, type PictureClipping } from '../../lib/clippings'
-
-export const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+import { prefersReducedMotion } from '../../lib/motion'
 
 /**
  * A clipping's picture at `width` CSS px: the still, the animated WebP, or the MP4 (muted, looping, playing only
