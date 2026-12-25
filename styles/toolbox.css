@@ -430,33 +430,22 @@
   display: grid;
   place-items: center;
   height: 100%;
+  font-family: var(--font-body);
   font-size: 15px;
   line-height: 1;
   font-weight: bold;
-  letter-spacing: 0;
+  letter-spacing: var(--font-tracking);
   color: #fff;
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
   pointer-events: none;
 }
 
-.tb-orb[data-typeface='lars'] .tb-orb-glyph {
-  font-family: 'Lars', 'Lars Fallback', sans-serif;
-  letter-spacing: -0.005em;
-}
-.tb-orb[data-typeface='geist-mono'] .tb-orb-glyph {
-  font-family: 'Geist Mono', ui-monospace, monospace;
-}
 .tb-orb[data-typeface='blanco'] .tb-orb-glyph {
-  font-family: 'Blanco', 'Blanco Fallback', serif;
   font-weight: normal;
   font-size: 17px;
-  letter-spacing: -0.01em;
   /* White on PinkPantheress's pale pink is too faint for a thin serif. */
   color: #c2246a;
   text-shadow: 0 1px 0 rgb(255 255 255 / 0.6);
-}
-.tb-orb[data-typeface='monolisa'] .tb-orb-glyph {
-  font-family: 'MonoLisa', ui-monospace, 'SF Mono', Menlo, monospace;
 }
 
 .tb-orb:active {

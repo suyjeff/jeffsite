@@ -33,6 +33,9 @@
   --aq-lo: color-mix(in oklab, var(--aq-base) 50%, white);
   --aq-shade: color-mix(in oklab, var(--aq-base) 92%, black);
   --aq-deep: color-mix(in oklab, var(--aq-base) 88%, black);
+  --aq-bands:
+    var(--aq-hi) 0%, var(--aq-base) 30%, var(--aq-shade) 48%, var(--aq-shade) 58%, var(--aq-base) 82%, var(--aq-lo) 100%;
+  --aq-drop: inset 0 1px 1px #ffffff4d, 0 1px 2px #00000040, 0 2px 5px rgb(0 0 0 / 0.12);
   --aq-rim: rgb(0 0 0 / 0.42);
   --aq-gloss: 1;
   /* The soft glow welling up inside the gel on its far side. */
@@ -147,7 +150,7 @@
 /* ================================================================== normal */
 
 .tb-button-face {
-  background: var(--color-nav-fill);
+  background: var(--color-fill);
 }
 
 .tb-button-icon,
@@ -157,7 +160,7 @@
 
 .tb-pill-surface {
   border-radius: 6px;
-  background: var(--color-nav-fill);
+  background: var(--color-fill);
 }
 
 /* 6px with Figma's 60% corner smoothing (see styles/hashnav-skins.css). */
@@ -175,10 +178,11 @@
 }
 
 .tb-meter-body {
-  fill: var(--color-nav-fill);
+  fill: var(--color-fill);
 }
 .tb-meter-groove {
   fill: none;
+  stroke-linecap: round;
 }
 .tb-meter-fill {
   stroke: var(--color-accent);
@@ -215,10 +219,15 @@
 .tb-meter-knob-gloss {
   display: none;
 }
-[data-era='y2k'] :is(.tb-meter-bar, .tb-meter-bar-ring),
-[data-era='aqua'] :is(.tb-meter-bar, .tb-meter-bar-ring),
-[data-era='liquid-glass'] :is(.tb-meter-bar, .tb-meter-bar-ring) {
+[data-era]:not([data-era='normal']) :is(.tb-meter-bar, .tb-meter-bar-ring) {
   display: none;
+}
+/* Every era but normal fills the track with a gradient across the band, its stops coloured per era. */
+[data-era]:not([data-era='normal']) .tb-meter-fill {
+  stroke: url(#tb-meter-fill);
+}
+[data-era]:not([data-era='normal']) .tb-meter-fill-cap {
+  fill: url(#tb-meter-fill);
 }
 
 /* Low specificity (:where), so any era's own icon paint wins over normal's hover. */
@@ -273,11 +282,11 @@
 
 /* The pill: pearly white (or the palette's dark, lifted), a thin cool rim with a white inner lip, and a
  * lavender glow coming up from the bottom. */
-[data-era='y2k'] .tb-pill-surface {
+[data-era='y2k'] :is(.tb-pill-surface, .hashnav-surface) {
   border-radius: 999px;
   border: 1px solid var(--y2k-rim);
   background:
-    radial-gradient(75% 45% at 50% 100%, var(--y2k-glow), transparent),
+    radial-gradient(75% var(--y2k-reach, 45%) at 50% 100%, var(--y2k-glow), transparent),
     linear-gradient(180deg, var(--y2k-top), var(--y2k-bottom));
   /* ss1's pillowed edge: a white lip on top, the body rounding away into shade at the bottom, and a wide soft drop. */
   box-shadow:
@@ -315,13 +324,6 @@
 }
 [data-era='y2k'] .tb-meter-groove {
   stroke: rgb(var(--y2k-shade) / 0.07);
-  stroke-linecap: round;
-}
-[data-era='y2k'] .tb-meter-fill {
-  stroke: url(#tb-meter-fill);
-}
-[data-era='y2k'] .tb-meter-fill-cap {
-  fill: url(#tb-meter-fill);
 }
 [data-era='y2k'] .tb-stop-fill-in {
   stop-color: color-mix(in oklab, var(--color-accent) 70%, white);
@@ -356,9 +358,17 @@
 
 /* ================================================================== aqua (Mac OS X 10.0–10.4) */
 
+[data-era='aqua'] :is(.tb-button-face, .tb-orb) {
+  border: 1px solid var(--tb-deep);
+  box-shadow:
+    inset 0 -2px 4px color-mix(in oklab, var(--tb-tone) 45%, #ffffffb3),
+    inset 0 1px 1px #ffffff4d,
+    0 1px 2px #00000040,
+    0 2px 5px color-mix(in oklab, var(--tb-deep) 25%, transparent);
+}
+
 /* The accent as Aqua's gel: Jeff's .ff-aqua from the fantasy app. */
 [data-era='aqua'] .tb-button-face {
-  border: 1px solid var(--color-accent-deep);
   background: linear-gradient(
     180deg,
     color-mix(in oklab, var(--color-accent) 55%, white) 0%,
@@ -368,16 +378,10 @@
     var(--color-accent) 82%,
     color-mix(in oklab, var(--color-accent) 65%, white) 100%
   );
-  box-shadow:
-    inset 0 -2px 4px color-mix(in oklab, var(--color-accent) 45%, #ffffffb3),
-    inset 0 1px 1px #ffffff4d,
-    0 1px 2px #00000040,
-    0 2px 5px color-mix(in oklab, var(--color-accent-deep) 25%, transparent);
 }
 
 /* The orbs: the same gel shading laid over each palette's gradient. */
 [data-era='aqua'] .tb-orb {
-  border: 1px solid var(--tb-deep);
   background:
     linear-gradient(
       180deg,
@@ -389,11 +393,6 @@
       rgb(255 255 255 / 0.35) 100%
     ),
     var(--tb-face);
-  box-shadow:
-    inset 0 -2px 4px color-mix(in oklab, var(--tb-tone) 45%, #ffffffb3),
-    inset 0 1px 1px #ffffff4d,
-    0 1px 2px #00000040,
-    0 2px 5px color-mix(in oklab, var(--tb-deep) 25%, transparent);
 }
 
 /* On a dark page the deep band across the middle reads as banded metal: the gel stays one clean colour, lit at the
@@ -435,20 +434,8 @@
 [data-era='aqua'] .tb-pill-surface {
   border-radius: 999px;
   border: 1px solid var(--aq-rim);
-  background: linear-gradient(
-    90deg,
-    var(--aq-hi) 0%,
-    var(--aq-base) 30%,
-    var(--aq-shade) 48%,
-    var(--aq-shade) 58%,
-    var(--aq-base) 82%,
-    var(--aq-lo) 100%
-  );
-  box-shadow:
-    inset -2px 0 4px var(--aq-glow),
-    inset 0 1px 1px #ffffff4d,
-    0 1px 2px #00000040,
-    0 2px 5px rgb(0 0 0 / 0.12);
+  background: linear-gradient(90deg, var(--aq-bands));
+  box-shadow: inset -2px 0 4px var(--aq-glow), var(--aq-drop);
 }
 [data-era='aqua'] .tb-pill-surface::before {
   content: '';
@@ -486,13 +473,6 @@
 }
 [data-era='aqua'] .tb-meter-groove {
   stroke: rgb(0 0 0 / 0.1);
-  stroke-linecap: round;
-}
-[data-era='aqua'] .tb-meter-fill {
-  stroke: url(#tb-meter-fill);
-}
-[data-era='aqua'] .tb-meter-fill-cap {
-  fill: url(#tb-meter-fill);
 }
 [data-era='aqua'] .tb-stop-fill-in {
   stop-color: color-mix(in oklab, var(--color-accent) 60%, white);
@@ -527,7 +507,7 @@
 
 /* ================================================================== liquid glass (iOS 26, after round4/ss5) */
 
-[data-era='liquid-glass'] :is(.tb-pill-surface, .tb-button-face, .tb-orb) {
+[data-era='liquid-glass'] :is(.tb-pill-surface, .tb-button-face, .tb-orb, .hashnav-surface) {
   border-radius: 999px;
   background: var(--lg-tint);
   backdrop-filter: var(--lg-optics);
@@ -547,7 +527,7 @@
 [data-era='liquid-glass'][data-lens] .tb-meter-glass {
   --lg-lens: url(#lg-lens-meter);
 }
-[data-era='liquid-glass'][data-lens] :is(.tb-pill-surface, .tb-button-face, .tb-orb, .tb-meter-glass) {
+[data-era='liquid-glass'][data-lens] :is(.tb-pill-surface, .tb-button-face, .tb-orb, .tb-meter-glass, .hashnav-surface) {
   backdrop-filter: var(--lg-lens) var(--lg-optics);
 }
 
@@ -592,13 +572,6 @@
 }
 [data-era='liquid-glass'] .tb-meter-groove {
   stroke: rgb(127 127 127 / 0.12);
-  stroke-linecap: round;
-}
-[data-era='liquid-glass'] .tb-meter-fill {
-  stroke: url(#tb-meter-fill);
-}
-[data-era='liquid-glass'] .tb-meter-fill-cap {
-  fill: url(#tb-meter-fill);
 }
 [data-era='liquid-glass'] .tb-stop-fill-in {
   stop-color: color-mix(in oklab, var(--color-accent) 80%, white);
@@ -628,13 +601,13 @@
  * glass to fit. The edge and shadow go on ::before instead, on a layer of its own (will-change), and the orbs' focus
  * ring sits inside. The shape comes from border-radius, so the meter's curved band stays hand-made. */
 @supports (-apple-visual-effect: -apple-system-glass-material-clear) {
-  [data-era='liquid-glass'] :is(.tb-pill-surface, .tb-button-face, .tb-orb) {
+  [data-era='liquid-glass'] :is(.tb-pill-surface, .tb-button-face, .tb-orb, .hashnav-surface) {
     -apple-visual-effect: -apple-system-glass-material-clear;
     backdrop-filter: none;
     background: none;
     box-shadow: none;
   }
-  [data-era='liquid-glass'] :is(.tb-pill-surface, .tb-button-face, .tb-orb)::before {
+  [data-era='liquid-glass'] :is(.tb-pill-surface, .tb-button-face, .tb-orb, .hashnav-surface)::before {
     content: '';
     position: absolute;
     inset: 0;
