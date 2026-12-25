@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { createSpring } from '../../lib/spring'
 
 /**
  * The hash nav's "#" off the home page, which turns into a back arrow while hovered or focused: the four strokes
@@ -59,6 +60,12 @@ const RULE = 24
 const OMEGA = 30
 const round = (n: number) => Math.round(n * 1000) / 1000
 
+const strokeStyles = (t: number) =>
+  strokesAt(t).map(({ x, y, angle, length }) => ({
+    transform: `translate(${round(x)}px, ${round(y)}px) rotate(${round((angle * 180) / Math.PI)}deg)`,
+    strokeDasharray: `${round(length)} ${RULE * 2}`,
+  }))
+
 export default function BackMorph({ className }: { className?: string }) {
   const svgRef = useRef<SVGSVGElement>(null)
 
@@ -69,60 +76,13 @@ export default function BackMorph({ className }: { className?: string }) {
     const lines = [...svg.querySelectorAll('line')]
     const hoverNone = typeof window.matchMedia === 'function' ? window.matchMedia('(hover: none), (pointer: coarse)') : null
 
-    let x = 0
-    let v = 0
-    let target = 0
-    let frame = 0
-    let last = 0
-
     // Transform and dash only: neither touches layout, so a frame is a style change and a 16px repaint.
-    const draw = () => {
-      strokesAt(x).forEach(({ x: sx, y: sy, angle, length }, i) => {
-        const l = lines[i].style
-        l.transform = `translate(${round(sx)}px, ${round(sy)}px) rotate(${round((angle * 180) / Math.PI)}deg)`
-        l.strokeDasharray = `${round(length)} ${RULE * 2}`
-      })
-    }
-
-    const step = (now: number) => {
-      // Clamp the step so a dropped frame or a background tab can't fling it.
-      const dt = Math.min((now - last) / 1000, 1 / 30)
-      last = now
-      // Critically damped spring towards the target, integrated in two half steps for stability.
-      for (let k = 0; k < 2; k++) {
-        const h = dt / 2
-        const a = -OMEGA * OMEGA * (x - target) - 2 * OMEGA * v
-        v += a * h
-        x += v * h
-      }
-      if (Math.abs(x - target) < 0.02 && Math.abs(v) < 0.5) {
-        x = target
-        v = 0
-        frame = 0
-        draw()
-        return
-      }
-      draw()
-      frame = requestAnimationFrame(step)
-    }
-
-    const to = (t: number) => {
-      target = t
-      if (frame || x === t) return
-      last = performance.now()
-      frame = requestAnimationFrame(step)
-    }
-
-    const jump = (t: number) => {
-      cancelAnimationFrame(frame)
-      frame = 0
-      target = x = t
-      v = 0
-      draw()
-    }
+    const spring = createSpring(OMEGA, { distance: 0.02, speed: 0.5 }, (t) =>
+      strokeStyles(t).forEach((style, i) => Object.assign(lines[i].style, style)),
+    )
 
     const hovered = { mouse: false, focus: false }
-    const update = () => to(hovered.mouse || hovered.focus ? 1 : 0)
+    const update = () => spring.to(hovered.mouse || hovered.focus ? 1 : 0)
     const onEnter = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return
       hovered.mouse = true
@@ -142,7 +102,7 @@ export default function BackMorph({ className }: { className?: string }) {
       update()
     }
     // Touch has no hover, so there the arrow is simply drawn.
-    const onMedia = () => jump(hoverNone?.matches || item.matches(':hover') ? 1 : 0)
+    const onMedia = () => spring.jump(hoverNone?.matches || item.matches(':hover') ? 1 : 0)
 
     onMedia()
     item.addEventListener('pointerenter', onEnter)
@@ -151,7 +111,7 @@ export default function BackMorph({ className }: { className?: string }) {
     item.addEventListener('blur', onBlur)
     hoverNone?.addEventListener('change', onMedia)
     return () => {
-      cancelAnimationFrame(frame)
+      spring.stop()
       item.removeEventListener('pointerenter', onEnter)
       item.removeEventListener('pointerleave', onLeave)
       item.removeEventListener('focus', onFocus)
@@ -160,7 +120,6 @@ export default function BackMorph({ className }: { className?: string }) {
     }
   }, [])
 
-  const start = strokesAt(0)
   return (
     <svg
       ref={svgRef}
@@ -177,18 +136,8 @@ export default function BackMorph({ className }: { className?: string }) {
       aria-hidden="true"
       focusable="false"
     >
-      {start.map(({ x, y, angle, length }, i) => (
-        <line
-          key={i}
-          x1={0}
-          y1={0}
-          x2={RULE}
-          y2={0}
-          style={{
-            transform: `translate(${round(x)}px, ${round(y)}px) rotate(${round((angle * 180) / Math.PI)}deg)`,
-            strokeDasharray: `${round(length)} ${RULE * 2}`,
-          }}
-        />
+      {strokeStyles(0).map((style, i) => (
+        <line key={i} x1={0} y1={0} x2={RULE} y2={0} style={style} />
       ))}
     </svg>
   )
