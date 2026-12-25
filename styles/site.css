@@ -9,10 +9,9 @@ html {
 
 .site {
   --column: 544px;
-  /* Room on the left for the hash nav, which hangs 38px outside the column. */
-  --pad-left: 48px;
+  --pad-left: 20px;
   --pad-right: 20px;
-  --pad-top: 72px;
+  --pad-top: 40px;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -32,6 +31,7 @@ html {
 
 @media (min-width: 640px) {
   .site {
+    /* Room on the left for the hash nav, which hangs 38px outside the column. */
     --pad-left: 48px;
     --pad-right: 48px;
     --pad-top: 120px;
@@ -97,11 +97,6 @@ html {
 /* Phone-narrow screens: the hash nav sits on its own line above the title (styles/hashnav.css) instead of in a left
  * gutter, so the column takes the full width. */
 @media (max-width: 639.98px) {
-  .site {
-    --pad-left: 20px;
-    --pad-top: 40px;
-  }
-
   .title-row {
     /* The hash nav's 34px square, then 8px to the title. */
     padding-top: 42px;
@@ -210,10 +205,6 @@ html {
   gap: 16px;
 }
 
-.row-main {
-  min-width: 0;
-}
-
 .row-value {
   flex: none;
   color: var(--color-secondary);
@@ -303,7 +294,8 @@ html {
   position: fixed;
   top: 0;
   bottom: 0;
-  left: calc(50% + var(--column, 544px) / 2);
+  /* Half of --column, which is set on .site and so out of reach here. */
+  left: calc(50% + 272px);
   right: 0;
   z-index: 20;
   pointer-events: none;

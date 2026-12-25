@@ -6,8 +6,7 @@
  *   --color-bg         page background
  *   --color-primary    text, titles, hovered icons
  *   --color-secondary  section labels, secondary halves of rows, values, resting icons, the active link
- *   --color-fill       the straight-edged fill behind a hovered link
- *   --color-nav-fill   the hash nav's container fill (hovered square, expanded pill)
+ *   --color-fill       the fill behind a hovered link, the hash nav and the toolbox in the normal era
  *   --color-focus      keyboard focus ring
  *   --color-accent     the palette's one saturated colour (toolbox button, meters)
  *   --color-accent-deep  its darker partner, for gradients and borders
@@ -34,7 +33,6 @@
   --color-primary: #0c0a0e;
   --color-secondary: #6b6570;
   --color-fill: #e4e0e1;
-  --color-nav-fill: #e4e0e1;
   --color-focus: #0c0a0e;
   --color-accent: #f8588f;
   --color-accent-deep: #e0306e;
@@ -56,7 +54,6 @@
   --color-primary: #7a1450;
   --color-secondary: #9c2a66;
   --color-fill: #ffc8df;
-  --color-nav-fill: #ffc8df;
   --color-focus: #7a1450;
   --color-accent: #ff8fc5;
   --color-accent-deep: #f0609f;
@@ -78,7 +75,6 @@
   --color-primary: #e0def4;
   --color-secondary: #908caa;
   --color-fill: #393552;
-  --color-nav-fill: #393552;
   --color-focus: #c4a7e7;
   --color-accent: #eb6f92;
   --color-accent-deep: color-mix(in oklab, #eb6f92 72%, #232136);
@@ -102,7 +98,6 @@
   --color-primary: #4af26a;
   --color-secondary: #22a650;
   --color-fill: #0f2a17;
-  --color-nav-fill: #0f2a17;
   --color-focus: #4af26a;
   --color-accent: #9bf00b;
   --color-accent-deep: #107c10;

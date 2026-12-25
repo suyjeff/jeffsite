@@ -32,6 +32,5 @@ button,
 [role='button'],
 .hashnav-item {
   user-select: none;
-  -webkit-user-select: none;
   -webkit-touch-callout: none;
 }

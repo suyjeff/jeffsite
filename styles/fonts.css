@@ -239,8 +239,10 @@
  * The site's font, set by the typeface changer as html[data-typeface]. Lars unless the visitor picks another;
  * the colour palette never changes it. Tracking: Lars keeps its slight -0.5%, the monos get none (never
  * negative), and Blanco a slight -1%. Line heights are fixed px throughout (styles/site.css), so they stay put.
+ * The typeface orbs carry data-typeface too, so each sets its "Aa" in its own face.
  */
-:root {
+:root,
+[data-typeface='lars'] {
   --font-body: 'Lars', 'Lars Fallback', sans-serif;
   --font-tracking: -0.005em;
   --font-synthesis: none;
@@ -250,14 +252,14 @@
   --font-hang: 0.317em;
 }
 
-:root[data-typeface='geist-mono'] {
+[data-typeface='geist-mono'] {
   --font-body: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   --font-tracking: 0em;
   --font-cite: var(--font-body);
   --font-hang: 0.576em;
 }
 
-:root[data-typeface='blanco'] {
+[data-typeface='blanco'] {
   --font-synthesis: style;
   --font-body: 'Blanco', 'Blanco Fallback', serif;
   --font-tracking: -0.01em;
@@ -265,7 +267,7 @@
   --font-hang: 0.456em;
 }
 
-:root[data-typeface='monolisa'] {
+[data-typeface='monolisa'] {
   --font-synthesis: style;
   --font-body: 'MonoLisa', ui-monospace, 'SF Mono', Menlo, monospace;
   --font-tracking: 0em;
