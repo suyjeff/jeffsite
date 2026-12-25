@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { prefs, usePrefs } from '../../lib/prefs'
-import { sound } from '../../lib/sound'
-import { ToolboxIcon } from './icons'
+import { sound, type Cue } from '../../lib/sound'
+import { ToolboxIcon, type ToolboxIconName } from './icons'
 import Meter from './Meter'
 import Swatches from './Swatches'
 import Typefaces from './Typefaces'
@@ -23,6 +23,7 @@ import ToolsMorph from './ToolsMorph'
  */
 
 type Panel = 'meter' | 'typeface' | 'swatch' | null
+type ToolProps = React.ComponentProps<'button'> & { 'data-tool'?: string; 'data-sound': Cue | 'none' }
 
 export default function Toolbox({ springIn }: { springIn: boolean }) {
   const { soundEnabled } = usePrefs()
@@ -94,7 +95,21 @@ export default function Toolbox({ springIn }: { springIn: boolean }) {
   }
 
   const pillOpen = open && panel === null
-  const tab = pillOpen ? undefined : -1
+  /** One row of the pill; `i` counts from the bottom, for the stagger. */
+  const tool = (i: number, label: string, icon: ToolboxIconName, props: ToolProps) => (
+    <li style={{ ['--i' as string]: i }}>
+      <button type="button" className="tb-item" aria-label={label} tabIndex={pillOpen ? undefined : -1} {...props}>
+        <ToolboxIcon name={icon} />
+      </button>
+    </li>
+  )
+  const opens = (p: Exclude<Panel, null>, sound: Cue): ToolProps => ({
+    'data-tool': p,
+    'aria-haspopup': true,
+    'aria-expanded': panel === p,
+    'data-sound': sound,
+    onClick: () => openPanel(p),
+  })
 
   return (
     <div
@@ -109,76 +124,15 @@ export default function Toolbox({ springIn }: { springIn: boolean }) {
       <div className="tb-pill" id="toolbox-tools" role="group" aria-label="Toolbox">
         <span className="tb-pill-surface" aria-hidden="true" />
         <ul className="tb-tools">
-          <li style={{ ['--i' as string]: 4 }}>
-            <button
-              type="button"
-              className="tb-item"
-              data-tool="meter"
-              aria-label="Time machine"
-              aria-haspopup="true"
-              aria-expanded={panel === 'meter'}
-              data-sound="navigate"
-              tabIndex={tab}
-              onClick={() => openPanel('meter')}
-            >
-              <ToolboxIcon name="clock" />
-            </button>
-          </li>
-          <li style={{ ['--i' as string]: 3 }}>
-            <button
-              type="button"
-              className="tb-item"
-              aria-label="Sound"
-              aria-pressed={soundEnabled}
-              data-sound="none"
-              tabIndex={tab}
-              onClick={toggleSound}
-            >
-              <ToolboxIcon name={soundEnabled ? 'speaker' : 'speaker-x'} />
-            </button>
-          </li>
-          <li style={{ ['--i' as string]: 2 }}>
-            <button
-              type="button"
-              className="tb-item"
-              aria-label="Widgets"
-              aria-disabled="true"
-              data-sound="error"
-              tabIndex={tab}
-            >
-              <ToolboxIcon name="terminal" />
-            </button>
-          </li>
-          <li style={{ ['--i' as string]: 1 }}>
-            <button
-              type="button"
-              className="tb-item"
-              data-tool="typeface"
-              aria-label="Typeface"
-              aria-haspopup="true"
-              aria-expanded={panel === 'typeface'}
-              data-sound="open"
-              tabIndex={tab}
-              onClick={() => openPanel('typeface')}
-            >
-              <ToolboxIcon name="typeface" />
-            </button>
-          </li>
-          <li style={{ ['--i' as string]: 0 }}>
-            <button
-              type="button"
-              className="tb-item"
-              data-tool="swatch"
-              aria-label="Swatch"
-              aria-haspopup="true"
-              aria-expanded={panel === 'swatch'}
-              data-sound="open"
-              tabIndex={tab}
-              onClick={() => openPanel('swatch')}
-            >
-              <ToolboxIcon name="swatches" />
-            </button>
-          </li>
+          {tool(4, 'Time machine', 'clock', opens('meter', 'navigate'))}
+          {tool(3, 'Sound', soundEnabled ? 'speaker' : 'speaker-x', {
+            'aria-pressed': soundEnabled,
+            'data-sound': 'none',
+            onClick: toggleSound,
+          })}
+          {tool(2, 'Widgets', 'terminal', { 'aria-disabled': true, 'data-sound': 'error' })}
+          {tool(1, 'Typeface', 'typeface', opens('typeface', 'open'))}
+          {tool(0, 'Swatch', 'swatches', opens('swatch', 'open'))}
         </ul>
       </div>
 
