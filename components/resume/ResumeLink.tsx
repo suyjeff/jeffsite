@@ -298,7 +298,8 @@ export default function ResumeLink({ className, children }: { className?: string
   useEffect(() => {
     if (phase === 'opening') rootRef.current?.focus({ preventScroll: true })
     const link = linkRef.current
-    if (phase === 'closed' && link && document.activeElement === document.body) {
+    // `page` is only measured on opening, so a page that has just loaded keeps its focus where it is.
+    if (phase === 'closed' && anim.current.page && link && document.activeElement === document.body) {
       link.focus({ preventScroll: true })
       // Focus goes back to the link either way, but its ring is for someone who closed from the keyboard.
       // Browsers guess differently about programmatic focus, so hide the ring explicitly until a key is pressed.
