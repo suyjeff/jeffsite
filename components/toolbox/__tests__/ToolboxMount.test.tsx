@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { prefs, resetPrefsForTests, STORAGE_KEY } from '../../../lib/prefs'
+import Home from '../../../pages/index'
 import ToolboxMount, { SECRET } from '../ToolboxMount'
 
 const route = vi.hoisted(() => ({ pathname: '/' }))
@@ -25,6 +26,25 @@ describe('unlocking the toolbox', () => {
     expect(toolbox()).not.toBeNull()
     expect(prefs.get().era).toBe('y2k')
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).toolboxUnlocked).toBe(true)
+  })
+
+  it('appears when "designer" is tapped in the home page intro', () => {
+    render(
+      <>
+        <Home />
+        <ToolboxMount />
+      </>,
+    )
+    fireEvent.click(screen.getByText('designer'))
+    expect(toolbox()).not.toBeNull()
+    expect(prefs.get()).toMatchObject({ era: 'y2k', toolboxUnlocked: true })
+  })
+
+  it('leaves the era alone when "designer" is tapped again', () => {
+    prefs.set({ toolboxUnlocked: true, era: 'aqua' })
+    render(<Home />)
+    fireEvent.click(screen.getByText('designer'))
+    expect(prefs.get().era).toBe('aqua')
   })
 
   it('ignores the secret on other pages', () => {
