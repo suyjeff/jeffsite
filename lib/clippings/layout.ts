@@ -28,7 +28,6 @@ export const FAN_SCALE = 0.5
 export const CARD_PADDING = 16
 
 export type Size = { width: number; height: number }
-export type Rect = { x: number; y: number; w: number; h: number }
 
 /** The tallest a tile gets: a very tall picture (taller than about 1:2) narrows instead of growing longer. */
 export const MAX_HEIGHT = 600
@@ -63,23 +62,13 @@ export function fanSize({ w, h }: { w: number; h: number }): { w: number; h: num
   return { w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k)) }
 }
 
-/**
- * Lay out tiles of the given sizes. x is measured from the canvas's centre line, y from its top. Both columns hug
- * the centre line, so pictures of different widths leave their ragged edge on the outside.
- */
-export function packClippings(sizes: { w: number; h: number }[]): Rect[] {
-  // Where the next picture in each column goes.
-  let right = 0
-  let left = STAGGER
-  return sizes.map(({ w, h }) => {
-    if (right <= left) {
-      const rect = { x: GAP / 2, y: right, w, h }
-      right += h + GAP
-      return rect
-    }
-    const rect = { x: -GAP / 2 - w, y: left, w, h }
-    left += h + GAP
-    return rect
+/** Which column each tile goes in, given how tall they are: the shorter one so far. */
+export function columnsFor(sizes: { h: number }[]): ('left' | 'right')[] {
+  const bottom = { right: 0, left: STAGGER }
+  return sizes.map(({ h }) => {
+    const side = bottom.right <= bottom.left ? 'right' : 'left'
+    bottom[side] += h + GAP
+    return side
   })
 }
 

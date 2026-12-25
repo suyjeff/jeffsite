@@ -1,31 +1,19 @@
 import { useEffect, useRef } from 'react'
 import { srcSet, type PictureClipping } from '../../lib/clippings'
-
-export const prefersReducedMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+import { prefersReducedMotion } from '../../lib/motion'
 
 /**
- * A clipping's picture at `width` CSS px: the still, the animated WebP, or the MP4 (muted, looping, playing only
+ * A clipping's picture: the still, the animated WebP, or the MP4 (muted, looping, playing only
  * while on screen, and not at all with reduced motion, where its first frame stands in). Decorative: the
- * button or dialog around it carries the alt text.
+ * button around it carries the alt text.
  */
 export default function ClippingMedia({
   clipping,
-  width,
-  eager,
-  still,
   sizes,
-  className = 'clip-media',
 }: {
   clipping: PictureClipping
-  width: number
-  /** Load now instead of when it nears the screen. */
-  eager?: boolean
-  /** Always the still, even for an animation (the fan-out on /thoughts). */
-  still?: boolean
-  /** The img's sizes, when its width changes with the screen (`width` by default). */
-  sizes?: string
-  className?: string
+  /** The img's sizes: its width changes with the screen. */
+  sizes: string
 }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const { video, animated, stills } = clipping
@@ -44,32 +32,30 @@ export default function ClippingMedia({
     return () => io.disconnect()
   }, [])
 
-  if (video && !still) {
+  if (video) {
     return (
       <video
         ref={videoRef}
-        className={className}
+        className="clip-media"
         src={video.src}
         poster={stills[stills.length - 1].src}
         muted
         loop
         playsInline
-        preload={eager ? 'auto' : 'none'}
+        preload="none"
         aria-hidden
-        width={width}
       />
     )
   }
-  const variants = animated && !still ? animated : stills
+  const variants = animated ?? stills
   return (
     <img
-      className={className}
+      className="clip-media"
       srcSet={srcSet(variants)}
-      sizes={sizes ?? `${width}px`}
+      sizes={sizes}
       src={variants[0].src}
       alt=""
-      width={width}
-      loading={eager ? 'eager' : 'lazy'}
+      loading="lazy"
       decoding="async"
       draggable={false}
     />

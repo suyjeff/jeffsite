@@ -1,6 +1,7 @@
-import React, { ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type MouseEvent, type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { genieRows, PERSPECTIVE, quadMatrix, Rect, STRIPS, Tilt } from './genie'
+import { prefersReducedMotion as reducedMotion } from '../../lib/motion'
 import { resumeArt, resumeLines, resumePdf, resumeSize } from './resumeText'
 
 // How long the page takes to come out of the link, and to go back in. Closing is the quicker of the two.
@@ -18,9 +19,6 @@ const SETTLE_MS = 1400
 const LEAN_ALPHA = 0.05
 
 type Phase = 'closed' | 'opening' | 'open' | 'closing'
-
-const reducedMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 let artReady: Promise<void> | null = null
 /** Fetch and decode the page art once, so the first frame of the opening already has the resumé on it. */
@@ -73,7 +71,7 @@ export default function ResumeLink({ className, children }: { className?: string
   const phaseRef = useRef<Phase>('closed')
   phaseRef.current = phase
 
-  const applyTilt = useCallback((rx: number, ry: number) => {
+  const applyTilt = (rx: number, ry: number) => {
     const paper = paperRef.current
     if (!paper) return
     paper.style.transform = rx || ry ? `rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg)` : ''
@@ -86,11 +84,11 @@ export default function ResumeLink({ className, children }: { className?: string
       shadeYRef.current.style.opacity = String(Math.abs(rx) / MAX_TILT)
       shadeYRef.current.dataset.side = rx < 0 ? 'bottom' : 'top'
     }
-  }, [])
+  }
 
   // ---- Genie: one loop drives the strips, the shade and the buttons from a single progress value.
 
-  const buildStrips = useCallback((page: Rect, lean: Tilt) => {
+  const buildStrips = (page: Rect, lean: Tilt) => {
     const host = genieRef.current
     if (!host) return
     host.replaceChildren()
@@ -98,7 +96,7 @@ export default function ResumeLink({ className, children }: { className?: string
     // The strips carry the tilted page's edge shading too, so nothing lightens the moment it starts to close.
     const shade = (to: string, deg: number) =>
       `linear-gradient(to ${to}, rgb(0 0 0 / ${((LEAN_ALPHA * Math.abs(deg)) / MAX_TILT).toFixed(4)}), transparent 75%)`
-    const layers = [shade(lean.ry > 0 ? 'left' : 'right', lean.ry), shade(lean.rx < 0 ? 'top' : 'bottom', lean.rx), 'var(--rs-art)']
+    const layers = [shade(lean.ry > 0 ? 'left' : 'right', lean.ry), shade(lean.rx < 0 ? 'top' : 'bottom', lean.rx), `url(${resumeArt})`]
     for (let i = 0; i < STRIPS; i++) {
       const s = document.createElement('div')
       s.className = 'rs-strip'
@@ -110,9 +108,9 @@ export default function ResumeLink({ className, children }: { className?: string
       s.style.backgroundPosition = `0 ${-i * h}px`
       host.appendChild(s)
     }
-  }, [])
+  }
 
-  const render = useCallback((t: number) => {
+  const render = (t: number) => {
     const a = anim.current
     const shade = shadeRef.current
     const bar = barRef.current
@@ -131,69 +129,60 @@ export default function ResumeLink({ className, children }: { className?: string
       const [bl, br] = rows[i + 1]
       ;(strips[i] as HTMLElement).style.transform = quadMatrix(a.page.w, h, tl, tr, br, bl)
     }
-  }, [])
+  }
 
-  const finish = useCallback(
-    (opened: boolean) => {
-      const a = anim.current
-      a.dir = 0
-      a.raf = 0
-      if (opened) {
-        // Hand over from the strips to the real page in the same frame.
-        if (paperRef.current) paperRef.current.style.visibility = ''
-        if (genieRef.current) genieRef.current.style.display = 'none'
-        setPhase('open')
-      } else {
-        setPhase('closed')
-        const link = linkRef.current
-        if (link && !reducedMotion()) {
-          // The link takes the page in like a dock icon: a small give, then back.
-          link.animate(
-            [{ transform: 'scale(1)' }, { transform: 'scale(1.14)', offset: 0.35 }, { transform: 'scale(1)' }],
-            { duration: 320, easing: 'cubic-bezier(0.3, 0, 0.2, 1)' },
-          )
-        }
+  const finish = (opened: boolean) => {
+    const a = anim.current
+    a.dir = 0
+    a.raf = 0
+    if (opened) {
+      // Hand over from the strips to the real page in the same frame.
+      if (paperRef.current) paperRef.current.style.visibility = ''
+      if (genieRef.current) genieRef.current.style.display = 'none'
+      setPhase('open')
+    } else {
+      setPhase('closed')
+      const link = linkRef.current
+      if (link && !reducedMotion()) {
+        // The link takes the page in like a dock icon: a small give, then back.
+        link.animate(
+          [{ transform: 'scale(1)' }, { transform: 'scale(1.14)', offset: 0.35 }, { transform: 'scale(1)' }],
+          { duration: 320, easing: 'cubic-bezier(0.3, 0, 0.2, 1)' },
+        )
       }
-    },
-    [],
-  )
+    }
+  }
 
-  const step = useCallback(
-    (now: number) => {
-      const a = anim.current
-      const dt = Math.min(now - a.last, 50)
-      a.last = now
-      let rate: number
-      if (reducedMotion()) rate = 1 / FADE_MS
-      else if (a.dir > 0) rate = 1 / CLOSE_MS
-      // Opening runs the close backwards but lands softly: full speed out of the link, then an exponential
-      // settle over the last stretch, so the page eases into place instead of stopping dead.
-      else rate = (Math.min(1, (a.t + SETTLE_EPS) / SETTLE_FROM) * OPEN_SHAPE) / OPEN_MS
-      a.t = Math.min(1, Math.max(0, a.t + a.dir * dt * rate))
-      render(a.t)
-      if ((a.dir < 0 && a.t <= 0) || (a.dir > 0 && a.t >= 1)) finish(a.dir < 0)
-      else a.raf = requestAnimationFrame(step)
-    },
-    [render, finish],
-  )
+  const step = (now: number) => {
+    const a = anim.current
+    const dt = Math.min(now - a.last, 50)
+    a.last = now
+    let rate: number
+    if (reducedMotion()) rate = 1 / FADE_MS
+    else if (a.dir > 0) rate = 1 / CLOSE_MS
+    // Opening runs the close backwards but lands softly: full speed out of the link, then an exponential
+    // settle over the last stretch, so the page eases into place instead of stopping dead.
+    else rate = (Math.min(1, (a.t + SETTLE_EPS) / SETTLE_FROM) * OPEN_SHAPE) / OPEN_MS
+    a.t = Math.min(1, Math.max(0, a.t + a.dir * dt * rate))
+    render(a.t)
+    if ((a.dir < 0 && a.t <= 0) || (a.dir > 0 && a.t >= 1)) finish(a.dir < 0)
+    else a.raf = requestAnimationFrame(step)
+  }
 
-  const run = useCallback(
-    (dir: -1 | 1) => {
-      const a = anim.current
-      a.dir = dir
-      if (paperRef.current) paperRef.current.style.visibility = 'hidden'
-      if (genieRef.current) genieRef.current.style.display = ''
-      if (!a.raf) {
-        a.last = performance.now()
-        a.raf = requestAnimationFrame(step)
-      }
-    },
-    [step],
-  )
+  const run = (dir: -1 | 1) => {
+    const a = anim.current
+    a.dir = dir
+    if (paperRef.current) paperRef.current.style.visibility = 'hidden'
+    if (genieRef.current) genieRef.current.style.display = ''
+    if (!a.raf) {
+      a.last = performance.now()
+      a.raf = requestAnimationFrame(step)
+    }
+  }
 
   // ---- Opening and closing.
 
-  const open = useCallback(() => {
+  const open = () => {
     const p = phaseRef.current
     if (p === 'open' || p === 'opening') return
     if (p === 'closing') {
@@ -204,9 +193,9 @@ export default function ResumeLink({ className, children }: { className?: string
     }
     anim.current.t = 1
     setPhase('opening')
-  }, [run])
+  }
 
-  const close = useCallback(() => {
+  const close = () => {
     const p = phaseRef.current
     if (p === 'closed' || p === 'closing') return
     const a = anim.current
@@ -222,7 +211,7 @@ export default function ResumeLink({ className, children }: { className?: string
     tilt.current.raf = 0
     setPhase('closing')
     run(1)
-  }, [buildStrips, render, run])
+  }
 
   // From the first frame to the last, the page behind stays still. A layout effect, and ahead of the one below,
   // so the scrollbar is gone before the page's resting place is measured.
@@ -266,7 +255,7 @@ export default function ResumeLink({ className, children }: { className?: string
       app?.removeAttribute('inert')
       document.removeEventListener('keydown', onKey)
     }
-  }, [shown, close])
+  }, [shown])
 
   // The overlay has just mounted for an opening: measure where the page will rest, then play.
   useLayoutEffect(() => {
@@ -287,19 +276,19 @@ export default function ResumeLink({ className, children }: { className?: string
     let cancelled = false
     // Wait for the art (it's usually already here from the hover), but never long.
     Promise.race([loadArt(), new Promise((r) => setTimeout(r, 400))]).then(() => {
-      if (!cancelled && phaseRef.current === 'opening') run(-1)
+      if (!cancelled) run(-1)
     })
     return () => {
       cancelled = true
     }
-  }, [phase, applyTilt, buildStrips, render, run])
+  }, [phase])
 
   // Focus moves into the dialog as it opens and back to the link once it has closed.
   useEffect(() => {
     if (phase === 'opening') rootRef.current?.focus({ preventScroll: true })
     const link = linkRef.current
     // `page` is only measured on opening, so a page that has just loaded keeps its focus where it is.
-    if (phase === 'closed' && anim.current.page && link && document.activeElement === document.body) {
+    if (link && phase === 'closed' && anim.current.page && document.activeElement === document.body) {
       link.focus({ preventScroll: true })
       // Focus goes back to the link either way, but its ring is for someone who closed from the keyboard.
       // Browsers guess differently about programmatic focus, so hide the ring explicitly until a key is pressed.
@@ -327,40 +316,34 @@ export default function ResumeLink({ className, children }: { className?: string
 
   // ---- Tilt: the page turns a few degrees to face the pointer, on a soft spring.
 
-  const tiltStep = useCallback(
-    (now: number) => {
-      const s = tilt.current
-      const dt = Math.min(now - s.last, 50)
-      s.last = now
-      const k = 1 - Math.exp(-dt / s.lag)
-      s.rx += (s.trx - s.rx) * k
-      s.ry += (s.try - s.ry) * k
-      const settled = Math.abs(s.trx - s.rx) < 0.005 && Math.abs(s.try - s.ry) < 0.005
-      if (settled) {
-        s.rx = s.trx
-        s.ry = s.try
-      }
-      applyTilt(s.rx, s.ry)
-      s.raf = settled ? 0 : requestAnimationFrame(tiltStep)
-    },
-    [applyTilt],
-  )
+  const tiltStep = (now: number) => {
+    const s = tilt.current
+    const dt = Math.min(now - s.last, 50)
+    s.last = now
+    const k = 1 - Math.exp(-dt / s.lag)
+    s.rx += (s.trx - s.rx) * k
+    s.ry += (s.try - s.ry) * k
+    const settled = Math.abs(s.trx - s.rx) < 0.005 && Math.abs(s.try - s.ry) < 0.005
+    if (settled) {
+      s.rx = s.trx
+      s.ry = s.try
+    }
+    applyTilt(s.rx, s.ry)
+    s.raf = settled ? 0 : requestAnimationFrame(tiltStep)
+  }
 
-  const aimTilt = useCallback(
-    (trx: number, tryy: number, lag = 110) => {
-      const s = tilt.current
-      s.lag = lag
-      s.trx = trx
-      s.try = tryy
-      if (!s.raf && phaseRef.current === 'open') {
-        s.last = performance.now()
-        s.raf = requestAnimationFrame(tiltStep)
-      }
-    },
-    [tiltStep],
-  )
+  const aimTilt = (trx: number, tryy: number, lag = 110) => {
+    const s = tilt.current
+    s.lag = lag
+    s.trx = trx
+    s.try = tryy
+    if (!s.raf && phaseRef.current === 'open') {
+      s.last = performance.now()
+      s.raf = requestAnimationFrame(tiltStep)
+    }
+  }
 
-  const onPointerMove = (e: React.PointerEvent) => {
+  const onPointerMove = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse' || tilt.current.held || reducedMotion() || !frameRef.current) return
     const r = frameRef.current.getBoundingClientRect()
     const nx = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width / 2 + 120)))
@@ -373,21 +356,20 @@ export default function ResumeLink({ className, children }: { className?: string
   // Once open, pick the tilt up from wherever the pointer already is.
   useEffect(() => {
     if (phase === 'open' && (tilt.current.trx || tilt.current.try)) aimTilt(tilt.current.trx, tilt.current.try)
-  }, [phase, aimTilt])
+  }, [phase])
 
   // ---- Clicks.
 
-  const onLinkClick = (e: React.MouseEvent) => {
+  const onLinkClick = (e: MouseEvent) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     e.preventDefault()
-    loadArt()
     open()
   }
 
   const isOutside = (target: EventTarget) =>
     !frameRef.current?.contains(target as Node) && !barRef.current?.contains(target as Node)
 
-  const onPointerDown = (e: React.PointerEvent) => {
+  const onPointerDown = (e: PointerEvent) => {
     downOutside.current = isOutside(e.target)
     // Hold the page still while text is being selected on it.
     tilt.current.held = !downOutside.current
@@ -395,7 +377,7 @@ export default function ResumeLink({ className, children }: { className?: string
   const onPointerUp = () => {
     tilt.current.held = false
   }
-  const onClick = (e: React.MouseEvent) => {
+  const onClick = (e: MouseEvent) => {
     // Only a click that both starts and ends on the shade closes; a selection dragged off the page does not.
     if (downOutside.current && isOutside(e.target)) {
       closedByKey.current = false
@@ -483,7 +465,7 @@ export default function ResumeLink({ className, children }: { className?: string
             </svg>
           </button>
         </div>
-        <div ref={genieRef} className="rs-genie" aria-hidden="true" style={{ ['--rs-art' as string]: `url(${resumeArt})` }} />
+        <div ref={genieRef} className="rs-genie" aria-hidden="true" />
       </div>
     )
 
@@ -498,7 +480,6 @@ export default function ResumeLink({ className, children }: { className?: string
         onClick={onLinkClick}
         onPointerEnter={loadArt}
         onFocus={loadArt}
-        onTouchStart={loadArt}
         aria-haspopup="dialog"
         data-sound="loading"
         style={{ display: 'inline-block' }}

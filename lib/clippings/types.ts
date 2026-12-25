@@ -65,4 +65,4 @@ export type LinkClipping = ClippingEntry & {
 export type CardClipping = TextClipping | LinkClipping
 export type Clipping = PictureClipping | CardClipping
 
-export type ClippingManifest = { set: string; items: Clipping[] }
+export type ClippingManifest = { items: Clipping[] }

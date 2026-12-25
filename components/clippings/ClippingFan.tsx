@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import type { ClippingSet } from '../../lib/site'
 import { clippingSets, stillFor, type PictureClipping } from '../../lib/clippings'
 import { fanSize, tileSize } from '../../lib/clippings/layout'
-import { GutterPortal } from '../site/SiteShell'
+import { GUTTER_RIGHT_ID, GutterPortal } from '../site/SiteShell'
 
 /** How many pictures fan out. */
 const COUNT = 5
@@ -59,7 +59,7 @@ export default function ClippingFan({ set, open }: { set: ClippingSet; open: boo
     if (!shown || settled) {
       setShown(pick(items))
     }
-    const host = document.getElementById('gutter-right')
+    const host = document.getElementById(GUTTER_RIGHT_ID)
     setFit(host ? Math.min(1, host.clientWidth / SPAN) : 1)
     // Mount closed first, then open on the next frame, so the transition runs from the origin.
     // `raf` follows the pending frame, so leaving between the two cancels the second and the fan can't open late.
@@ -86,12 +86,11 @@ export default function ClippingFan({ set, open }: { set: ClippingSet; open: boo
             '--r': `${slot.r}deg`,
             '--i': i,
           } as React.CSSProperties
-          const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1
           return (
             <img
               key={`${c.id}-${i}`}
               className="clip-fan-pic"
-              src={stillFor(c, width, dpr).src}
+              src={stillFor(c, width, window.devicePixelRatio).src}
               alt=""
               width={width}
               height={height}
