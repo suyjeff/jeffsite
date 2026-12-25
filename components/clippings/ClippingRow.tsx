@@ -13,8 +13,6 @@ export default function ClippingRow({ set, title }: { set: ClippingSet; title: s
         href={`/clippings/${set}`}
         linkProps={{
           soundHover: 'count',
-          // Under the other hover cues: it plays every time the row is crossed.
-          ...{ 'data-sound-hover-volume': 0.3 },
           onPointerEnter: (e) => e.pointerType === 'mouse' && setOpen(true),
           onPointerLeave: () => setOpen(false),
           onFocus: (e) => e.currentTarget.matches(':focus-visible') && setOpen(true),

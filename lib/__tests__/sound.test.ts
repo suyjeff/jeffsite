@@ -6,8 +6,6 @@ vi.mock('cuelume', () => cuelume)
 import { prefs, resetPrefsForTests } from '../prefs'
 import { bindSound, cueForClick, GLOBAL_VOLUME, HOVER_COUNT_MS, HOVER_VOLUME, sound } from '../sound'
 
-const ORIGIN = 'https://sujeff.com/thoughts'
-
 const el = (html: string, selector: string) => {
   document.body.innerHTML = html
   return document.querySelector(selector)!
@@ -15,32 +13,31 @@ const el = (html: string, selector: string) => {
 
 describe('cueForClick', () => {
   it('taps on the page itself', () => {
-    expect(cueForClick(el('<main><p>text</p></main>', 'p'), ORIGIN)).toEqual({ cue: 'tap', options: {} })
+    expect(cueForClick(el('<main><p>text</p></main>', 'p'))).toEqual({ cue: 'tap', options: {} })
   })
 
   it('opens for links that stay in the portfolio and selects for ones that leave', () => {
-    expect(cueForClick(el('<a href="/about"><span>About</span></a>', 'span'), ORIGIN)?.cue).toBe('open')
-    expect(cueForClick(el('<a href="https://x.com/suuujeff">X</a>', 'a'), ORIGIN)?.cue).toBe('select')
-    expect(cueForClick(el('<a href="mailto:a@b.c">Email</a>', 'a'), ORIGIN)?.cue).toBe('select')
+    expect(cueForClick(el('<a href="/about"><span>About</span></a>', 'span'))?.cue).toBe('open')
+    expect(cueForClick(el('<a href="https://x.com/suuujeff">X</a>', 'a'))?.cue).toBe('select')
+    expect(cueForClick(el('<a href="mailto:a@b.c">Email</a>', 'a'))?.cue).toBe('select')
   })
 
   it('lets a tag decide, with its options', () => {
-    expect(cueForClick(el('<a href="/about" data-sound="navigate">About</a>', 'a'), ORIGIN)?.cue).toBe('navigate')
+    expect(cueForClick(el('<a href="/about" data-sound="navigate">About</a>', 'a'))?.cue).toBe('navigate')
     expect(
       cueForClick(
         el('<button data-sound="toggle" data-sound-direction="back" data-sound-volume="0.4"><svg></svg></button>', 'svg'),
-        ORIGIN,
       ),
     ).toEqual({ cue: 'toggle', options: { volume: 0.4, emphasis: undefined, direction: 'back' } })
   })
 
   it('is silent for "none", for everything inside it, and for untagged controls', () => {
-    expect(cueForClick(el('<div data-sound="none"><p>x</p></div>', 'p'), ORIGIN)).toBeNull()
-    expect(cueForClick(el('<button>x</button>', 'button'), ORIGIN)).toBeNull()
+    expect(cueForClick(el('<div data-sound="none"><p>x</p></div>', 'p'))).toBeNull()
+    expect(cueForClick(el('<button>x</button>', 'button'))).toBeNull()
   })
 
   it('goes by the innermost decider', () => {
-    expect(cueForClick(el('<div data-sound="none"><a href="/about">x</a></div>', 'a'), ORIGIN)?.cue).toBe('open')
+    expect(cueForClick(el('<div data-sound="none"><a href="/about">x</a></div>', 'a'))?.cue).toBe('open')
   })
 })
 
