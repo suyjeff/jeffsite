@@ -57,7 +57,7 @@
   }
 }
 
-/* ---- y2k (ss1): hovered, a pearly bead that stretches into ss1's pill; debossed grey glyphs, ss1's pink when active.
+/* ---- y2k: hovered, a pearly bead that stretches into a pill; debossed grey glyphs, pink when active.
  * Materials (--y2k-*, --aq-*, --lg-*) are shared with the toolbox, in styles/toolbox-skins.css. */
 
 [data-era='y2k'] .hashnav {

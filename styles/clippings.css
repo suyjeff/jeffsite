@@ -1,6 +1,6 @@
 /*
  * Clippings: the canvas on a clipping page, the focus view, and the fan-out on /thoughts
- * (components/clippings/). Positions come from lib/clippings/layout.ts.
+ * (components/clippings/). Sizes, and which column each goes in, come from lib/clippings/layout.ts.
  */
 
 /* ---- The canvas, full-bleed under the description: two columns either side of its centre line, in the page's own

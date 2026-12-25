@@ -14,7 +14,7 @@ import { prefs, type Era } from './prefs'
  *   data-sound-direction        "forward" | "back" (toggle off, navigate back)
  *   data-sound-hover="<cue>"    mouse entering plays that cue, quick and quiet (leaving plays nothing)
  *
- * Untagged clicks follow the sound spec: a link that stays in the portfolio plays `open`, a link that leaves it
+ * Untagged clicks: a link that stays in the portfolio plays `open`, a link that leaves it
  * plays `select`, a click on the page itself plays `tap`, and untagged controls stay quiet. The innermost
  * tagged element, link or control decides.
  *

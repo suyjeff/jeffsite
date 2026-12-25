@@ -10,7 +10,7 @@ import { TOOLBOX_ICONS } from './icons'
  * and the points are interpolated in a straight line.
  *
  * Both ends are the exact Heroicons paths, drawn as CSS `clip-path: path()` in the icon's 20px box. The X is drawn
- * 1.2× about the centre, as before (its 20/solid paths only fill the middle of their box, so it's shown as if in a
+ * 1.2× about the centre (its 20/solid paths only fill the middle of their box, so it's shown as if in a
  * 24px box to sit optically level with the full-bleed tools). In between, the polygons fill nonzero, so the bars
  * union where they cross and the closing hole (wound the other way) still cuts.
  */

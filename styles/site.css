@@ -49,11 +49,11 @@ html {
   margin-inline: calc(var(--pad-left) * -1) calc(var(--pad-right) * -1);
 }
 
-/* ---- Page reveal: the old site's load-in, restored. Each block comes up out of a 6px blur, 6px low, in order:
+/* ---- Page reveal. Each block comes up out of a 6px blur, 6px low, in order:
    the title row, the intro, then each section 50ms… apart, the footer last. It runs on first load and again on
    every client-side navigation, since each page mounts its own Layout. `backwards` holds the hidden first frame
    through the delay, and once a block lands nothing is left on it (no lingering filter, transform or layer, which
-   would trap the hash nav's backdrop blur and fixed descendants). Delays are the old animation-delay-N steps. */
+   would trap the hash nav's backdrop blur and fixed descendants). */
 
 @keyframes site-reveal {
   from {
