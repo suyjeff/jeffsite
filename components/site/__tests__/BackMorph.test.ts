@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { morphAt } from '../BackMorph'
+import { strokesAt } from '../BackMorph'
+
+/** The four strokes' endpoints at progress t. */
+const morphAt = (t: number) =>
+  strokesAt(t).map(({ x, y, angle, length }) => [x, y, x + Math.cos(angle) * length, y + Math.sin(angle) * length])
 
 // Heroicons 24/outline, as absolute segments.
 const HASH = [

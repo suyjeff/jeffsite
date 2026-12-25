@@ -1,3 +1,5 @@
+import { ERAS } from '../../lib/prefs'
+
 /**
  * The toolbox's fan geometry, pure so it can be tested. Both fan-outs sit on arcs around the toolbox button's
  * centre: the time machine's meter runs along one, and the swatch orbs land on another that never dips below the
@@ -21,7 +23,7 @@ export const BAND = 24
 const FLUSH = (Math.asin((BUTTON / 2 - BAND / 2) / ARC_RADIUS) * 180) / Math.PI
 export const ARC_START = 180 + FLUSH
 export const ARC_END = 90 - FLUSH
-export const STOPS = 4
+export const STOPS = ERAS.length
 export const STEP = (ARC_START - ARC_END) / (STOPS - 1)
 
 /** The meter's SVG box, placed so the button's centre is at (CX, CY) inside it. */
@@ -44,13 +46,13 @@ export function polar(angle: number, radius: number, cx = 0, cy = 0): { x: numbe
  * The swatch orbs' arc: from level with the button on its left (180°) up to straight above it (90°), so no orb
  * ever hangs below the button. The radius leaves a gap between neighbours (4 orbs of 34px: chords of ~43px).
  */
-export const FAN_START = 180
-export const FAN_END = 90
+const FAN_START = 180
+const FAN_END = 90
 export const FAN_RADIUS = 84
 
 /** Where n orbs land relative to the button's centre, evenly along the fan's arc, left first. */
-export const fanPositions = (n = STOPS, radius = FAN_RADIUS) =>
-  Array.from({ length: n }, (_, i) => polar(FAN_START - (i * (FAN_START - FAN_END)) / (n - 1), radius))
+export const fanPositions = (n: number) =>
+  Array.from({ length: n }, (_, i) => polar(FAN_START - (i * (FAN_START - FAN_END)) / (n - 1), FAN_RADIUS))
 
 /**
  * Outline of a band along the arc from angle a0 to a1 (a0 > a1, drawn clockwise), with round ends: the meter's
@@ -76,28 +78,28 @@ export function bandPath(a0: number, a1: number, radius = ARC_RADIUS, width = BA
 }
 
 /** The round end of a stroke of the given width at angle a, on the side before it (the start cap): a half disc. */
-export function startCapPath(a: number, width: number, radius = ARC_RADIUS, cx = CX, cy = CY): string {
-  const i = polar(a, radius - width / 2, cx, cy)
-  const o = polar(a, radius + width / 2, cx, cy)
+export function startCapPath(a: number, width: number): string {
+  const i = polar(a, ARC_RADIUS - width / 2, CX, CY)
+  const o = polar(a, ARC_RADIUS + width / 2, CX, CY)
   return `M ${i.x} ${i.y} A ${width / 2} ${width / 2} 0 0 1 ${o.x} ${o.y} Z`
 }
 
 /** The arc's centre line from a0 to a1 (clockwise), for strokes. */
-export function arcPath(a0: number, a1: number, radius = ARC_RADIUS, cx = CX, cy = CY): string {
-  const s = polar(a0, radius, cx, cy)
-  const e = polar(a1, radius, cx, cy)
+export function arcPath(a0: number, a1: number, radius = ARC_RADIUS): string {
+  const s = polar(a0, radius, CX, CY)
+  const e = polar(a1, radius, CX, CY)
   return `M ${s.x} ${s.y} A ${radius} ${radius} 0 ${a0 - a1 > 180 ? 1 : 0} 1 ${e.x} ${e.y}`
 }
 
 /** Length of the centre line between two angles. */
-export const arcLength = (a0: number, a1: number, radius = ARC_RADIUS) => (rad(a0 - a1) * radius)
+export const arcLength = (a0: number, a1: number) => rad(a0 - a1) * ARC_RADIUS
 
 /**
  * The stop nearest a pointer at (x, y), given in the meter box's coordinates. The pointer's angle is measured
  * around the button's centre; anything past either end clamps to that end.
  */
-export function stopAt(x: number, y: number, cx = CX, cy = CY): number {
-  let angle = (Math.atan2(cy - y, x - cx) * 180) / Math.PI // (-180, 180]
+export function stopAt(x: number, y: number): number {
+  let angle = (Math.atan2(CY - y, x - CX) * 180) / Math.PI // (-180, 180]
   // The arc crosses 180°: unwrap the lower left so the arc is one continuous range.
   if (angle < -90) angle += 360
   const i = Math.round((ARC_START - angle) / STEP)

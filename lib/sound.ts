@@ -13,7 +13,6 @@ import { prefs, type Era } from './prefs'
  *   data-sound-emphasis         "subtle" | "normal" | "strong"
  *   data-sound-direction        "forward" | "back" (toggle off, navigate back)
  *   data-sound-hover="<cue>"    mouse entering plays that cue, quick and quiet (leaving plays nothing)
- *   data-sound-hover-volume     0–1, default HOVER_VOLUME
  *
  * Untagged clicks follow the sound spec: a link that stays in the portfolio plays `open`, a link that leaves it
  * plays `select`, a click on the page itself plays `tap`, and untagged controls stay quiet. The innermost
@@ -24,19 +23,19 @@ import { prefs, type Era } from './prefs'
 
 export type Cue = SoundName
 
-export type SoundOptions = PlayOptions & {
+type SoundOptions = PlayOptions & {
   /** Play even when sound is off: for the click that turns sound off, so it still answers. */
   force?: boolean
 }
 
 /** A quiet personal site: cuelume's output stage is boosted, so half is plenty. */
 export const GLOBAL_VOLUME = 0.5
-/** Hover cues play under the click cues. */
-export const HOVER_VOLUME = 0.45
+/** Hover cues play well under the click cues: they sound every time a row is crossed. */
+export const HOVER_VOLUME = 0.3
 /** cuelume's shortest `count`: "quicker". */
 export const HOVER_COUNT_MS = 300
 
-export const ERA_THEME: Record<Era, ThemeName> = {
+const ERA_THEME: Record<Era, ThemeName> = {
   normal: 'default',
   y2k: 'mech',
   aqua: 'bubble',
@@ -50,7 +49,6 @@ let loading: Promise<void> | null = null
 export const sound = {
   /** Load cuelume (kept out of the first bundle) and set the site's volume. Safe to repeat. */
   init(): Promise<void> {
-    if (typeof window === 'undefined') return Promise.resolve()
     if (!loading) {
       loading = import('cuelume')
         .then((m) => {
@@ -87,11 +85,8 @@ const num = (v: string | undefined) => {
   return Number.isFinite(n) ? n : undefined
 }
 
-const pick = <T extends string>(v: string | undefined, allowed: readonly T[]): T | undefined =>
-  allowed.includes(v as T) ? (v as T) : undefined
-
 /** What a click on `target` should sound like, or null for silence. Pure, so the mapping is testable. */
-export function cueForClick(target: Element, origin: string): { cue: Cue; options: PlayOptions } | null {
+export function cueForClick(target: Element): { cue: Cue; options: PlayOptions } | null {
   const el = target.closest<HTMLElement>(DECIDERS)
   if (!el) return { cue: 'tap', options: {} }
   const tagged = el.dataset.sound
@@ -101,18 +96,13 @@ export function cueForClick(target: Element, origin: string): { cue: Cue; option
       cue: tagged as Cue,
       options: {
         volume: num(el.dataset.soundVolume),
-        emphasis: pick(el.dataset.soundEmphasis, ['subtle', 'normal', 'strong'] as const),
-        direction: pick(el.dataset.soundDirection, ['forward', 'back'] as const),
+        emphasis: el.dataset.soundEmphasis as PlayOptions['emphasis'],
+        direction: el.dataset.soundDirection as PlayOptions['direction'],
       },
     }
   }
   if (el.matches('a[href]')) {
-    let internal = false
-    try {
-      internal = new URL(el.getAttribute('href') ?? '', origin).origin === new URL(origin).origin
-    } catch {
-      // An href that isn't a URL leaves the portfolio as far as sound goes.
-    }
+    const internal = (el as HTMLAnchorElement).origin === window.location.origin
     return { cue: internal ? 'open' : 'select', options: {} }
   }
   return null
@@ -127,7 +117,7 @@ export function bindSound(root: Document = document): () => void {
 
   const onClick = (e: MouseEvent) => {
     if (!(e.target instanceof Element)) return
-    const hit = cueForClick(e.target, window.location.href)
+    const hit = cueForClick(e.target)
     if (!hit) return
     // Dragging out a text selection ends in a click too; that isn't a tap on the page.
     if (hit.cue === 'tap' && !window.getSelection()?.isCollapsed) return
@@ -140,8 +130,8 @@ export function bindSound(root: Document = document): () => void {
     // Moving between an element's own children isn't entering it again.
     if (!el || (e.relatedTarget instanceof Node && el.contains(e.relatedTarget))) return
     const cue = el.dataset.soundHover
-    if (!cue || cue === 'none') return
-    sound.play(cue as Cue, { volume: num(el.dataset.soundHoverVolume) ?? HOVER_VOLUME, duration: HOVER_COUNT_MS })
+    if (!cue) return
+    sound.play(cue as Cue, { volume: HOVER_VOLUME, duration: HOVER_COUNT_MS })
   }
 
   root.addEventListener('click', onClick, true)

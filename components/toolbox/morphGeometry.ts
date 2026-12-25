@@ -28,7 +28,6 @@ export function parsePath(d: string): Cmd[] {
   let y = 0
   let sx = 0
   let sy = 0
-  let lastC: Pt | null = null
   const num = () => parseFloat(tokens[i++])
   while (i < tokens.length) {
     if (/[a-zA-Z]/.test(tokens[i])) cmd = tokens[i++]
@@ -36,7 +35,6 @@ export function parsePath(d: string): Cmd[] {
     const ox = rel ? x : 0
     const oy = rel ? y : 0
     const C = cmd.toUpperCase()
-    let ctrl: Pt | null = null
     if (C === 'Z') {
       out.push({ c: 'Z', v: [] })
       x = sx
@@ -52,13 +50,11 @@ export function parsePath(d: string): Cmd[] {
       if (C !== 'V') x = (C === 'H' ? (rel ? x : 0) : ox) + num()
       if (C !== 'H') y = (C === 'V' ? (rel ? y : 0) : oy) + num()
       out.push({ c: 'L', v: [x, y] })
-    } else if (C === 'C' || C === 'S') {
-      const c1: Pt = C === 'C' ? [ox + num(), oy + num()] : lastC ? [2 * x - lastC[0], 2 * y - lastC[1]] : [x, y]
-      const c2: Pt = [ox + num(), oy + num()]
+    } else if (C === 'C') {
+      const ctrl = [ox + num(), oy + num(), ox + num(), oy + num()]
       x = ox + num()
       y = oy + num()
-      out.push({ c: 'C', v: [...c1, ...c2, x, y] })
-      ctrl = c2
+      out.push({ c: 'C', v: [...ctrl, x, y] })
     } else if (C === 'A') {
       const v = [num(), num(), num(), num(), num()]
       x = ox + num()
@@ -67,65 +63,36 @@ export function parsePath(d: string): Cmd[] {
     } else {
       throw new Error(`Unsupported path command ${cmd}`)
     }
-    lastC = ctrl
-    // A bare Z takes no numbers: don't loop on it.
-    if (C === 'Z' && i < tokens.length && !/[a-zA-Z]/.test(tokens[i])) throw new Error('Numbers after Z')
   }
   return out
 }
 
 const r3 = (n: number) => String(Math.round(n * 1000) / 1000)
 
-/** Absolute commands back to path data, scaled by k about (cx, cy). Arcs keep their flags and rotation. */
-export function serialize(cmds: Cmd[], k = 1, cx = 0, cy = 0): string {
-  const px = (n: number) => r3(cx + (n - cx) * k)
-  const py = (n: number) => r3(cy + (n - cy) * k)
-  return cmds
-    .map(({ c, v }) => {
-      if (c === 'Z') return 'Z'
-      if (c === 'A') return `A${r3(v[0] * k)} ${r3(v[1] * k)} ${v[2]} ${v[3]} ${v[4]} ${px(v[5])} ${py(v[6])}`
-      const pts: string[] = []
-      for (let j = 0; j < v.length; j += 2) pts.push(`${px(v[j])} ${py(v[j + 1])}`)
-      return c + pts.join(' ')
-    })
+/** Absolute commands back to path data, at K about the box's centre. Arcs keep their flags and rotation. */
+const serialize = (cmds: Cmd[]) =>
+  cmds
+    .map(({ c, v }) =>
+      c === 'A' ? `A${r3(v[0] * K)} ${r3(v[1] * K)} ${v[2]} ${v[3]} ${v[4]} ${r3(s(v[5]))} ${r3(s(v[6]))}` : c + v.map((n) => r3(s(n))).join(' '),
+    )
     .join('')
-}
 
-/** Points along an SVG arc (endpoint parameterisation, SVG 1.1 F.6.5). */
-function arcPoints(x1: number, y1: number, v: number[], steps: number): Pt[] {
-  let [rx, ry] = [Math.abs(v[0]), Math.abs(v[1])]
-  const phi = (v[2] * Math.PI) / 180
-  const [fa, fs, x2, y2] = [v[3], v[4], v[5], v[6]]
-  if (!rx || !ry) return [[x2, y2]]
-  const cos = Math.cos(phi)
-  const sin = Math.sin(phi)
-  const dx = (x1 - x2) / 2
-  const dy = (y1 - y2) / 2
-  const x1p = cos * dx + sin * dy
-  const y1p = -sin * dx + cos * dy
-  const lam = (x1p * x1p) / (rx * rx) + (y1p * y1p) / (ry * ry)
-  if (lam > 1) {
-    rx *= Math.sqrt(lam)
-    ry *= Math.sqrt(lam)
-  }
-  const num = rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p
-  const den = rx * rx * y1p * y1p + ry * ry * x1p * x1p
-  const co = (fa === fs ? -1 : 1) * Math.sqrt(Math.max(0, num / den))
-  const cxp = (co * rx * y1p) / ry
-  const cyp = (-co * ry * x1p) / rx
-  const cx = cos * cxp - sin * cyp + (x1 + x2) / 2
-  const cy = sin * cxp + cos * cyp + (y1 + y2) / 2
-  const ang = (ux: number, uy: number, vx: number, vy: number) => Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy)
-  const t1 = ang(1, 0, (x1p - cxp) / rx, (y1p - cyp) / ry)
-  let dt = ang((x1p - cxp) / rx, (y1p - cyp) / ry, (-x1p - cxp) / rx, (-y1p - cyp) / ry)
-  if (!fs && dt > 0) dt -= 2 * Math.PI
-  if (fs && dt < 0) dt += 2 * Math.PI
-  const pts: Pt[] = []
-  for (let s = 1; s <= steps; s++) {
-    const t = t1 + (dt * s) / steps
-    pts.push([cx + rx * Math.cos(t) * cos - ry * Math.sin(t) * sin, cy + rx * Math.cos(t) * sin + ry * Math.sin(t) * cos])
-  }
-  return pts
+/** Points along a circular arc (every arc in the icons is one). */
+function arcPoints(x1: number, y1: number, [r, , , large, sweep, x2, y2]: number[], steps: number): Pt[] {
+  // The centre sits off the chord's midpoint, on the side the two flags pick.
+  const chord = Math.hypot(x2 - x1, y2 - y1)
+  const off = ((large === sweep ? -1 : 1) * Math.sqrt(Math.max(0, r * r - (chord * chord) / 4))) / chord
+  const cx = (x1 + x2) / 2 - off * (y2 - y1)
+  const cy = (y1 + y2) / 2 + off * (x2 - x1)
+  const radius = Math.max(r, chord / 2)
+  const from = Math.atan2(y1 - cy, x1 - cx)
+  let turn = Math.atan2(y2 - cy, x2 - cx) - from
+  if (sweep && turn < 0) turn += 2 * Math.PI
+  if (!sweep && turn > 0) turn -= 2 * Math.PI
+  return Array.from({ length: steps }, (_, s) => {
+    const t = from + (turn * (s + 1)) / steps
+    return [cx + radius * Math.cos(t), cy + radius * Math.sin(t)]
+  })
 }
 
 /** Each subpath as a closed polyline. */
@@ -177,7 +144,7 @@ export function area(ring: Pt[]): number {
 }
 
 /** n points evenly spaced along a closed polyline. */
-export function resample(ring: Pt[], n: number): Pt[] {
+function resample(ring: Pt[], n: number): Pt[] {
   const segs = ring.map((p, i) => {
     const q = ring[(i + 1) % ring.length]
     return { p, q, len: Math.hypot(q[0] - p[0], q[1] - p[1]) }
@@ -245,7 +212,7 @@ const pathsOf = (svg: string) => [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => m
 
 /** The exact ends, as CSS clip-path values. */
 export const TOOLS_CLIP = `path(evenodd, "${pathsOf(TOOLBOX_ICONS.tools).join(' ')}")`
-export const X_CLIP = `path("${serialize(parsePath(pathsOf(TOOLBOX_ICONS.x)[0]), K, 10, 10)}")`
+export const X_CLIP = `path("${serialize(parsePath(pathsOf(TOOLBOX_ICONS.x)[0]))}")`
 
 type Pair = { from: Pt[]; to: Pt[] }
 let pairs: Pair[] | null = null
@@ -274,19 +241,13 @@ export function morphPairs(): Pair[] {
 
 const r2 = (n: number) => Math.round(n * 100) / 100
 
-/** The polygons at progress t (0 = tools, 1 = X), as path data. */
-export function morphPathAt(t: number): string {
-  return morphPairs()
-    .map(({ from, to }) => {
-      const pts = from.map(([x, y], i) => `${r2(x + (to[i][0] - x) * t)} ${r2(y + (to[i][1] - y) * t)}`)
-      return `M${pts.join('L')}Z`
-    })
-    .join('')
-}
-
-/** The clip-path at progress t: the exact Heroicons at either end, the interpolated polygons between. */
+/** The clip-path at progress t (0 = tools, 1 = X): the exact Heroicons at either end, the interpolated polygons between. */
 export function morphClipAt(t: number): string {
   if (t <= 0) return TOOLS_CLIP
   if (t >= 1) return X_CLIP
-  return `path("${morphPathAt(t)}")`
+  const rings = morphPairs().map(({ from, to }) => {
+    const pts = from.map(([x, y], i) => `${r2(x + (to[i][0] - x) * t)} ${r2(y + (to[i][1] - y) * t)}`)
+    return `M${pts.join('L')}Z`
+  })
+  return `path("${rings.join('')}")`
 }

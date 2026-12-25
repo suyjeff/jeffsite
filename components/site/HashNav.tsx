@@ -110,7 +110,6 @@ export default function HashNav() {
       aria-label="Site"
       data-home=""
       data-open={open ? '' : undefined}
-      data-pinned={pinned ? '' : undefined}
       onPointerEnter={onEnter}
       onPointerLeave={onLeave}
     >

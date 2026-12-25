@@ -106,8 +106,7 @@ describe('paths', () => {
   })
   it('places the fan on its arc, never below the button, orbs not touching', () => {
     const ORB = 34
-    const BUTTON = 44
-    const pts = fanPositions()
+    const pts = fanPositions(STOPS)
     expect(pts).toHaveLength(STOPS)
     for (const p of pts) {
       expect(Math.hypot(p.x, p.y)).toBeCloseTo(FAN_RADIUS, 0)

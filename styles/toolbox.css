@@ -5,8 +5,8 @@
  * Parts:   .tb (a zero-size point at the button's centre, inside SiteShell's .toolbox-anchor)
  *            .tb-pill > .tb-pill-surface + .tb-tools > li > .tb-item > .tb-icon > .tb-icon-paint
  *            .tb-meter > .tb-meter-glass + .tb-meter-svg     (components/toolbox/Meter.tsx)
- *            .tb-swatches > .tb-orb[data-palette]           (components/toolbox/Swatches.tsx)
- *            .tb-swatches.tb-typefaces > .tb-orb > .tb-orb-glyph   (components/toolbox/Typefaces.tsx)
+ *            .tb-swatches > .tb-orb[data-palette]           (components/toolbox/Orbs.tsx)
+ *            .tb-orb > .tb-orb-glyph                        (the typeface orbs' "Aa")
  *            .tb-button > .tb-button-face + .tb-icon
  * State:   .tb[data-open]      the pill is showing (hover, or pinned by a click)
  *          .tb[data-panel]     "meter" | "typeface" | "swatch": that tool is open instead of the pill

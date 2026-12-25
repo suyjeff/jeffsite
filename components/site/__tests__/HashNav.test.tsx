@@ -55,7 +55,6 @@ describe('HashNav on home', () => {
     fireEvent.click(base)
     fireEvent.pointerLeave(nav, mouse)
     expect(isOpen()).toBe(true)
-    expect(nav.hasAttribute('data-pinned')).toBe(true)
     expect(base.getAttribute('aria-expanded')).toBe('true')
     fireEvent.click(base)
     expect(isOpen()).toBe(false)
