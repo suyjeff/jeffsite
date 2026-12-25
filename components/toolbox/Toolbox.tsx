@@ -30,18 +30,12 @@ export default function Toolbox({ springIn }: { springIn: boolean }) {
   const [hover, setHover] = useState(false)
   const [pinned, setPinned] = useState(false)
   const [panel, setPanel] = useState<Panel>(null)
-  const open = hover || pinned || panel !== null
+  const open = hover || pinned
 
   const closeAll = useCallback(() => {
     setHover(false)
     setPinned(false)
     setPanel(null)
-  }, [])
-
-  /** Out of the meter or orbs and back to the pinned pill (the X, a press outside, Escape). */
-  const backToPill = useCallback(() => {
-    setPanel(null)
-    setPinned(true)
   }, [])
 
   // Open: a press anywhere else backs out (panel → pill) or lets it all go; Escape backs out one level
@@ -50,7 +44,7 @@ export default function Toolbox({ springIn }: { springIn: boolean }) {
     if (!open) return
     const onDown = (e: PointerEvent) => {
       if (rootRef.current?.contains(e.target as Node)) return
-      if (panel) backToPill()
+      if (panel) setPanel(null)
       else closeAll()
     }
     const onKey = (e: KeyboardEvent) => {
@@ -59,7 +53,7 @@ export default function Toolbox({ springIn }: { springIn: boolean }) {
       const hadFocus = !!root?.contains(document.activeElement)
       if (panel) {
         const from = panel
-        backToPill()
+        setPanel(null)
         if (hadFocus) requestAnimationFrame(() => root?.querySelector<HTMLElement>(`[data-tool="${from}"]`)?.focus())
       } else {
         closeAll()
@@ -72,7 +66,7 @@ export default function Toolbox({ springIn }: { springIn: boolean }) {
       document.removeEventListener('pointerdown', onDown)
       document.removeEventListener('keydown', onKey)
     }
-  }, [open, panel, closeAll, backToPill])
+  }, [open, panel, closeAll])
 
   const onEnter = (e: React.PointerEvent) => {
     if (e.pointerType === 'mouse') setHover(true)
@@ -81,10 +75,9 @@ export default function Toolbox({ springIn }: { springIn: boolean }) {
     if (e.pointerType === 'mouse') setHover(false)
   }
 
-  const holding = pinned || panel !== null
   const onButton = () => {
-    if (panel) backToPill()
-    else if (holding) closeAll()
+    if (panel) setPanel(null)
+    else if (pinned) closeAll()
     else setPinned(true)
   }
 
@@ -200,7 +193,7 @@ export default function Toolbox({ springIn }: { springIn: boolean }) {
         aria-expanded={open}
         aria-controls="toolbox-tools"
         data-sound="toggle"
-        data-sound-direction={holding ? 'back' : 'forward'}
+        data-sound-direction={pinned ? 'back' : 'forward'}
         onClick={onButton}
       >
         <span className="tb-button-face" aria-hidden="true" />
