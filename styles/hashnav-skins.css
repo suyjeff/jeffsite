@@ -45,7 +45,8 @@
   border-radius: var(--hashnav-radius);
 }
 
-.hashnav-item:focus-visible {
+/* .site, to outrank the site's own button ring (styles/site.css), which sits outside. */
+.site .hashnav-item:focus-visible {
   color: var(--hashnav-icon-active);
   outline: 2px solid var(--color-focus);
   outline-offset: -2px;
