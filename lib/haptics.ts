@@ -1,51 +1,39 @@
-import type { WebHaptics, defaultPatterns } from 'web-haptics'
 import type { Cue } from './sound'
 
 /**
- * A light haptic under each interaction sound, on top of web-haptics. Only lib/sound.ts plays these, right as a cue
- * sounds, so what's felt can't drift from what's heard, and turning sound off turns both off.
+ * A light haptic with each interaction sound, the way the fantasy tool does it. Follows the sound setting.
  *
- * Every cue is one strike, so each gets one pulse, weighted like its sound: short and crisp for clicks, longer and
- * softer for the ones that swell in. Android plays them through the Vibration API. iPhones have none, so web-haptics
- * ticks a hidden switch instead: the same tick for every cue, and only on iOS versions that let a script do it.
+ * Android: lib/sound.ts vibrates as each cue plays, with the patterns below.
+ *
+ * iPhone: there is no Vibration API, and iOS plays its one system tick only when a real finger lands on an
+ * <input type="checkbox" switch>, never when code clicks one. So each control that sounds carries a see-through
+ * switch (components/site/HapticSwitch.tsx). What no switch can be under stays silent there: the time machine's drag,
+ * and a tap on the page itself.
  */
-const PULSES: Partial<Record<Cue, keyof typeof defaultPatterns>> = {
-  tap: 'light',
-  select: 'light',
-  type: 'rigid',
-  toggle: 'rigid',
-  open: 'soft',
-  navigate: 'soft',
-  loading: 'soft',
-  error: 'medium',
-  attention: 'medium',
-  success: 'medium',
-  // No `count`: it only sounds under a mouse.
+
+/** Milliseconds on, off, on… No `count`: it only sounds under a mouse. */
+const PATTERNS: Partial<Record<Cue, number[]>> = {
+  type: [7],
+  select: [7],
+  toggle: [9],
+  tap: [11],
+  open: [11],
+  navigate: [11],
+  loading: [11],
+  attention: [11],
+  success: [8, 82, 14],
+  error: [12, 98, 12, 98, 12],
 }
+const SUBTLE = [7]
 
-let device: WebHaptics | null = null
-let loading: Promise<void> | null = null
+const touchScreen = () => !!window.matchMedia?.('(pointer: coarse)').matches
+const vibrates = () => typeof navigator.vibrate === 'function'
 
-export const haptics = {
-  /** Load web-haptics, on touch screens only. Safe to repeat. */
-  init(): Promise<void> {
-    if (!loading) {
-      if (!window.matchMedia?.('(pointer: coarse)').matches) return Promise.resolve()
-      loading = import('web-haptics')
-        .then((m) => {
-          device = new m.WebHaptics()
-        })
-        .catch(() => {
-          // No haptics is fine; let a later init try again.
-          loading = null
-        })
-    }
-    return loading
-  },
+/** Whether a haptic has to come from a switch under the finger: a touch screen with no Vibration API (an iPhone). */
+export const needsSwitch = () => touchScreen() && !vibrates()
 
-  /** `subtle`: the lightest pulse, for a cue played quietly. */
-  play(cue: Cue, { subtle = false } = {}) {
-    const pulse = PULSES[cue]
-    if (device && pulse) void device.trigger(subtle ? 'light' : pulse)
-  },
+/** `subtle`: the lightest pulse, for a cue played quietly. */
+export function vibrateFor(cue: Cue, { subtle = false } = {}) {
+  const pattern = PATTERNS[cue]
+  if (pattern && touchScreen() && vibrates()) navigator.vibrate(subtle ? SUBTLE : pattern)
 }

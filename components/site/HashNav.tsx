@@ -4,6 +4,7 @@ import { useRouter } from 'next/router'
 import { parentOf } from '../../lib/site'
 import { Icon, type IconName } from './icons'
 import BackMorph from './BackMorph'
+import HapticSwitch from './HapticSwitch'
 
 /**
  * The "#" in the left gutter, level with the page title.
@@ -78,6 +79,7 @@ export default function HashNav() {
           {/* The "#" morphs into the arrow; under reduced motion the two static drawings cross-fade instead. */}
           <BackMorph className="hashnav-icon" />
           {icons('hash', 'arrow-left-solid')}
+          <HapticSwitch />
         </Link>
       </nav>
     )
@@ -125,6 +127,7 @@ export default function HashNav() {
         onClick={onBaseClick}
       >
         {icons('hash', 'hash-solid')}
+        <HapticSwitch />
       </button>
       <ul id="hashnav-menu" className="hashnav-menu">
         {ITEMS.map((item, i) => (
@@ -137,6 +140,7 @@ export default function HashNav() {
               tabIndex={open ? undefined : -1}
             >
               {icons(item.icon, item.active)}
+              <HapticSwitch />
             </Link>
           </li>
         ))}

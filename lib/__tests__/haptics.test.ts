@@ -1,52 +1,46 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const trigger = vi.hoisted(() => vi.fn())
-vi.mock('web-haptics', () => ({
-  WebHaptics: class {
-    trigger = trigger
-  },
-}))
 vi.mock('cuelume', () => ({ play: vi.fn(), setVolume: vi.fn() }))
 
+import { prefs, resetPrefsForTests } from '../prefs'
+import { sound } from '../sound'
+
+const vibrate = vi.fn()
 const touch = (matches: boolean) => vi.stubGlobal('matchMedia', () => ({ matches }))
 
-/** Fresh modules, since both libraries load once. */
-async function load() {
-  vi.resetModules()
-  const [{ sound }, { haptics }, { prefs }] = await Promise.all([import('../sound'), import('../haptics'), import('../prefs')])
-  await Promise.all([sound.init(), haptics.init()])
-  return { sound, prefs }
-}
-
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.clear()
-  trigger.mockClear()
+  resetPrefsForTests()
+  vibrate.mockClear()
+  Object.defineProperty(navigator, 'vibrate', { configurable: true, value: vibrate })
   touch(true)
+  await sound.init()
+})
+afterEach(() => {
+  delete (navigator as { vibrate?: unknown }).vibrate
+  vi.unstubAllGlobals()
 })
 
-describe('haptics', () => {
-  it('pulses once with each cue, lighter when the cue is subtle', async () => {
-    const { sound } = await load()
+describe('haptics on Android', () => {
+  it('vibrates once with each cue, lighter when the cue is subtle', () => {
     sound.play('toggle')
-    expect(trigger.mock.calls).toEqual([['rigid']])
+    expect(vibrate.mock.calls).toEqual([[[9]]])
     sound.play('error', { emphasis: 'subtle' })
-    expect(trigger).toHaveBeenLastCalledWith('light')
+    expect(vibrate).toHaveBeenLastCalledWith([7])
   })
 
-  it('goes off with sound, except for the tap that turns it off', async () => {
-    const { sound, prefs } = await load()
+  it('goes off with sound, except for the tap that turns it off', () => {
     prefs.set({ soundEnabled: false })
     sound.play('tap')
-    expect(trigger).not.toHaveBeenCalled()
+    expect(vibrate).not.toHaveBeenCalled()
     sound.play('toggle', { force: true })
-    expect(trigger).toHaveBeenCalledTimes(1)
+    expect(vibrate).toHaveBeenCalledTimes(1)
   })
 
-  it('stays out of hover cues and off devices without a touch screen', async () => {
-    const { sound } = await load()
+  it('stays out of hover cues and off devices without a touch screen', () => {
     sound.play('count')
     touch(false)
-    ;(await load()).sound.play('tap')
-    expect(trigger).not.toHaveBeenCalled()
+    sound.play('tap')
+    expect(vibrate).not.toHaveBeenCalled()
   })
 })

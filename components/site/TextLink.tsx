@@ -1,6 +1,7 @@
 import type { AnchorHTMLAttributes, ReactNode } from 'react'
 import Link from 'next/link'
 import type { Cue } from '../../lib/sound'
+import HapticSwitch from './HapticSwitch'
 
 type Props = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
   href: string
@@ -25,10 +26,12 @@ export default function TextLink({ href, children, current, sound, soundHover, c
     'data-sound': sound,
     'data-sound-hover': soundHover,
   }
+  const haptic = sound === 'none' ? null : <HapticSwitch />
   if (href.startsWith('/')) {
     return (
       <Link href={href} {...props}>
         {children}
+        {haptic}
       </Link>
     )
   }
@@ -36,6 +39,7 @@ export default function TextLink({ href, children, current, sound, soundHover, c
   return (
     <a href={href} target={web ? '_blank' : undefined} rel={web ? 'noopener noreferrer' : undefined} {...props}>
       {children}
+      {haptic}
     </a>
   )
 }

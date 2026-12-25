@@ -1,4 +1,5 @@
 import Layout from '../components/site/Layout'
+import HapticSwitch from '../components/site/HapticSwitch'
 import { Intro, RowSection } from '../components/site/Row'
 import { unlockToolbox } from '../components/toolbox/ToolboxMount'
 import { usePrefs } from '../lib/prefs'
@@ -20,6 +21,7 @@ export default function Home() {
           ) : (
             <button type="button" className="link" onClick={unlockToolbox}>
               {UNLOCK_WORD}
+              <HapticSwitch />
             </button>
           )}
           {after}

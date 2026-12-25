@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { prefs, usePrefs } from '../../lib/prefs'
 import { sound, type Cue } from '../../lib/sound'
+import HapticSwitch from '../site/HapticSwitch'
 import { ToolboxIcon, type ToolboxIconName } from './icons'
 import Meter from './Meter'
 import { Swatches, Typefaces } from './Orbs'
@@ -99,6 +100,7 @@ export default function Toolbox({ springIn }: { springIn: boolean }) {
     <li style={{ ['--i' as string]: i }}>
       <button type="button" className="tb-item" aria-label={label} tabIndex={pillOpen ? undefined : -1} {...props}>
         <ToolboxIcon name={icon} />
+        <HapticSwitch always={label === 'Sound'} />
       </button>
     </li>
   )
@@ -161,6 +163,7 @@ export default function Toolbox({ springIn }: { springIn: boolean }) {
         <span className="tb-button-glyph tb-button-glyph-static tb-button-glyph-x" data-shown={panel ? '' : undefined}>
           <ToolboxIcon name="x" className="tb-button-icon" />
         </span>
+        <HapticSwitch />
       </button>
     </div>
   )

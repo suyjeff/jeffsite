@@ -1,5 +1,5 @@
 import type { PlayOptions, SoundName, ThemeName } from 'cuelume'
-import { haptics } from './haptics'
+import { vibrateFor } from './haptics'
 import { prefs, type Era } from './prefs'
 
 /**
@@ -20,7 +20,7 @@ import { prefs, type Era } from './prefs'
  * tagged element, link or control decides.
  *
  * Everything honours the visitor's sound preference, and the material follows the era. On a touch screen each cue
- * comes with a light haptic (lib/haptics.ts).
+ * comes with a light haptic (lib/haptics.ts); on an iPhone a control needs a HapticSwitch inside it for that.
  */
 
 export type Cue = SoundName
@@ -74,7 +74,7 @@ export const sound = {
     if (!force && !soundEnabled) return
     // The material is read at each play, so it can never be out of step with the era.
     lib.play(cue, { theme: ERA_THEME[era], ...options })
-    haptics.play(cue, { subtle: options.emphasis === 'subtle' })
+    vibrateFor(cue, { subtle: options.emphasis === 'subtle' })
   },
 }
 
@@ -117,7 +117,6 @@ export function cueForClick(target: Element): { cue: Cue; options: PlayOptions }
  */
 export function bindSound(root: Document = document): () => void {
   void sound.init()
-  void haptics.init()
 
   const onClick = (e: MouseEvent) => {
     if (!(e.target instanceof Element)) return
