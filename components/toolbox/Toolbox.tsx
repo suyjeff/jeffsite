@@ -3,8 +3,7 @@ import { prefs, usePrefs } from '../../lib/prefs'
 import { sound, type Cue } from '../../lib/sound'
 import { ToolboxIcon, type ToolboxIconName } from './icons'
 import Meter from './Meter'
-import Swatches from './Swatches'
-import Typefaces from './Typefaces'
+import { Swatches, Typefaces } from './Orbs'
 import ToolsMorph from './ToolsMorph'
 
 /**
