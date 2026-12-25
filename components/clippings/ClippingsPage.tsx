@@ -1,4 +1,3 @@
-import React from 'react'
 import Layout from '../site/Layout'
 import { Intro } from '../site/Row'
 import ClippingCanvas from './ClippingCanvas'

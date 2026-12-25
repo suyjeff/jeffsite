@@ -1,4 +1,3 @@
-import React from 'react'
 
 /**
  * Toolbox glyphs: Heroicons v2 (MIT, https://heroicons.com), 20/solid, the official paths verbatim:

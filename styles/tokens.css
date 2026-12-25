@@ -20,8 +20,6 @@
  *   --color-card-icon    the pentagon that stands in for a missing favicon
  *   --color-shade        the clippings focus view's shade over the (blurred) page: the palette's own darkest
  *
- * Tailwind mirrors the first five as text-primary, text-secondary, bg-page, bg-fill, bg-nav-fill.
- *
  * Sources: mauve is sampled from the Figma and ss1 (its accent is ss1's play button); rose-pine-moon is the
  * official Rosé Pine Moon palette (@rose-pine/palette); xbox-neon is the Xbox 360 era (360 dashboard neon lime,
  * Xbox green) with phosphor-terminal green text; pinkpantheress is her soft Y2K baby pink and baby blue.

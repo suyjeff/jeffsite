@@ -4,7 +4,7 @@
 
 /*
  * Reserve the scrollbar gutter so its presence never changes the content
- * width. The reveal animation starts elements at translateY(6px), which counts
+ * width. The reveal animation (styles/site.css) starts elements at translateY(6px), which counts
  * as scrollable overflow, so a page sitting near the viewport height grows a
  * scrollbar for the length of the animation and loses it again. Without a
  * stable gutter that makes the centred column jump sideways and back on load —
@@ -34,19 +34,4 @@ button,
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-}
-
-@layer utilities {
-  .animate-reveal {
-    will-change: opacity, filter, transform;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-reveal {
-    animation: none !important;
-    opacity: 1 !important;
-    filter: none !important;
-    transform: none !important;
-  }
 }

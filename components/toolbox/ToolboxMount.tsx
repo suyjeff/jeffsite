@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
 import { createSequenceDetector, isPageTyping } from '../../lib/keySequence'
 import { prefs, usePrefs } from '../../lib/prefs'

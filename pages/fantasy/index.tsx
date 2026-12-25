@@ -1,4 +1,3 @@
-import React from 'react'
 import Forward from '../../components/site/Forward'
 
 // The fantasy app moved to its own site. Links already shared to sujeff.com/fantasy (league, season and reveal in the

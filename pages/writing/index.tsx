@@ -1,4 +1,3 @@
-import React from 'react'
 import Forward from '../../components/site/Forward'
 import { thoughts } from '../../lib/site'
 

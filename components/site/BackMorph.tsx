@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 
 /**
  * The hash nav's "#" off the home page, which turns into a back arrow while hovered or focused: the four strokes
