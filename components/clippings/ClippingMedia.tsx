@@ -3,7 +3,7 @@ import { srcSet, type PictureClipping } from '../../lib/clippings'
 import { prefersReducedMotion } from '../../lib/motion'
 
 /**
- * A clipping's picture at `width` CSS px: the still, the animated WebP, or the MP4 (muted, looping, playing only
+ * A clipping's picture: the still, the animated WebP, or the MP4 (muted, looping, playing only
  * while on screen, and not at all with reduced motion, where its first frame stands in). Decorative: the
  * button around it carries the alt text.
  */

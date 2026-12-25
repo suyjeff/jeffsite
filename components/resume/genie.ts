@@ -12,8 +12,8 @@ export const PERSPECTIVE = 1800
 
 const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n)
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
-const smooth = (e0: number, e1: number, x: number) => {
-  const t = clamp01((x - e0) / (e1 - e0))
+const smooth = (x: number) => {
+  const t = clamp01(x)
   return t * t * (3 - 2 * t)
 }
 const easeOutCubic = (t: number) => 1 - (1 - t) ** 3
@@ -64,7 +64,7 @@ export function genieRows(t: number, page: Rect, target: Rect, tilt: Tilt): [Pt,
     const slid = top + v * page.h + slide * reach
     const y = lerp(slid, neck - softplus(neck - slid, k), bend)
     // The funnel: full width at the page's top edge, the link's width at the neck, an S-curve between.
-    const f = smooth(0, 1, (y - top) / (neck - top || 1))
+    const f = smooth((y - top) / (neck - top || 1))
     const l = lerp(page.x, lerp(page.x, neckL, f), bend)
     const r = lerp(page.x + page.w, lerp(page.x + page.w, neckL + neckW, f), bend)
     const yScreen = flip(y)

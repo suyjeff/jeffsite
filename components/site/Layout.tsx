@@ -29,7 +29,6 @@ const Layout = ({ title, tabTitle, aside, footer = true, below, children }: Prop
     <div className="site">
       <Head>
         <title>{tabTitle ?? title}</title>
-        <meta charSet="utf-8" />
         <meta name="viewport" content="initial-scale=1.0, width=device-width" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
       </Head>

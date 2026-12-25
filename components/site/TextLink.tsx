@@ -1,8 +1,8 @@
-import React, { ReactNode } from 'react'
+import type { AnchorHTMLAttributes, ReactNode } from 'react'
 import Link from 'next/link'
 import type { Cue } from '../../lib/sound'
 
-type Props = Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
+type Props = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
   href: string
   children: ReactNode
   /** The current page: drawn in the secondary colour with no hover fill. */
@@ -17,31 +17,25 @@ type Props = Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
  * The site's link. Base: plain text. Hover: a straight-edged fill hugging the text. Active (`current`): secondary
  * colour. Routes inside the site go through next/link; http links open in a new tab.
  */
-const TextLink = React.forwardRef<HTMLAnchorElement, Props>(
-  ({ href, children, current, sound, soundHover, className, ...rest }, ref) => {
-    const props = {
-      ...rest,
-      ref,
-      className: className ? `link ${className}` : 'link',
-      'aria-current': current ? ('page' as const) : undefined,
-      'data-sound': sound,
-      'data-sound-hover': soundHover,
-    }
-    if (href.startsWith('/')) {
-      return (
-        <Link href={href} {...props}>
-          {children}
-        </Link>
-      )
-    }
-    const web = /^https?:/.test(href)
+export default function TextLink({ href, children, current, sound, soundHover, className, ...rest }: Props) {
+  const props = {
+    ...rest,
+    className: className ? `link ${className}` : 'link',
+    'aria-current': current ? ('page' as const) : undefined,
+    'data-sound': sound,
+    'data-sound-hover': soundHover,
+  }
+  if (href.startsWith('/')) {
     return (
-      <a href={href} target={web ? '_blank' : undefined} rel={web ? 'noopener noreferrer' : undefined} {...props}>
+      <Link href={href} {...props}>
         {children}
-      </a>
+      </Link>
     )
-  },
-)
-TextLink.displayName = 'TextLink'
-
-export default TextLink
+  }
+  const web = /^https?:/.test(href)
+  return (
+    <a href={href} target={web ? '_blank' : undefined} rel={web ? 'noopener noreferrer' : undefined} {...props}>
+      {children}
+    </a>
+  )
+}
