@@ -7,9 +7,8 @@ import "../styles/hashnav-skins.css";
 import "../styles/toolbox.css";
 import "../styles/toolbox-skins.css";
 import "../styles/clippings.css";
-import "@fontsource/ibm-plex-sans/400.css";
-import "@fontsource/ibm-plex-sans/500.css";
-import "@fontsource/ibm-plex-sans/600.css";
+// Only the résumé viewer's invisible text layer uses it (styles/resume.css).
+import "@fontsource/ibm-plex-sans/latin-400.css";
 import "../styles/resume.css";
 import type { AppProps } from "next/app";
 import SiteShell from "../components/site/SiteShell";
