@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { PALETTES, prefs, TYPEFACES, usePrefs, type Palette, type Typeface } from '../../lib/prefs'
+import HapticSwitch from '../site/HapticSwitch'
 import { fanPositions } from './geometry'
 
 /** Accessible names only; the orbs themselves carry no label. */
@@ -53,6 +54,7 @@ function Orbs({ open, label, orbs }: { open: boolean; label: string; orbs: Orb[]
               Aa
             </span>
           )}
+          <HapticSwitch />
         </button>
       ))}
     </div>

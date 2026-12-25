@@ -1,4 +1,5 @@
 import type { PlayOptions, SoundName, ThemeName } from 'cuelume'
+import { vibrateFor } from './haptics'
 import { prefs, type Era } from './prefs'
 
 /**
@@ -18,7 +19,8 @@ import { prefs, type Era } from './prefs'
  * plays `select`, a click on the page itself plays `tap`, and untagged controls stay quiet. The innermost
  * tagged element, link or control decides.
  *
- * Everything honours the visitor's sound preference, and the material follows the era.
+ * Everything honours the visitor's sound preference, and the material follows the era. On a touch screen each cue
+ * comes with a light haptic (lib/haptics.ts); on an iPhone a control needs a HapticSwitch inside it for that.
  */
 
 export type Cue = SoundName
@@ -72,6 +74,7 @@ export const sound = {
     if (!force && !soundEnabled) return
     // The material is read at each play, so it can never be out of step with the era.
     lib.play(cue, { theme: ERA_THEME[era], ...options })
+    vibrateFor(cue, { subtle: options.emphasis === 'subtle' })
   },
 }
 

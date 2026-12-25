@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Clipping } from '../../lib/clippings'
 import { cardSize, columnsFor, tileSize } from '../../lib/clippings/layout'
+import HapticSwitch from '../site/HapticSwitch'
 import ClippingCard from './ClippingCard'
 import ClippingMedia from './ClippingMedia'
 import ClippingFocus from './ClippingFocus'
@@ -90,7 +91,9 @@ export default function ClippingCanvas({ clippings }: { clippings: Clipping[] })
                 {...tile}
                 style={{ '--w': `${w}px` } as React.CSSProperties}
               >
-                <button className="clip-open" {...opener} />
+                <button className="clip-open" {...opener}>
+                  <HapticSwitch />
+                </button>
                 <ClippingCard clipping={c} />
               </div>
             )
@@ -111,6 +114,7 @@ export default function ClippingCanvas({ clippings }: { clippings: Clipping[] })
               }
             >
               <ClippingMedia clipping={c} sizes={`${NARROW} calc(100vw - 40px), ${w}px`} />
+              <HapticSwitch />
             </button>
           )
         })}

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { genieRows, PERSPECTIVE, quadMatrix, Rect, STRIPS, Tilt } from './genie'
 import { prefersReducedMotion as reducedMotion } from '../../lib/motion'
 import { resumeArt, resumeLines, resumePdf, resumeSize } from './resumeText'
+import HapticSwitch from '../site/HapticSwitch'
 
 // How long the page takes to come out of the link, and to go back in. Closing is the quicker of the two.
 const OPEN_MS = 440
@@ -485,6 +486,7 @@ export default function ResumeLink({ className, children }: { className?: string
         style={{ display: 'inline-block' }}
       >
         {children}
+        <HapticSwitch />
       </a>
       {overlay && createPortal(overlay, document.body)}
     </>

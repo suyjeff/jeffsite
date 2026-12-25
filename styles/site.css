@@ -256,6 +256,23 @@ html {
   outline: none;
 }
 
+/* ---- The see-through switch over a control that an iPhone's haptics need (components/site/HapticSwitch.tsx). A control
+ * left unpositioned is positioned for it, at no specificity, so a control's own position wins. */
+
+:where(:has(> .haptic-switch)) {
+  position: relative;
+}
+
+.haptic-switch {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
 /* ---- Footer: pinned to the bottom of a short page, its line box ending 50px above the edge (as measured in the Figma frame). */
 
 .site-footer {
