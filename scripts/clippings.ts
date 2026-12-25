@@ -230,7 +230,7 @@ async function main() {
     for (const c of built) {
       for (const f of allFiles(c)) after += size(f)
     }
-    const manifest: ClippingManifest = { set, items: built }
+    const manifest: ClippingManifest = { items: built }
     fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 2) + '\n')
   }
 

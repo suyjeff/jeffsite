@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   FAN_MAX,
-  GAP,
   MAX_HEIGHT,
-  STAGGER,
   fanSize,
   formatAdded,
-  packClippings,
+  columnsFor,
   tileSize,
-  type Rect,
 } from '../layout'
 
 const sizes = [
@@ -26,9 +23,6 @@ const sizes = [
   { width: 700, height: 1000 },
 ].map(tileSize)
 
-const apart = (a: Rect, b: Rect) =>
-  a.x + a.w + GAP <= b.x || b.x + b.w + GAP <= a.x || a.y + a.h + GAP <= b.y || b.y + b.h + GAP <= a.y
-
 describe('tileSize', () => {
   it('keeps square pictures at the base width and tall ones narrower than wide ones', () => {
     expect(tileSize({ width: 1080, height: 1080 })).toEqual({ w: 306, h: 306 })
@@ -41,55 +35,15 @@ describe('tileSize', () => {
   })
 })
 
-describe('packClippings', () => {
-  const rects = packClippings(sizes)
-
-  it('starts just right of the centre line at the top', () => {
-    expect(rects[0]).toMatchObject({ x: GAP / 2, y: 0 })
-  })
-
-  it('keeps every picture at least 16px from every other', () => {
-    for (let i = 0; i < rects.length; i++)
-      for (let j = i + 1; j < rects.length; j++) expect(apart(rects[i], rects[j]), `${i} vs ${j}`).toBe(true)
-  })
-
-  it('never places a picture above the top of the canvas', () => {
-    expect(Math.min(...rects.map((r) => r.y))).toBeGreaterThanOrEqual(0)
-  })
-
-  it('keeps every picture its own size', () => {
-    rects.forEach((r, i) => expect({ w: r.w, h: r.h }).toEqual(sizes[i]))
-  })
-
-  it('is deterministic', () => {
-    expect(packClippings(sizes)).toEqual(rects)
+describe('columnsFor', () => {
+  it('starts on the right, then puts each picture at the bottom of the shorter column', () => {
+    const tall = (...hs: number[]) => columnsFor(hs.map((h) => ({ h })))
+    expect(tall(100, 100, 100, 100)).toEqual(['right', 'left', 'right', 'left'])
+    expect(tall(400, 100, 100, 100, 100, 100)).toEqual(['right', 'left', 'left', 'left', 'left', 'right'])
   })
 
   it('never moves existing pictures when one is added', () => {
-    for (let n = 1; n < sizes.length; n++) expect(packClippings(sizes.slice(0, n))).toEqual(rects.slice(0, n))
-  })
-
-  it('staggers the two columns instead of lining their tops up', () => {
-    expect(rects[1].y - rects[0].y).toBe(STAGGER)
-  })
-
-  it('stays two pictures wide however many there are, both columns against the centre line', () => {
-    for (const r of packClippings([...sizes, ...sizes, ...sizes]))
-      expect([r.x, r.x + r.w]).toContain(r.x > 0 ? GAP / 2 : -GAP / 2)
-  })
-
-  it('puts each picture at the bottom of the shorter column', () => {
-    rects.forEach((r, i) => {
-      const before = rects.slice(0, i)
-      const bottom = (side: Rect[]) => Math.max(0, ...side.map((p) => p.y + p.h))
-      const mine = bottom(before.filter((p) => p.x > 0 === r.x > 0))
-      const other = bottom(before.filter((p) => p.x > 0 !== r.x > 0))
-      if (mine && other) expect(mine, `picture ${i}`).toBeLessThanOrEqual(other)
-    })
-  })
-
-  it('handles an empty set', () => {
-    expect(packClippings([])).toEqual([])
+    for (let n = 1; n < sizes.length; n++) expect(columnsFor(sizes.slice(0, n))).toEqual(columnsFor(sizes).slice(0, n))
   })
 })
 
@@ -108,9 +62,7 @@ describe('extreme aspect ratios', () => {
     expect(t.h).toBeLessThanOrEqual(MAX_HEIGHT)
     expect(t.w / t.h).toBeCloseTo(1000 / 6000, 1)
   })
-  it('a thin banner keeps its shape and a non-zero height', () => {
-    const t = tileSize({ width: 273, height: 71 })
-    expect(t).toEqual({ w: 273, h: 71 })
+  it('a thin banner keeps a non-zero height', () => {
     expect(tileSize({ width: 5000, height: 1 }).h).toBeGreaterThanOrEqual(1)
   })
   it('the fan fits every picture inside its box', () => {

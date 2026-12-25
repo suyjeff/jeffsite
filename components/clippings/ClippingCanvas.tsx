@@ -1,15 +1,12 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Clipping } from '../../lib/clippings'
-import { cardSize, packClippings, tileSize } from '../../lib/clippings/layout'
+import { cardSize, columnsFor, tileSize } from '../../lib/clippings/layout'
 import ClippingCard from './ClippingCard'
 import ClippingMedia from './ClippingMedia'
 import ClippingFocus from './ClippingFocus'
 
-/** Phone-narrow screens (styles/site.css) get a single column of pictures in the page's own scroll. */
+/** Phone-narrow screens (styles/clippings.css) get a single column of pictures in the page's own scroll. */
 const NARROW = '(max-width: 639.98px)'
-
-/** The pages are also rendered at build time, where React warns about layout effects. */
-const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 /** Pull each tile up to the one above it in its column. */
 function closeGaps(tiles: HTMLElement[]) {
@@ -31,13 +28,13 @@ function closeGaps(tiles: HTMLElement[]) {
  * phone-narrow screen they're a single column (styles/clippings.css).
  */
 export default function ClippingCanvas({ clippings }: { clippings: Clipping[] }) {
-  const rects = useMemo(() => packClippings(clippings.map((c) => (c.kind === 'picture' ? tileSize(c) : cardSize(c)))), [clippings])
-  const firstLeft = rects.findIndex((r) => r.x < 0)
+  const sizes = useMemo(() => clippings.map((c) => (c.kind === 'picture' ? tileSize(c) : cardSize(c))), [clippings])
+  const sides = columnsFor(sizes)
   const tileRefs = useRef<(HTMLElement | null)[]>([])
   const [focused, setFocused] = useState<{ index: number; closing: boolean } | null>(null)
 
   // Only cards can leave a gap (see styles/clippings.css): pictures are exactly as tall as the packing took them to be.
-  useIsomorphicLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (clippings.every((c) => c.kind === 'picture')) return
     const tiles = tileRefs.current.slice(0, clippings.length).filter((el): el is HTMLElement => el !== null)
     const observer = new ResizeObserver(() => closeGaps(tiles))
@@ -68,11 +65,14 @@ export default function ClippingCanvas({ clippings }: { clippings: Clipping[] })
     <div className="clip-canvas" data-sound="none">
       <div className="clip-plane">
         {clippings.map((c, i) => {
-          const r = rects[i]
+          const { w, h } = sizes[i]
           const tile = {
+            ref: (el: HTMLElement | null) => {
+              tileRefs.current[i] = el
+            },
             className: 'clip-tile',
-            'data-side': r.x < 0 ? 'left' : 'right',
-            'data-stagger': i === firstLeft ? '' : undefined,
+            'data-side': sides[i],
+            'data-stagger': i === sides.indexOf('left') ? '' : undefined,
             'data-lifted': focused?.index === i ? '' : undefined,
           }
           const opener = {
@@ -87,11 +87,8 @@ export default function ClippingCanvas({ clippings }: { clippings: Clipping[] })
               // The button lies over the card and under its link: a link can't be inside a button.
               <div
                 key={c.id}
-                ref={(el) => {
-                  tileRefs.current[i] = el
-                }}
                 {...tile}
-                style={{ '--w': `${r.w}px` } as React.CSSProperties}
+                style={{ '--w': `${w}px` } as React.CSSProperties}
               >
                 <button className="clip-open" {...opener} />
                 <ClippingCard clipping={c} />
@@ -101,22 +98,19 @@ export default function ClippingCanvas({ clippings }: { clippings: Clipping[] })
           return (
             <button
               key={c.id}
-              ref={(el) => {
-                tileRefs.current[i] = el
-              }}
               {...tile}
               {...opener}
               style={
                 {
-                  '--w': `${r.w}px`,
-                  '--h': `${r.h}px`,
+                  '--w': `${w}px`,
+                  '--h': `${h}px`,
                   '--aspect': `${c.width} / ${c.height}`,
                   backgroundColor: c.color,
                   backgroundImage: `url(${c.lqip})`,
                 } as React.CSSProperties
               }
             >
-              <ClippingMedia clipping={c} width={r.w} sizes={`${NARROW} calc(100vw - 40px), ${r.w}px`} />
+              <ClippingMedia clipping={c} sizes={`${NARROW} calc(100vw - 40px), ${w}px`} />
             </button>
           )
         })}
