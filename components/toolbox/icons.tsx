@@ -3,8 +3,8 @@
  * Toolbox glyphs: Heroicons v2 (MIT, https://heroicons.com), 20/solid, the official paths verbatim:
  * wrench-screwdriver (the button), x-mark (the button while a tool's panel is open), clock, speaker-wave,
  * speaker-x-mark, command-line, swatch. Heroicons has no type icon, so `typeface` (the typeface changer's boxed "Tt") is
- * drawn to match them: a filled 20px tile like command-line's, with the letters knocked out in round-capped
- * strokes through an SVG mask.
+ * drawn to match them: a filled 20px tile like command-line's, with the letters knocked out in the path itself.
+ * Not through an SVG mask: that came out blurry in Safari on a phone.
  * Inlined as SVG markup because they're painted through a mask (so skins can fill them with gradients).
  */
 export const TOOLBOX_ICONS = {
@@ -15,7 +15,7 @@ export const TOOLBOX_ICONS = {
   "speaker-x": "<path d=\"M10.047 3.062a.75.75 0 0 1 .453.688v12.5a.75.75 0 0 1-1.264.546L5.203 13H2.667a.75.75 0 0 1-.7-.48A6.985 6.985 0 0 1 1.5 10c0-.887.165-1.737.468-2.52a.75.75 0 0 1 .7-.48h2.535l4.033-3.796a.75.75 0 0 1 .811-.142ZM13.78 7.22a.75.75 0 1 0-1.06 1.06L14.44 10l-1.72 1.72a.75.75 0 0 0 1.06 1.06l1.72-1.72 1.72 1.72a.75.75 0 1 0 1.06-1.06L16.56 10l1.72-1.72a.75.75 0 0 0-1.06-1.06L15.5 8.94l-1.72-1.72Z\"/>",
   "terminal": "<path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M3.25 3A2.25 2.25 0 0 0 1 5.25v9.5A2.25 2.25 0 0 0 3.25 17h13.5A2.25 2.25 0 0 0 19 14.75v-9.5A2.25 2.25 0 0 0 16.75 3H3.25Zm.943 8.752a.75.75 0 0 1 .055-1.06L6.128 9l-1.88-1.693a.75.75 0 1 1 1.004-1.114l2.5 2.25a.75.75 0 0 1 0 1.114l-2.5 2.25a.75.75 0 0 1-1.06-.055ZM9.75 10.25a.75.75 0 0 0 0 1.5h2.5a.75.75 0 0 0 0-1.5h-2.5Z\"/>",
   "swatches": "<path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M3.5 2A1.5 1.5 0 0 0 2 3.5V15a3 3 0 1 0 6 0V3.5A1.5 1.5 0 0 0 6.5 2h-3Zm11.753 6.99L9.5 14.743V6.257l1.51-1.51a1.5 1.5 0 0 1 2.122 0l2.121 2.121a1.5 1.5 0 0 1 0 2.122ZM8.364 18H16.5a1.5 1.5 0 0 0 1.5-1.5v-3a1.5 1.5 0 0 0-1.5-1.5h-2.136l-6 6ZM5 16a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z\"/>",
-  "typeface": "<defs><mask id=\"k\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"20\" height=\"20\"><rect width=\"20\" height=\"20\" fill=\"#fff\"/><g transform=\"translate(10 10) scale(.66) translate(-10 -10)\"><path d=\"M2.5 4.25h8.5M6.75 4.25V16 M14.25 7.5v6.25c0 1.24 1.01 2.25 2.25 2.25h.5M12.25 10.25h4.75\" fill=\"none\" stroke=\"#000\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g></mask></defs><rect x=\"1\" y=\"2.5\" width=\"18\" height=\"15\" rx=\"2.25\" mask=\"url(#k)\"/>",
+  "typeface": "<path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M3.25 2.5h13.5A2.25 2.25 0 0 1 19 4.75v10.5a2.25 2.25 0 0 1-2.25 2.25H3.25A2.25 2.25 0 0 1 1 15.25V4.75A2.25 2.25 0 0 1 3.25 2.5ZM5.05 5.413a.792.792 0 0 0 0 1.584h2.013v6.963a.792.792 0 0 0 1.584 0V6.997h2.013a.792.792 0 0 0 0-1.584H5.05ZM12.013 8.35v1.023h-.528a.792.792 0 0 0 0 1.584h.528v1.518a2.277 2.277 0 0 0 2.277 2.277h.33a.792.792 0 0 0 0-1.584h-.33a.693.693 0 0 1-.693-.693v-1.518h1.023a.792.792 0 0 0 0-1.584h-1.023V8.35a.792.792 0 0 0-1.584 0Z\"/>",
 } as const
 
 export type ToolboxIconName = keyof typeof TOOLBOX_ICONS
