@@ -12,11 +12,11 @@ My personal site, sujeff.com: Next.js (pages router) as a static export, Tailwin
 - `/fantasy` only forwards links people already shared to ff.sujeff.com, keeping the query and hash. Keep it working. The app itself lives in the separate `fantasy` repo.
 - `public/resume/page.svg` and `components/resume/resumeText.ts` are generated from the résumé PDF by `npm run resume`, which needs poppler. Regenerate them rather than editing them by hand, because the viewer's invisible text layer has to line up with the art. When the PDF's file name changes, update it in `package.json`.
 - Clippings are the files in `clippings/<set>/`: I add one by dropping a picture there, or a `.md` file for a text snippet or a link, and `scripts/clippings.ts` does the rest before every build. `clippings/README.md` has the formats and the naming, caption and date rules. `content/clippings/generated/` and `public/media/clippings/` are its output, not committed. The originals are public, because the repo is.
-- The footer's "Last updated" month in `components/Layout.tsx` is set by hand. Bump it when the content changes.
+- The footer's "Last updated" month (`LAST_UPDATED` in `lib/site.ts`) is set by hand. Bump it when the content changes.
 
 ## UI work
 
-Changes to how the site looks or moves go through the design skills: start with `interfaces:better-interface`, and use `interfaces:interface-review` on a diff. They come from the `interfaces` plugin on my claude.ai account, not this repo (on my Mac the same skills have no prefix), so if they aren't available, say so instead of adding copies here. The site follows the system's light or dark theme, so every colour needs its `dark:` pair. Motion has to respect reduced motion; `styles/globals.css` shows the pattern.
+Changes to how the site looks or moves go through the design skills: start with `interfaces:better-interface`, and use `interfaces:interface-review` on a diff. They come from the `interfaces` plugin on my claude.ai account, not this repo (on my Mac the same skills have no prefix), so if they aren't available, say so instead of adding copies here. Colours come from the four palettes in `styles/tokens.css`, never the system's light or dark theme, so a new colour token needs a value in every palette. The hash nav and toolbox also change with the era (`styles/*-skins.css`). Motion has to respect reduced motion; `styles/site.css` shows the pattern.
 
 ## Commits
 
