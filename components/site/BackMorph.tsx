@@ -30,7 +30,7 @@ const seg = ([x1, y1]: Pt, [x2, y2]: Pt): Seg => ({
 // ArrowLeftIcon (24/outline): "M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
 // Paired so each stroke travels the least: bars → shaft, right slant → lower head, left slant → upper head.
 // Endpoints are ordered so no stroke flips end for end on the way.
-export const MORPH: readonly (readonly [Seg, Seg])[] = [
+const MORPH: readonly (readonly [Seg, Seg])[] = [
   [seg([5.25, 8.25], [20.25, 8.25]), seg([3, 12], [21, 12])],
   [seg([3.75, 15.75], [18.75, 15.75]), seg([3, 12], [21, 12])],
   [seg([16.95, 2.25], [13.05, 21.75]), seg([3, 12], [10.5, 19.5])],
@@ -46,11 +46,6 @@ export function strokesAt(t: number): { x: number; y: number; angle: number; len
     const cy = a.cy + (b.cy - a.cy) * t
     return { x: cx - (Math.cos(angle) * length) / 2, y: cy - (Math.sin(angle) * length) / 2, angle, length }
   })
-}
-
-/** The four strokes' endpoints at progress t. */
-export function morphAt(t: number): [number, number, number, number][] {
-  return strokesAt(t).map(({ x, y, angle, length }) => [x, y, x + Math.cos(angle) * length, y + Math.sin(angle) * length])
 }
 
 /** Every stroke is drawn as a line this long from the origin, placed by a transform and cut to length by a dash. */

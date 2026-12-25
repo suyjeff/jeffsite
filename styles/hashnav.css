@@ -7,7 +7,6 @@
  * State, on .hashnav:
  *             data-home          on the home page (the only place it expands)
  *             data-open          expanded (long hover, or pinned)
- *             data-pinned        expanded by a click; stays until clicked again or clicked outside
  */
 
 .hashnav {
