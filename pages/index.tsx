@@ -1,4 +1,3 @@
-import React from 'react'
 import Layout from '../components/site/Layout'
 import { Intro, RowSection } from '../components/site/Row'
 import { home } from '../lib/site'

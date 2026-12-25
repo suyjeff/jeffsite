@@ -1,4 +1,4 @@
-import React, { ReactNode, useEffect, useState } from 'react'
+import { ReactNode, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { bindSound } from '../../lib/sound'
 import { bindEmptyPress } from '../../lib/emptyPress'

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { prefs, usePrefs, type Palette, type Typeface, TYPEFACES } from '../../lib/prefs'
 import { fanPositions } from './geometry'
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { Row } from '../site/Row'
 import ClippingFan from './ClippingFan'
 import type { ClippingSet } from '../../lib/site'
