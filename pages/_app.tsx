@@ -14,11 +14,7 @@ import "../styles/resume.css";
 import type { AppProps } from "next/app";
 import SiteShell from "../components/site/SiteShell";
 
-// Pages with their own chrome: no site shell (sound, toolbox, gutter) around them.
-const BARE = ["/case-studies"];
-
-function MyApp({ Component, pageProps, router }: AppProps) {
-  if (BARE.some((p) => router.pathname.startsWith(p))) return <Component {...pageProps} />;
+function MyApp({ Component, pageProps }: AppProps) {
   return (
     <SiteShell>
       <Component {...pageProps} />
