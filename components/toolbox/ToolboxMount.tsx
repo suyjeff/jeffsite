@@ -6,7 +6,7 @@ import { sound } from '../../lib/sound'
 import LensDefs from './LensDefs'
 import Toolbox from './Toolbox'
 
-/** Typed on the home page, unlocks the toolbox. No hint anywhere. */
+/** Typed on the home page, unlocks the toolbox. */
 export const SECRET = 'y2k'
 
 // Only a fresh unlock springs; a returning visitor's button is simply there.
@@ -23,8 +23,9 @@ export function unlockToolbox() {
 
 /**
  * Renders inside SiteShell's `.toolbox-anchor` (a fixed, zero-size point at the button's centre, kept mounted
- * across navigation). Until the visitor types the secret on the home page, or taps "designer" in its intro
- * (pages/index.tsx, for phones), nothing shows; then the button springs up, sounds, and the era becomes y2k. The unlock is remembered (lib/prefs.ts).
+ * across navigation). Until the visitor types the secret on the home page, or presses "designer" in its
+ * intro (pages/index.tsx), nothing shows; then the button springs up, sounds, and the era becomes y2k. The
+ * unlock is remembered (lib/prefs.ts).
  */
 export default function ToolboxMount() {
   const { pathname } = useRouter()

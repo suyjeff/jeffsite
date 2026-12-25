@@ -28,23 +28,23 @@ describe('unlocking the toolbox', () => {
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).toolboxUnlocked).toBe(true)
   })
 
-  it('appears when "designer" is tapped in the home page intro', () => {
+  it('appears when "designer" is pressed in the home page intro', () => {
     render(
       <>
         <Home />
         <ToolboxMount />
       </>,
     )
-    fireEvent.click(screen.getByText('designer'))
+    fireEvent.click(screen.getByRole('button', { name: 'designer' }))
     expect(toolbox()).not.toBeNull()
     expect(prefs.get()).toMatchObject({ era: 'y2k', toolboxUnlocked: true })
   })
 
-  it('leaves the era alone when "designer" is tapped again', () => {
-    prefs.set({ toolboxUnlocked: true, era: 'aqua' })
+  it('leaves "designer" as plain text once unlocked', () => {
+    prefs.set({ toolboxUnlocked: true })
     render(<Home />)
-    fireEvent.click(screen.getByText('designer'))
-    expect(prefs.get().era).toBe('aqua')
+    expect(screen.queryByRole('button', { name: 'designer' })).toBeNull()
+    expect(screen.getByText(/product designer at Datadog/)).toBeTruthy()
   })
 
   it('ignores the secret on other pages', () => {
