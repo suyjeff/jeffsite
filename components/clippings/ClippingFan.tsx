@@ -57,14 +57,7 @@ export default function ClippingFan({ set, open }: { set: ClippingSet; open: boo
     }
     const settled = performance.now() - lastClose.current > 250
     if (!shown || settled) {
-      const draw = pick(items)
-      // Preload at the size shown, so they arrive together.
-      const dpr = window.devicePixelRatio || 1
-      draw.forEach((c) => {
-        const img = new Image()
-        img.src = stillFor(c, sizeOf(c).w, dpr).src
-      })
-      setShown(draw)
+      setShown(pick(items))
     }
     const host = document.getElementById('gutter-right')
     setFit(host ? Math.min(1, host.clientWidth / SPAN) : 1)

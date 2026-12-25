@@ -203,8 +203,8 @@
 }
 /* The thumb is a pill-round bar across the band, overhanging both edges. The round knob stays as the slider's
  * focus and hit target, unpainted. */
-.tb {
-  --tb-knob-ring: transparent;
+[data-era='normal'] .tb .tb-meter-knob:focus-visible {
+  stroke: none;
 }
 .tb-meter-knob {
   fill: transparent;
@@ -218,11 +218,6 @@
 }
 .tb-meter-knob-gloss {
   display: none;
-}
-[data-era='y2k'] .tb,
-[data-era='aqua'] .tb,
-[data-era='liquid-glass'] .tb {
-  --tb-knob-ring: var(--color-focus);
 }
 [data-era='y2k'] :is(.tb-meter-bar, .tb-meter-bar-ring),
 [data-era='aqua'] :is(.tb-meter-bar, .tb-meter-bar-ring),
