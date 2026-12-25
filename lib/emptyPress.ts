@@ -8,7 +8,7 @@
 const INTERACTIVE = 'a, button, input, textarea, select, label, summary, [contenteditable], [tabindex], img, svg, video, canvas'
 
 export function isEmptyTarget(el: Element): boolean {
-  return !el.closest(INTERACTIVE) && ![...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim())
+  return !el.closest(INTERACTIVE) && ![...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim())
 }
 
 /** One listener for the whole page. Returns its undo. */
