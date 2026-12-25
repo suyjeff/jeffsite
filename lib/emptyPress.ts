@@ -8,11 +8,7 @@
 const INTERACTIVE = 'a, button, input, textarea, select, label, summary, [contenteditable], [tabindex], img, svg, video, canvas'
 
 export function isEmptyTarget(el: Element): boolean {
-  if (el.closest(INTERACTIVE)) return false
-  for (const node of Array.from(el.childNodes)) {
-    if (node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) return false
-  }
-  return true
+  return !el.closest(INTERACTIVE) && ![...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim())
 }
 
 /** One listener for the whole page. Returns its undo. */
@@ -22,8 +18,7 @@ export function bindEmptyPress(root: Document = document): () => void {
     if (!isEmptyTarget(e.target)) return
     e.preventDefault()
     // Pressing empty space still lets go of whatever had focus or was selected, as it would have.
-    const active = document.activeElement
-    if (active instanceof HTMLElement && active !== document.body) active.blur()
+    ;(document.activeElement as HTMLElement | null)?.blur()
     window.getSelection()?.removeAllRanges()
   }
   root.addEventListener('mousedown', onDown)

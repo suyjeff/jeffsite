@@ -8,8 +8,7 @@ import { LENSES, lensMap, lensScale } from './lens'
  * `data-lens` set on <html> only in Chromium, and elsewhere the glass is the same without the bend.
  */
 
-export const isChromium = () =>
-  typeof navigator !== 'undefined' &&
+const isChromium = () =>
   !!(navigator as Navigator & { userAgentData?: { brands?: { brand: string }[] } }).userAgentData?.brands?.some(
     (b) => b.brand === 'Chromium',
   )
