@@ -8,9 +8,6 @@
  *   [data-era='y2k'] .hashnav-item       { … }
  *
  *   --hashnav-radius          corner radius of the container
- *   --hashnav-surface         container fill
- *   --hashnav-rest-opacity    container opacity when nothing is happening. 0 in every era: at rest the hash nav
- *                             is only its icon on the canvas (a skin may still style the icon, e.g. y2k's deboss)
  *   --hashnav-icon            resting icon colour
  *   --hashnav-icon-active     hovered / focused icon colour
  *
@@ -21,16 +18,15 @@
   /* 6px with Figma's 60% corner smoothing: where corner-shape is supported, the curve runs 1.6x the radius along
    * each edge as a squircle; elsewhere, a plain 6px. */
   --hashnav-radius: 6px;
-  --hashnav-surface: var(--color-nav-fill);
-  --hashnav-rest-opacity: 0;
   --hashnav-icon: var(--color-secondary);
   --hashnav-icon-active: var(--color-primary);
 }
 
 .hashnav-surface {
   border-radius: var(--hashnav-radius);
-  background: var(--hashnav-surface);
-  opacity: var(--hashnav-rest-opacity);
+  background: var(--color-nav-fill);
+  /* At rest the nav is only its icon. */
+  opacity: 0;
 }
 
 .hashnav[data-open] .hashnav-surface,
@@ -66,7 +62,6 @@
 
 [data-era='y2k'] .hashnav {
   --hashnav-radius: 17px;
-  --hashnav-icon: var(--color-secondary);
   --hashnav-icon-active: var(--color-accent);
 }
 
@@ -185,19 +180,16 @@
 [data-era='liquid-glass'] .hashnav {
   --hashnav-radius: 17px;
   --hashnav-icon: color-mix(in oklab, var(--color-primary) 72%, var(--color-secondary));
-  --hashnav-icon-active: var(--color-primary);
 }
 
 [data-era='liquid-glass'] .hashnav-surface {
   background: var(--lg-tint);
-  -webkit-backdrop-filter: var(--lg-optics);
   backdrop-filter: var(--lg-optics);
   box-shadow: var(--lg-rim), var(--lg-outer);
 }
 
 [data-era='liquid-glass'][data-lens] .hashnav-surface {
   --lg-lens: url(#lg-lens-orb);
-  -webkit-backdrop-filter: var(--lg-lens) var(--lg-optics);
   backdrop-filter: var(--lg-lens) var(--lg-optics);
 }
 [data-era='liquid-glass'][data-lens] .hashnav[data-open] .hashnav-surface {
@@ -208,7 +200,6 @@
 @supports (-apple-visual-effect: -apple-system-glass-material-clear) {
   [data-era='liquid-glass'] .hashnav-surface {
     -apple-visual-effect: -apple-system-glass-material-clear;
-    -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: none;
     box-shadow: none;

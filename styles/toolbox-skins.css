@@ -179,16 +179,12 @@
 }
 .tb-meter-groove {
   fill: none;
-  stroke: none;
 }
 .tb-meter-fill {
   stroke: var(--color-accent);
 }
 .tb-meter-fill-cap {
   fill: var(--color-accent);
-}
-.tb-meter-sheen {
-  stroke: none;
 }
 .tb-meter-rim {
   display: none;
@@ -306,7 +302,6 @@
 [data-era='y2k'] .tb-meter-body {
   fill: url(#tb-meter-body);
   stroke: var(--y2k-rim);
-  stroke-width: 1px;
   filter: drop-shadow(0 3px 6px rgb(var(--y2k-shade) / 0.12));
 }
 [data-era='y2k'] .tb-stop-body-in {
@@ -321,7 +316,6 @@
 [data-era='y2k'] .tb-meter-groove {
   stroke: rgb(var(--y2k-shade) / 0.07);
   stroke-linecap: round;
-  fill: none;
 }
 [data-era='y2k'] .tb-meter-fill {
   stroke: url(#tb-meter-fill);
@@ -364,7 +358,6 @@
 
 /* The accent as Aqua's gel: Jeff's .ff-aqua from the fantasy app. */
 [data-era='aqua'] .tb-button-face {
-  isolation: isolate;
   border: 1px solid var(--color-accent-deep);
   background: linear-gradient(
     180deg,
@@ -432,16 +425,6 @@
   background: linear-gradient(rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.06));
   pointer-events: none;
 }
-[data-era='aqua'] .tb-button-face::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: 999px;
-  background: radial-gradient(at 50% 100%, rgb(255 255 255 / 0.28), transparent 70%);
-  opacity: 0;
-  pointer-events: none;
-}
 
 [data-era='aqua'] .tb-button-icon {
   --tb-icon-fill: var(--color-on-accent);
@@ -490,7 +473,6 @@
 [data-era='aqua'] .tb-meter-body {
   fill: url(#tb-meter-body);
   stroke: var(--aq-rim);
-  stroke-width: 1px;
   filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.25));
 }
 [data-era='aqua'] .tb-stop-body-in {
@@ -503,7 +485,6 @@
   stop-color: var(--aq-deep);
 }
 [data-era='aqua'] .tb-meter-groove {
-  fill: none;
   stroke: rgb(0 0 0 / 0.1);
   stroke-linecap: round;
 }
@@ -549,7 +530,6 @@
 [data-era='liquid-glass'] :is(.tb-pill-surface, .tb-button-face, .tb-orb) {
   border-radius: 999px;
   background: var(--lg-tint);
-  -webkit-backdrop-filter: var(--lg-optics);
   backdrop-filter: var(--lg-optics);
   box-shadow: var(--lg-rim), var(--lg-outer);
 }
@@ -568,7 +548,6 @@
   --lg-lens: url(#lg-lens-meter);
 }
 [data-era='liquid-glass'][data-lens] :is(.tb-pill-surface, .tb-button-face, .tb-orb, .tb-meter-glass) {
-  -webkit-backdrop-filter: var(--lg-lens) var(--lg-optics);
   backdrop-filter: var(--lg-lens) var(--lg-optics);
 }
 
@@ -600,13 +579,11 @@
 }
 
 [data-era='liquid-glass'] .tb-meter-glass {
-  -webkit-backdrop-filter: var(--lg-optics);
   backdrop-filter: var(--lg-optics);
 }
 [data-era='liquid-glass'] .tb-meter-body {
   fill: var(--lg-tint);
   stroke: var(--lg-edge);
-  stroke-width: 1px;
 }
 /* The same light from above and below as --lg-rim, as slivers of the band (components/toolbox/Meter.tsx). */
 [data-era='liquid-glass'] .tb-meter-rim {
@@ -614,7 +591,6 @@
   fill: rgb(255 255 255 / 0.32);
 }
 [data-era='liquid-glass'] .tb-meter-groove {
-  fill: none;
   stroke: rgb(127 127 127 / 0.12);
   stroke-linecap: round;
 }
@@ -634,15 +610,10 @@
 [data-era='liquid-glass'] .tb-stop-fill-out {
   stop-color: color-mix(in oklab, var(--color-accent) 88%, white);
 }
-[data-era='liquid-glass'] .tb-meter-sheen {
-  stroke: none;
-}
+/* The last stop on the meter, so every notch is behind the thumb. */
 [data-era='liquid-glass'] .tb-meter-notch {
-  fill: rgb(127 127 127 / 0.45);
-  opacity: 1;
-}
-[data-era='liquid-glass'] .tb-meter-notch[data-on] {
   fill: rgb(255 255 255 / 0.8);
+  opacity: 1;
 }
 /* iOS 26's slider thumb: a white capsule-bead, softly shadowed. */
 [data-era='liquid-glass'] .tb-meter-knob {
@@ -659,7 +630,6 @@
 @supports (-apple-visual-effect: -apple-system-glass-material-clear) {
   [data-era='liquid-glass'] :is(.tb-pill-surface, .tb-button-face, .tb-orb) {
     -apple-visual-effect: -apple-system-glass-material-clear;
-    -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: none;
     box-shadow: none;

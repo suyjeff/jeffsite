@@ -11,7 +11,7 @@
  * State:   .tb[data-open]      the pill is showing (hover, or pinned by a click)
  *          .tb[data-panel]     "meter" | "typeface" | "swatch": that tool is open instead of the pill
  *          .tb[data-spring]    the visitor has just unlocked it: the button springs up
- * Arc geometry (radius 80px, stops 200°→80°) is components/toolbox/geometry.ts.
+ * Arc geometry (radius 80px, stops 187°→83°) is components/toolbox/geometry.ts.
  */
 
 @property --tb-sweep {
@@ -42,14 +42,6 @@
   --tb-close-ease: cubic-bezier(0.4, 0, 0.2, 1);
 
   position: absolute;
-  left: 0;
-  top: 0;
-  width: 0;
-  height: 0;
-}
-
-.tb button {
-  -webkit-tap-highlight-color: transparent;
 }
 
 /* ---- Icons: painted through a mask so skins can use gradients. */
@@ -67,7 +59,6 @@
   width: 100%;
   height: 100%;
   background: var(--tb-icon-fill, currentColor);
-  -webkit-mask: var(--tb-mask) center / contain no-repeat;
   mask: var(--tb-mask) center / contain no-repeat;
 }
 
@@ -81,11 +72,7 @@
   height: var(--tb-button);
   display: grid;
   place-items: center;
-  padding: 0;
-  border: 0;
   border-radius: 50%;
-  background: none;
-  cursor: pointer;
   z-index: 3;
   /* Back to size as soon as the press lets go. */
   transition: scale 90ms ease-out;
@@ -136,7 +123,6 @@
 }
 
 .tb-icon-paint-morph {
-  -webkit-mask: none;
   mask: none;
 }
 
@@ -214,9 +200,6 @@
   inset: var(--tb-pad) 0;
   display: flex;
   flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
   visibility: hidden;
   transition: visibility 0s linear var(--tb-close-ms);
 }
@@ -249,11 +232,7 @@
   place-items: center;
   width: 100%;
   height: var(--tb-item);
-  padding: 0;
-  border: 0;
   border-radius: 999px;
-  background: none;
-  cursor: pointer;
 }
 
 .tb-item .tb-icon {
@@ -348,7 +327,6 @@
 /* The glass: a hard-edged conic sweep (CSS conic 0° is up) in step with the dash. */
 .tb-meter-glass {
   --tb-sweep: var(--tb-sweep-closed);
-  -webkit-mask: conic-gradient(from var(--tb-sweep-from) at 120px 120px, #000 var(--tb-sweep), transparent 0);
   mask: conic-gradient(from var(--tb-sweep-from) at 120px 120px, #000 var(--tb-sweep), transparent 0);
   transition:
     --tb-sweep var(--tb-shrink-ms) var(--tb-close-ease),
@@ -360,10 +338,6 @@
   transition:
     --tb-sweep var(--tb-grow-ms) var(--tb-grow-ease),
     opacity 80ms linear;
-}
-
-.tb-meter-svg * {
-  pointer-events: none;
 }
 
 .tb-meter[data-open] .tb-meter-hit {
@@ -413,8 +387,6 @@
 
 .tb-swatches {
   position: absolute;
-  left: 0;
-  top: 0;
   visibility: hidden;
   z-index: 1;
   transition: visibility 0s linear var(--tb-close-ms);
@@ -431,10 +403,7 @@
   top: calc(var(--tb-orb) / -2);
   width: var(--tb-orb);
   height: var(--tb-orb);
-  padding: 0;
-  border: 0;
   border-radius: 50%;
-  cursor: pointer;
   opacity: 0;
   transform: scale(0.3);
   pointer-events: none;

@@ -17,11 +17,9 @@
 .clip-canvas {
   /* Shrinks the whole layout where two full-size columns don't fit. */
   --clip-scale: 1;
-  position: relative;
   /* With the last clipping's margin, 40px of room under it. */
   padding-bottom: calc(40px - 16px * var(--clip-scale));
   user-select: none;
-  -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
 
@@ -70,10 +68,6 @@
 /* The left column starts lower (STAGGER in lib/clippings/layout.ts). */
 .clip-tile[data-stagger] {
   margin-top: calc(24px * var(--clip-scale));
-}
-
-div.clip-tile {
-  height: auto;
 }
 
 /* A card's button: all of it but its link, which sits above. */
@@ -272,7 +266,6 @@ html:has(.clip-focus:not([data-closing])) {
   position: absolute;
   inset: 0;
   background: color-mix(in srgb, var(--color-shade) 88%, transparent);
-  -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   will-change: opacity;
 }
