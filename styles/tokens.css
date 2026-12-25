@@ -10,7 +10,7 @@
  *   --color-focus      keyboard focus ring
  *   --color-accent     the palette's one saturated colour (toolbox button, meters)
  *   --color-accent-deep  its darker partner, for gradients and borders
- *   --color-accent-ink   an icon pressed into the accent (ss1's dark red play triangle)
+ *   --color-accent-ink   an icon pressed into the accent (dark red in mauve)
  *   --color-on-accent    an icon or text standing on the accent (Aqua's white-on-gel)
  *   --color-card         a snippet's or link's card on a clipping page, its text in primary
  *   --color-card-fill    the fill behind a hovered link on a card
@@ -19,10 +19,10 @@
  *   --color-card-icon    the pentagon that stands in for a missing favicon
  *   --color-shade        the clippings focus view's shade over the (blurred) page: the palette's own darkest
  *
- * Sources: mauve is sampled from the Figma and ss1 (its accent is ss1's play button); rose-pine-moon is the
+ * Sources: mauve is sampled from the Figma; rose-pine-moon is the
  * official Rosé Pine Moon palette (@rose-pine/palette); xbox-neon is the Xbox 360 era (360 dashboard neon lime,
  * Xbox green) with phosphor-terminal green text; pinkpantheress is her soft Y2K baby pink and baby blue.
- * Text on bg clears WCAG AA (4.5:1) in every palette. On the hover fill, secondary text is 4.3–5.6:1, except
+ * Text on bg clears WCAG AA (4.5:1) in every palette. On the hover fill, secondary text is 4.3–5.0:1, except
  * Rosé Pine Moon's official subtle-on-overlay at 3.6:1.
  */
 

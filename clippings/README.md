@@ -1,6 +1,6 @@
 # Clippings
 
-Each folder here is a page on the site: [stuff-i-like](https://sujeff.com/clippings/stuff-i-like),
+Each folder here except `favicons/` is a page on the site: [stuff-i-like](https://sujeff.com/clippings/stuff-i-like),
 [basketball](https://sujeff.com/clippings/basketball) and
 [ralph-lauren](https://sujeff.com/clippings/ralph-lauren). Any of them can hold pictures, text snippets and links.
 Something added to a folder goes to the end of its page within a few minutes of reaching `main`.

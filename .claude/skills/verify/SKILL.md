@@ -15,13 +15,13 @@ description: Run sujeff.com for real and check a change the way a visitor sees i
 
 ## Check
 
-1. The pages the change touches, plus `/`, `/writing` and one writing piece: no console errors, no 404s in the network log.
-2. Widths 320, 390, 768 and 1280px. The layout is a single `max-w-xl` column; nothing should scroll sideways.
-3. Light and dark. The site follows the system theme, so every colour needs its `dark:` pair; emulate both.
-4. The résumé link in the footer opens the viewer (the genie animation from `components/resume/genie.ts`) and closes back into the link; the PDF download works.
-5. Motion: the reveal animations play once on load, and with reduced motion turned on nothing moves.
+1. The pages the change touches, plus `/`, `/thoughts` and one writing piece: no console errors, no 404s in the network log.
+2. Widths 320, 390, 768 and 1280px. The layout is a single 544px column; nothing should scroll sideways.
+3. All four palettes, and all four eras if the hash nav or toolbox changed. The system theme plays no part. Type `y2k` on the home page to unlock the toolbox, or set the `jeffsite:prefs` key in localStorage (`lib/prefs.ts`).
+4. The résumé link on `/about` opens the viewer (the genie animation from `components/resume/genie.ts`) and closes back into the link; the PDF download works.
+5. Motion: the reveal plays on load and on every page change, and with reduced motion turned on nothing moves.
 6. `/fantasy` forwards to ff.sujeff.com with the query string and hash kept.
 
 ## Report
 
-Say which pages, widths and themes you checked and what you could not check (for example, no browser in a cloud session). Attach a screenshot of the changed page at 390px and 1280px when you have a browser.
+Say which pages, widths, palettes and eras you checked and what you could not check (for example, no browser in a cloud session). Attach a screenshot of the changed page at 390px and 1280px when you have a browser.

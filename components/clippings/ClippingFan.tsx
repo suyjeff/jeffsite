@@ -36,7 +36,7 @@ function pick(items: PictureClipping[]): PictureClipping[] {
 
 /**
  * The pictures (never text snippets or links) that fan out into the right gutter while a clippings row on /thoughts is hovered or focused:
- * five at random, growing from nothing at the gutter's midpoint to half their canvas size, tilted like a
+ * five at random, growing from small at the gutter's midpoint to half their canvas size, tilted like a
  * collage, and shrinking back into that point as they fade when the row is left. ClippingRow keeps this mounted
  * and flips `open`; CSS transitions do the motion, so a quick in-and-out just turns around. Nothing loads until
  * the first hover, a set without pictures shows nothing, and it's hidden on touch screens and in a too-narrow gutter.

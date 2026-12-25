@@ -3,7 +3,7 @@
  * Geometry and motion are styles/toolbox.css; a skin only paints.
  *
  *   normal         the plain site style: flat fills, no gloss (the rules without an era selector)
- *   y2k            ss1: glossy pink-gel button with an inset glyph, a pearly pill with a lavender underglow,
+ *   y2k            glossy pink-gel button with an inset glyph, a pearly pill with a lavender underglow,
  *                  debossed grey icons
  *   aqua           Mac OS X 10.0–10.4 Aqua: the accent as a gel capsule (Jeff's .ff-aqua), clear gel
  *                  scroller-style pill, engraved icons
@@ -66,9 +66,9 @@
   --lg-accent-ink: color-mix(in oklab, var(--color-accent-deep) 70%, var(--color-primary));
 }
 
-/* PinkPantheress Aqua: a baby-pink gel, not silver, so the chrome keeps its edge on the pink page (round6). */
+/* PinkPantheress Aqua: a baby-pink gel, not silver, so the chrome keeps its edge on the pink page. */
 [data-theme='pinkpantheress'] {
-  /* ss1's music pill: near-white with the faintest blush, a soft grey hairline, and a pink underglow. */
+  /* Near-white with the faintest blush, a soft grey hairline, and a pink underglow. */
   --y2k-top: #fffcfd;
   --y2k-bottom: #fbf3f7;
   --y2k-glow: color-mix(in oklab, var(--color-accent) 40%, transparent);
@@ -96,7 +96,7 @@
   --y2k-emboss: 0 -1px 0 rgb(0 0 0 / 0.6);
   --y2k-sheen: rgb(255 255 255 / 0.22);
 
-  /* Tinted gel on a dark page, not grey chrome (round6/jeff-ss1): a body of the palette's own colour, lifted well
+  /* Tinted gel on a dark page, not grey chrome: a body of the palette's own colour, lifted well
    * off the page; no shaded core, so no bands; one white gloss on the lit side and a glow of the palette's light
    * on the far side. */
   --aq-base: color-mix(in oklab, var(--color-secondary) 52%, var(--color-bg));
@@ -241,7 +241,7 @@
   }
 }
 
-/* ================================================================== y2k (ss1) */
+/* ================================================================== y2k */
 
 /* The play button: pink gel, a crimson rim, light caught at the top lip and glowing up from the bottom, a soft
  * specular bloom, and a glyph pressed into it. */
@@ -259,7 +259,7 @@
     0 3px 8px color-mix(in oklab, var(--tb-deep) 16%, transparent);
 }
 
-/* ss1's gloss is soft: a faint bloom over the upper half, not a hard bubble. */
+/* The gloss is soft: a faint bloom over the upper half, not a hard bubble. */
 [data-era='y2k'] .tb-button-face::after,
 [data-era='y2k'] .tb-orb::after {
   content: '';
@@ -288,7 +288,7 @@
   background:
     radial-gradient(75% var(--y2k-reach, 45%) at 50% 100%, var(--y2k-glow), transparent),
     linear-gradient(180deg, var(--y2k-top), var(--y2k-bottom));
-  /* ss1's pillowed edge: a white lip on top, the body rounding away into shade at the bottom, and a wide soft drop. */
+  /* A pillowed edge: a white lip on top, the body rounding away into shade at the bottom, and a wide soft drop. */
   box-shadow:
     inset 0 1px 0 var(--y2k-hi),
     inset 0 -3px 8px rgb(var(--y2k-shade) / 0.07),
@@ -296,7 +296,7 @@
     0 6px 18px rgb(var(--y2k-shade) / 0.12);
 }
 
-/* ss1's tab-bar glyphs: grey, darker at the top, debossed. */
+/* Glyphs: grey, darker at the top, debossed. */
 [data-era='y2k'] .tb-item {
   --tb-icon-fill: linear-gradient(
     180deg,
@@ -505,7 +505,7 @@
   fill: rgb(255 255 255 / 0.5);
 }
 
-/* ================================================================== liquid glass (iOS 26, after round4/ss5) */
+/* ================================================================== liquid glass (iOS 26) */
 
 [data-era='liquid-glass'] :is(.tb-pill-surface, .tb-button-face, .tb-orb, .hashnav-surface) {
   border-radius: 999px;

@@ -8,7 +8,7 @@ import { createSpring } from '../../lib/spring'
  *
  * Both ends are the exact Heroicons drawings in a 24 box at stroke-width 1.5 with round caps and joins: the
  * outline hashtag, and the arrow-left whose 24/solid drawing is the same three strokes filled in, so it matches
- * the solid arrow it replaces. Each stroke is a <line> whose centre, angle and length are interpolated (placed by a
+ * the solid arrow too. Each stroke is a <line> whose centre, angle and length are interpolated (placed by a
  * CSS transform, cut to length by its dash), so it works everywhere (Safari can't transition the `d` property). A critically damped spring drives one number
  * (0 = hash, 1 = arrow) and writes the four lines' attributes directly: no React render per frame, no overshoot,
  * and a reversal mid-flight just turns the spring around from where it is, keeping its speed.

@@ -6,7 +6,7 @@ import { ERAS } from '../../lib/prefs'
  * button.
  *
  * Angles are in degrees, maths convention (0° = right, 90° = up, counter-clockwise). The arc starts low on the
- * left (y2k) and climbs clockwise over the top (liquid glass), as in the spec's sketch.
+ * left (y2k) and climbs clockwise over the top (liquid glass).
  */
 
 /** The toolbox button's diameter (styles/toolbox.css --tb-button). */

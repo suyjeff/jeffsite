@@ -1,5 +1,5 @@
 /**
- * Where each clipping sits on a clipping page's canvas. Pure, so it's tested (see __tests__/layout.test.ts) and
+ * How big each clipping is, and which column of its page it goes in. Pure, so it's tested (see __tests__/layout.test.ts) and
  * shared with scripts/clippings.ts, which sizes the web assets from `tileSize`.
  *
  * Two columns, either side of the canvas's centre line, 16px between clippings. They are placed in content-file
