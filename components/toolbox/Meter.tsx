@@ -7,6 +7,7 @@ import {
   ARC_START,
   BAND,
   BOX,
+  STEP,
   CX,
   CY,
   arcLength,
@@ -68,7 +69,6 @@ export default function Meter({ open }: { open: boolean }) {
   const { era } = usePrefs()
   const index = ERAS.indexOf(era)
   const knobRef = useRef<SVGCircleElement>(null)
-  const dragging = useRef(false)
 
   // Opening it puts the knob under the keyboard.
   useEffect(() => {
@@ -89,16 +89,12 @@ export default function Meter({ open }: { open: boolean }) {
   const onDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!(e.target as Element).closest('.tb-meter-hit')) return
     e.preventDefault()
-    dragging.current = true
     e.currentTarget.setPointerCapture(e.pointerId)
     knobRef.current?.focus({ preventScroll: true })
     fromPointer(e)
   }
   const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (dragging.current) fromPointer(e)
-  }
-  const onUp = () => {
-    dragging.current = false
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) fromPointer(e)
   }
 
   const onKey = (e: React.KeyboardEvent) => {
@@ -108,7 +104,7 @@ export default function Meter({ open }: { open: boolean }) {
     go(next)
   }
 
-  const turn = index * (ARC_START - stopAngle(1))
+  const turn = index * STEP
   const filled = (index / (ERAS.length - 1)) * TRACK_LENGTH
 
   return (
@@ -138,8 +134,6 @@ export default function Meter({ open }: { open: boolean }) {
         data-sound="none"
         onPointerDown={onDown}
         onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerCancel={onUp}
       >
         <defs>
           {/* Across the band, inner edge to outer: the gel and sheen run along the curve. */}
